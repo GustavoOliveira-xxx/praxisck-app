@@ -1,0 +1,25 @@
+# Pacote privado: não publicar insumos ou derivados de terceiros
+/assets/private/
+/source/
+/docs/decisions/
+*.zip
+*.blend1
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
+node_modules/
+dist/
+target/
+*.log
+/local-data/
+/workspaces/
+
+# referência a personagem de terceiros: fica só local
+/docs/ASSET_INTEGRATION.md

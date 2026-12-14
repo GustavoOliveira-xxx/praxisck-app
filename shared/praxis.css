@@ -1,0 +1,126 @@
+/* ============================================================
+   Praxis CK · base visual compartilhada (site público e app)
+   Metal cinza-violeta, visor verde neon e âmbar pontual.
+   Desempenho: anima-se só transform e opacity; o que sai da
+   tela pausa (classe .fora); prefers-reduced-motion respeitado.
+   ============================================================ */
+
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Russo One"; src: url("fonts/russo-one.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  /* superfícies */
+  --breu: #07090c;
+  --fundo: #0d1015;
+  --base: #12151b;
+  --superficie: #1c222b;
+  --superficie-2: #242b36;
+  --superficie-3: #2e3642;
+  --linha: rgba(233, 238, 242, 0.08);
+  --linha-forte: rgba(233, 238, 242, 0.16);
+
+  /* metal */
+  --metal-1: #e9edf2;
+  --metal-2: #a9b2bf;
+  --metal-3: #6a7382;
+  --metal-4: #3a414d;
+  --violeta: #8a80a8;
+  --violeta-fundo: #3d3852;
+  --violeta-breu: #1a1724;
+
+  /* visor e energia */
+  --verde: #8bea48;
+  --verde-vivo: #a8ff5c;
+  --verde-fundo: #2f6b12;
+  --verde-breu: #0d1f06;
+  --ambar: #f5b84d;
+  --ambar-vivo: #ffd27a;
+  --erro: #ff8a7a;
+  --info: #8cc8ff;
+
+  /* texto */
+  --texto: #e9eef2;
+  --texto-2: #a7b1bd;
+  --texto-3: #6f7a88;
+
+  /* tipografia */
+  --f-titulo: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-texto: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-marca: "Russo One", "Space Grotesk", "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* forma e movimento */
+  --raio: 20px;
+  --raio-m: 14px;
+  --raio-p: 9px;
+  --mola: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --mola-forte: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sombra: 0 30px 60px -30px rgba(0, 0, 0, 0.95);
+  --brilho-verde: 0 0 0 1px rgba(139, 234, 72, 0.35), 0 0 24px -4px rgba(139, 234, 72, 0.55);
+
+  /* gradientes de material */
+  --g-metal: linear-gradient(180deg, #f4f7fa 0%, #c3cad4 38%, #7d8796 52%, #d8dee6 70%, #8f98a6 100%);
+  --g-metal-escuro: linear-gradient(160deg, #3b4350 0%, #252b35 45%, #1a1f27 100%);
+  --g-visor: radial-gradient(120% 90% at 50% 20%, #c8ff8f 0%, #8bea48 28%, #3f9a14 62%, #143d05 100%);
+  --g-ambar: radial-gradient(circle at 45% 35%, #fff0c2 0%, #ffd27a 25%, #f5b84d 55%, #9a5d08 100%);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--breu); color-scheme: dark; }
+body { margin: 0; font: 400 1rem/1.65 var(--f-texto); color: var(--texto); background: var(--breu); -webkit-font-smoothing: antialiased; }
+img, svg, canvas { display: block; max-width: 100%; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+::selection { background: rgba(139, 234, 72, 0.35); color: #fff; }
+:focus-visible { outline: 2px solid var(--ambar); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- marca textual ---------- */
+.marca {
+  display: inline-flex; align-items: center; gap: 0.6em;
+  font-family: var(--f-marca); letter-spacing: 0.02em; line-height: 1;
+}
+.marca__praxis {
+  background: var(--g-metal); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.marca__ck {
+  color: var(--verde);
+  text-shadow: 0 0 18px rgba(139, 234, 72, 0.45);
+}
+
+/* ---------- emblema original (SVG, público) ---------- */
+.emblema { width: 100%; height: auto; overflow: visible; }
+.emblema .e-engrenagem { transform-origin: 100px 100px; animation: e-gira 28s linear infinite; }
+.emblema .e-anel { transform-origin: 100px 100px; animation: e-gira 14s linear infinite reverse; }
+.emblema .e-visor-scan { animation: e-scan 2.6s var(--mola) infinite; }
+.emblema .e-play { transform-origin: 104px 100px; animation: e-pulso 2.6s ease-in-out infinite; }
+.emblema .e-raio { transform-origin: 100px 100px; animation: e-raio 3.2s ease-in-out infinite; }
+.emblema .e-raio:nth-of-type(2n) { animation-delay: -1.6s; }
+@keyframes e-gira { to { transform: rotate(360deg); } }
+@keyframes e-scan { 0% { transform: translateY(-26px); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
+@keyframes e-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes e-raio { 0%, 100% { opacity: 0.25; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.04); } }
+
+/* ---------- utilitários de movimento ---------- */
+.fora, .fora * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- ícones originais ---------- */
+.ic { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ic .e { stroke: var(--verde); }
+.ic .n { stroke: var(--ambar); }
+.ic .f { fill: currentColor; stroke: none; }
+.ic .e.f { fill: var(--verde); }
+.ic .n.f { fill: var(--ambar); }
+.ic--brilho .e { filter: drop-shadow(0 0 3px rgba(139, 234, 72, .8)); }
+.ic--brilho .n { filter: drop-shadow(0 0 3px rgba(245, 184, 77, .8)); }
+.ic--vivo .e:not(.f) { stroke-dasharray: 26; animation: ic-traco 2.8s var(--mola) infinite; }
+@keyframes ic-traco { 0% { stroke-dashoffset: 26; } 45%, 100% { stroke-dashoffset: 0; } }

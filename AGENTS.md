@@ -1,0 +1,11 @@
+# Instruções permanentes — Praxis CK
+
+1. Leia integralmente `docs/PROJECT_SPECIFICATION.md`, `docs/ASSET_INTEGRATION.md` e as decisões privadas se disponíveis. P01–P14 prevalecem sobre o questionário e o documento-base. Não pergunte de novo sobre decisões aprovadas.
+2. Produto desktop Windows-first local, Java real, PT-BR, offline no núcleo, custo adicional zero. Não criar site como substituto do desktop, contas, cobrança, nuvem, APIs pagas ou telemetria obrigatória.
+3. Antes de codar, inspecione workspace e ambiente, registre JDK de verdade (usuário acredita 27), toolchain, hardware, dependências e estado do Git. Não apague conteúdo existente. Não assuma compatibilidade.
+4. Trabalhe por marcos M0–M7, diretamente no produto, com build/testes essenciais e commits locais coerentes. Experimento técnico interno só diante de bloqueio, não protótipo descartável. Registre ADR, STATUS, limitações e evidências; não use mocks para marcar requisitos desktop como feitos.
+5. Segurança é requisito: código não confiável não executa sem isolamento adequado; processos filhos não são sandbox. Não aceite shell livre, caminhos fora do escopo ou segredos herdados. Gemini com chave local segura, consentimento e free tier confirmado; nada de billing automático, fallback de prompt copiável.
+6. Performance: metas 5 s/200 ms mensuradas no PC alvo, UI responsiva. SQLite assíncrono/otimizado, LSP e mascote sob demanda, retenção limitada. Não alegue ausência de lag sem medidas.
+7. Use assets privados conforme contrato; totem preferencial no Mentor, modelo completo opcional; SVG neutro/ícone como fallback. Preserve referência, não publicar arte de terceiros sem autorização; não bloquear núcleo por mascote/visualizador/IA.
+8. Antes de push, deploy, criação de recurso externo ou publicação, obter autorização e checar staged, licenças, dados, chaves, assets, custo. Nunca versionar pastas privadas. Demo pública fictícia, simulação explícita, download real só após release testado.
+9. Em bloqueio: relate o que foi tentado, evidência, impacto e alternativa. Não alterar decisão de produto, segurança/custo ou escopo sem sinalizar. Finalize cada marco com resumo do que funciona, testes de fato rodados e pendências. Não invente aprovação do responsável.

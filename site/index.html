@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Praxis CK · laboratório pessoal de Java</title>
+  <meta name="description" content="Praxis CK: laboratório desktop para aprender e praticar Java de verdade. Offline, sem conta e sem custo. Um produto Conscious Knowledge.">
+  <meta name="theme-color" content="#07090c">
+  <link rel="preload" href="../shared/fonts/russo-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../shared/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../shared/praxis.css">
+  <link rel="stylesheet" href="site.css">
+  <script type="importmap">{ "imports": { "three": "../shared/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <!-- abertura: sequência de boot -->
+  <div class="boot" data-boot aria-hidden="true">
+    <div class="boot__tela">
+      <p class="boot__linha"><span class="p">$</span> praxis --iniciar</p>
+      <p class="boot__linha"><span class="ok">✓</span> núcleo local carregado</p>
+      <p class="boot__linha"><span class="ok">✓</span> editor, terminal e trilhas prontos</p>
+      <p class="boot__linha"><span class="ok">✓</span> modo offline · sem conta · custo zero</p>
+      <p class="boot__linha boot__linha--final"><span class="p">&gt;</span> abrindo laboratório<span class="boot__cursor">_</span></p>
+    </div>
+    <div class="boot__barra"><i></i></div>
+  </div>
+
+  <div class="progresso-rolagem" data-progresso aria-hidden="true"><i></i></div>
+  <div class="luz-cursor" data-luz aria-hidden="true"></div>
+  <div class="mira" data-mira aria-hidden="true"><i></i></div>
+  <canvas class="fundo-gl" data-fundo aria-hidden="true"></canvas>
+  <canvas class="circuito" data-circuito aria-hidden="true"></canvas>
+  <div class="estilhacos" data-estilhacos aria-hidden="true"></div>
+
+  <!-- molduras HUD da família CK -->
+  <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <header class="topo" data-topo>
+    <a class="topo__marca" href="#inicio" aria-label="Praxis CK, início">
+      <span class="topo__emblema" data-emblema="mini"></span>
+      <span class="marca"><span class="marca__praxis">PRAXIS</span><span class="marca__ck">CK</span></span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Navegação principal">
+      <a href="#laboratorio">Laboratório</a>
+      <a href="#demo">Demo</a>
+      <a href="#personagem">Personagem</a>
+      <a href="#trilhas">Trilhas</a>
+      <a href="#missoes">Missões</a>
+      <a href="#mentor">Mentor</a>
+      <a href="#principios">Princípios</a>
+    </nav>
+    <a class="botao botao--verde botao--p" href="#download" data-magnetico>Baixar <span class="seta" data-icone="seta"></span></a>
+    <button class="menu-botao" aria-controls="menu" aria-expanded="false" data-menu-botao><span></span><span></span><span></span><b class="sr">Menu</b></button>
+  </header>
+
+  <main id="conteudo">
+
+    <!-- HERO -->
+    <section class="hero" id="inicio" aria-labelledby="titulo-hero">
+      <div class="hero__texto">
+        <p class="selo" data-revela><i class="selo__ponto"></i> Conscious Knowledge · laboratório de Java</p>
+        <h1 class="hero__titulo" id="titulo-hero">
+          <span class="hero__marca" data-glitch="PRAXIS">PRAXIS</span><span class="hero__ck" data-glitch="CK">CK</span>
+        </h1>
+        <p class="hero__frase" data-revela>
+          Escreva, <em data-troca="execute|compile|teste|entenda">execute</em> e entenda Java de verdade.
+          No seu computador, offline, sem conta e sem pagar nada.
+        </p>
+        <div class="hero__acoes" data-revela>
+          <a class="botao botao--verde" href="#demo" data-magnetico><span class="botao__icone" data-icone="play"></span> Ver a demo</a>
+          <a class="botao botao--metal" href="#laboratorio" data-magnetico>Conhecer o laboratório</a>
+        </div>
+        <ul class="hero__fatos" data-revela>
+          <li><b data-conta="4">0</b> módulos de fundamentos</li>
+          <li><b data-conta="3">0</b> exercícios por assunto</li>
+          <li><b data-conta="0" data-sufixo=" R$">0</b> de custo</li>
+        </ul>
+      </div>
+
+      <div class="hero__palco" data-palco>
+        <div class="palco__engrenagem" data-emblema="fundo"></div>
+        <div class="palco__anel palco__anel--1"></div>
+        <div class="palco__anel palco__anel--2"></div>
+        <div class="palco__anel palco__anel--3"></div>
+        <canvas class="palco__3d" data-nucleo-3d aria-hidden="true"></canvas>
+        <div class="palco__feixe" aria-hidden="true"></div>
+        <div class="palco__personagem" data-personagem="hero"><div class="carregador"><i></i><span>carregando personagem</span></div></div>
+        <div class="palco__pedestal" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <div class="palco__chip palco__chip--a"><span data-icone="compilar"></span> javac · compilado</div>
+        <div class="palco__chip palco__chip--b"><span data-icone="terminal"></span> Scanner aguardando entrada</div>
+        <div class="palco__chip palco__chip--c"><span data-icone="testar"></span> 3/3 testes passaram</div>
+        <div class="palco__hud"><span class="palco__hud-ponto"></span> MENTOR ONLINE · <b data-estado-hero>inicializando</b></div>
+      </div>
+
+      <a class="hero__rolar" href="#laboratorio"><span>role para entrar no laboratório</span><i></i></a>
+    </section>
+
+    <!-- FAIXA -->
+    <div class="faixa" aria-hidden="true">
+      <div class="faixa__trilho"><span>public static void main</span><b>◆</b><span>Scanner</span><b>◆</b><span>if / else</span><b>◆</b><span>for · while · do-while</span><b>◆</b><span>métodos</span><b>◆</b><span>javac</span><b>◆</b><span>System.out.println</span><b>◆</b><span>switch</span><b>◆</b><span>public static void main</span><b>◆</b><span>Scanner</span><b>◆</b><span>if / else</span><b>◆</b><span>for · while · do-while</span><b>◆</b><span>métodos</span><b>◆</b><span>javac</span><b>◆</b><span>System.out.println</span><b>◆</b><span>switch</span><b>◆</b></div>
+    </div>
+    <div class="faixa faixa--2" aria-hidden="true">
+      <div class="faixa__trilho"><span>estudar</span><b>◆</b><span>escrever</span><b>◆</b><span>compilar</span><b>◆</b><span>executar</span><b>◆</b><span>testar</span><b>◆</b><span>salvar</span><b>◆</b><span>offline</span><b>◆</b><span>sem conta</span><b>◆</b><span>custo zero</span><b>◆</b><span>estudar</span><b>◆</b><span>escrever</span><b>◆</b><span>compilar</span><b>◆</b><span>executar</span><b>◆</b><span>testar</span><b>◆</b><span>salvar</span><b>◆</b><span>offline</span><b>◆</b><span>sem conta</span><b>◆</b><span>custo zero</span><b>◆</b></div>
+    </div>
+
+    <!-- LABORATÓRIO: fluxo -->
+    <section class="secao laboratorio" id="laboratorio" aria-labelledby="titulo-lab">
+      <header class="cabeca" data-revela>
+        <p class="cabeca__rotulo"><span>01</span> o laboratório</p>
+        <h2 id="titulo-lab" data-embaralha>Um ciclo curto entre <em>dúvida</em> e <em>código rodando</em>.</h2>
+        <p class="cabeca__sub">O Praxis CK abre direto no editor. Você estuda, escreve, compila com o JDK instalado no seu computador, vê a saída real e guarda o progresso. Sem tela de login no caminho.</p>
+      </header>
+
+      <ol class="fluxo" data-fluxo>
+        <li class="fluxo__no" style="--i:0"><span class="fluxo__icone" data-icone="estudar" data-icone-classe="ic--brilho"></span><b>Estudar</b><small>teoria curta, analogia com JS e fluxograma</small></li>
+        <li class="fluxo__no" style="--i:1"><span class="fluxo__icone" data-icone="escrever" data-icone-classe="ic--brilho"></span><b>Escrever</b><small>editor Monaco com sugestões Java</small></li>
+        <li class="fluxo__no" style="--i:2"><span class="fluxo__icone" data-icone="compilar" data-icone-classe="ic--brilho"></span><b>Compilar</b><small>javac real, erros explicados</small></li>
+        <li class="fluxo__no" style="--i:3"><span class="fluxo__icone" data-icone="executar" data-icone-classe="ic--brilho"></span><b>Executar</b><small>terminal com Scanner interativo</small></li>
+        <li class="fluxo__no" style="--i:4"><span class="fluxo__icone" data-icone="testar" data-icone-classe="ic--brilho"></span><b>Testar</b><small>avaliação por comportamento</small></li>
+        <li class="fluxo__no" style="--i:5"><span class="fluxo__icone" data-icone="salvar" data-icone-classe="ic--brilho"></span><b>Salvar</b><small>progresso local que sobrevive ao reinício</small></li>
+        <li class="fluxo__pulso" aria-hidden="true"></li>
+      </ol>
+
+      <div class="grade-recursos">
+        <article class="recurso" data-revela data-inclina>
+          <div class="recurso__brilho"></div>
+          <span class="recurso__num" data-icone="java" data-icone-classe="ic--brilho"></span>
+          <h3>Java real, não simulado</h3>
+          <p>Compila e executa com o JDK do seu computador, em processo separado, com stdin, stdout e stderr identificados, código de saída e duração.</p>
+          <code class="recurso__code">javac Main.java &amp;&amp; java Main</code>
+        </article>
+        <article class="recurso" data-revela data-inclina>
+          <div class="recurso__brilho"></div>
+          <span class="recurso__num" data-icone="alerta" data-icone-classe="ic--brilho"></span>
+          <h3>Erros que ensinam</h3>
+          <p>Compilação, execução, timeout e teste reprovado aparecem separados, com explicação em português e a mensagem original preservada.</p>
+          <code class="recurso__code recurso__code--erro">error: ';' expected</code>
+        </article>
+        <article class="recurso" data-revela data-inclina>
+          <div class="recurso__brilho"></div>
+          <span class="recurso__num" data-icone="parar" data-icone-classe="ic--brilho"></span>
+          <h3>Cancelar sem medo</h3>
+          <p>Loop infinito? Um clique encerra a árvore de processos. O timeout protege a execução, nunca é cronômetro de estudo.</p>
+          <code class="recurso__code recurso__code--ambar">■ execução cancelada · 0,4 s</code>
+        </article>
+        <article class="recurso" data-revela data-inclina>
+          <div class="recurso__brilho"></div>
+          <span class="recurso__num" data-icone="pasta" data-icone-classe="ic--brilho"></span>
+          <h3>Seu ritmo, seus arquivos</h3>
+          <p>Projetos ficam em pastas comuns no disco, compatíveis com Git. Trilha livre, sem vidas, moedas ou ranking.</p>
+          <code class="recurso__code">~/praxis/projetos/calculadora</code>
+        </article>
+      </div>
+    </section>
+
+    <!-- DEMO SIMULADA -->
+    <section class="secao demo" id="demo" aria-labelledby="titulo-demo">
+      <header class="cabeca" data-revela>
+        <p class="cabeca__rotulo"><span>02</span> demonstração</p>
+        <h2 id="titulo-demo" data-embaralha>Veja o fluxo <em>antes de instalar</em>.</h2>
+        <p class="cabeca__sub">Esta janela é uma simulação roteirizada com dados fictícios. Nenhum código Java é executado neste site; o aplicativo de verdade roda no seu computador.</p>
+      </header>
+
+      <div class="janela" data-revela data-demo>
+        <div class="janela__aviso" role="note"><i></i> SIMULAÇÃO · nenhum Java é executado neste site</div>
+        <div class="janela__barra">
+          <span class="janela__pontos"><i></i><i></i><i></i></span>
+          <span class="janela__titulo">Praxis CK · Calculadora.java</span>
+          <span class="janela__jdk">JDK exemplo</span>
+        </div>
+        <div class="janela__corpo">
+          <aside class="janela__lado">
+            <p class="janela__secao">PROJETO</p>
+            <ul class="arvore">
+              <li class="arvore__pasta">calculadora</li>
+              <li class="arvore__item arvore__item--ativo">Calculadora.java</li>
+              <li class="arvore__item">Operacoes.java</li>
+              <li class="arvore__item arvore__item--suave">notas.md</li>
+            </ul>
+            <p class="janela__secao">ROTEIROS</p>
+            <div class="roteiros" role="tablist" aria-label="Roteiros da demonstração">
+              <button role="tab" aria-selected="true" data-roteiro="ola">Olá, Praxis</button>
+              <button role="tab" aria-selected="false" data-roteiro="calc">Calculadora com Scanner</button>
+              <button role="tab" aria-selected="false" data-roteiro="erro">Erro de compilação</button>
+            </div>
+          </aside>
+          <div class="janela__principal">
+            <div class="abas"><span class="aba aba--ativa" data-aba-nome>Main.java</span><span class="aba">Operacoes.java</span></div>
+            <div class="editor" data-editor>
+              <ol class="editor__linhas" data-linhas></ol>
+              <pre class="editor__codigo"><code data-codigo></code><span class="editor__cursor" data-cursor></span></pre>
+            </div>
+            <div class="terminal">
+              <div class="terminal__barra">
+                <span>TERMINAL</span>
+                <span class="terminal__estado" data-estado>pronto</span>
+                <button class="botao-exec" data-executar><span>▶</span> Executar</button>
+              </div>
+              <pre class="terminal__saida" data-saida aria-live="polite"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONAGEM -->
+    <section class="secao personagem" id="personagem" aria-labelledby="titulo-personagem">
+      <div class="personagem__grade">
+        <div class="vitrine" data-revela>
+          <div class="vitrine__moldura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="vitrine__grade" aria-hidden="true"></div>
+          <div class="vitrine__holo" aria-hidden="true"></div>
+          <div class="vitrine__alvo" data-personagem="vitrine"><div class="carregador"><i></i><span>carregando personagem</span></div></div>
+          <div class="vitrine__pedestal" aria-hidden="true"><i></i><i></i></div>
+          <div class="vitrine__topo"><span class="vitrine__rec"></span> <span data-vitrine-clip>01_Idle</span></div>
+          <div class="vitrine__giro"><button data-girar="-1" aria-label="Girar para a esquerda" data-icone="seta" class="inverte"></button><button data-girar="1" aria-label="Girar para a direita" data-icone="seta"></button></div>
+        </div>
+        <div>
+          <header class="cabeca" data-revela>
+            <p class="cabeca__rotulo"><span>03</span> personagem</p>
+            <h2 id="titulo-personagem" data-embaralha>Um mentor <em>vivo</em> no seu laboratório.</h2>
+            <p class="cabeca__sub" data-texto-personagem>O personagem reage ao que acontece de verdade no app: compila, pensa, comemora quando os testes passam e encoraja quando algo falha. Totem no painel do Mentor, corpo inteiro nas ocasiões especiais.</p>
+          </header>
+          <div class="animacoes" data-animacoes data-revela></div>
+          <p class="nota-ficticia" data-nota-personagem data-revela></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRILHAS -->
+    <section class="secao trilhas" id="trilhas" aria-labelledby="titulo-trilhas">
+      <header class="cabeca" data-revela>
+        <p class="cabeca__rotulo"><span>04</span> academy</p>
+        <h2 id="titulo-trilhas" data-embaralha>Quatro módulos. <em>Três exercícios</em> por assunto.</h2>
+        <p class="cabeca__sub">Explicação clara para quem está começando, analogia com JavaScript quando ajuda, exemplo completo, fluxograma, erros comuns e exercícios fácil, médio e desafio.</p>
+      </header>
+
+      <div class="modulos">
+        <article class="modulo" data-revela data-inclina style="--cor:#8bea48; --pct:.9">
+          <div class="modulo__topo"><span class="modulo__n">00</span><svg class="anel-progresso" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="anel-progresso__v" cx="22" cy="22" r="18"/></svg></div>
+          <h3>Preparação</h3>
+          <p>JDK e JVM, primeiro projeto, compilar e executar, ler os primeiros erros.</p>
+          <ul class="chips"><li>JDK</li><li>main</li><li>println</li></ul>
+        </article>
+        <article class="modulo" data-revela data-inclina style="--cor:#a8ff5c; --pct:.7">
+          <div class="modulo__topo"><span class="modulo__n">01</span><svg class="anel-progresso" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="anel-progresso__v" cx="22" cy="22" r="18"/></svg></div>
+          <h3>Fundamentos</h3>
+          <p>Variáveis, tipos primitivos, String, operadores, conversões e precedência.</p>
+          <ul class="chips"><li>int</li><li>double</li><li>String</li><li>cast</li></ul>
+        </article>
+        <article class="modulo" data-revela data-inclina style="--cor:#f5b84d; --pct:.45">
+          <div class="modulo__topo"><span class="modulo__n">02</span><svg class="anel-progresso" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="anel-progresso__v" cx="22" cy="22" r="18"/></svg></div>
+          <h3>Entrada e decisão</h3>
+          <p>Scanner, tipos de entrada, if/else, operadores lógicos e switch.</p>
+          <ul class="chips"><li>Scanner</li><li>if</li><li>&amp;&amp; ||</li><li>switch</li></ul>
+        </article>
+        <article class="modulo" data-revela data-inclina style="--cor:#8a80a8; --pct:.25">
+          <div class="modulo__topo"><span class="modulo__n">03</span><svg class="anel-progresso" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="anel-progresso__v" cx="22" cy="22" r="18"/></svg></div>
+          <h3>Repetição</h3>
+          <p>for, while, do-while, break e continue, acumuladores e loops aninhados.</p>
+          <ul class="chips"><li>for</li><li>while</li><li>break</li></ul>
+        </article>
+        <article class="modulo" data-revela data-inclina style="--cor:#8cc8ff; --pct:.1">
+          <div class="modulo__topo"><span class="modulo__n">04</span><svg class="anel-progresso" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="anel-progresso__v" cx="22" cy="22" r="18"/></svg></div>
+          <h3>Métodos</h3>
+          <p>Parâmetros, retorno, escopo, sobrecarga e decomposição de problemas.</p>
+          <ul class="chips"><li>return</li><li>escopo</li><li>sobrecarga</li></ul>
+        </article>
+      </div>
+      <p class="nota-ficticia" data-revela>Progresso ilustrativo, com dados fictícios.</p>
+
+      <div class="analogia" data-revela>
+        <div class="analogia__col">
+          <p class="analogia__rotulo analogia__rotulo--js">JavaScript</p>
+          <pre><code><span class="k">let</span> idade = <span class="n">17</span>;
+<span class="k">if</span> (idade >= <span class="n">18</span>) {
+  console.log(<span class="s">"pode votar"</span>);
+}</code></pre>
+        </div>
+        <div class="analogia__ponte" aria-hidden="true"><i></i><span>≈</span><i></i></div>
+        <div class="analogia__col">
+          <p class="analogia__rotulo analogia__rotulo--java">Java</p>
+          <pre><code><span class="t">int</span> idade = <span class="n">17</span>;
+<span class="k">if</span> (idade >= <span class="n">18</span>) {
+  System.out.println(<span class="s">"pode votar"</span>);
+}</code></pre>
+        </div>
+        <p class="analogia__nota">Parecido, mas não igual: em Java o tipo da variável é declarado e não muda.</p>
+      </div>
+    </section>
+
+    <!-- MISSÕES -->
+    <section class="secao missoes" id="missoes" aria-labelledby="titulo-missoes">
+      <div class="missoes__grade">
+        <header class="cabeca" data-revela>
+          <p class="cabeca__rotulo"><span>05</span> projeto guiado</p>
+          <h2 id="titulo-missoes" data-embaralha>Sua primeira <em>calculadora</em>, em cinco missões.</h2>
+          <p class="cabeca__sub">Cada missão tem introdução, fluxo antes do código, testes e dicas graduais. Tentativas ilimitadas. A solução comentada só aparece depois de uma tentativa real, e só se você pedir.</p>
+          <div class="desafio" data-revela>
+            <div class="desafio__linha"><span class="tag tag--ok"><span data-icone="check"></span> passou</span> soma 2 + 3 = 5</div>
+            <div class="desafio__linha"><span class="tag tag--ok"><span data-icone="check"></span> passou</span> divisão 9 / 3 = 3</div>
+            <div class="desafio__linha"><span class="tag tag--falha"><span data-icone="xis"></span> diferente</span> divisão por zero
+              <small>esperado: "não é possível dividir por zero" · recebido: "Infinity"</small></div>
+            <div class="desafio__dica"><b>Dica 1 de 3</b> O que acontece com um double dividido por 0? Teste antes de dividir.</div>
+          </div>
+        </header>
+
+        <ol class="missao-lista" data-missoes>
+          <li class="missao"><span class="missao__marca"></span><div><b>Missão 1</b><p>Entradas e operações básicas</p></div></li>
+          <li class="missao"><span class="missao__marca"></span><div><b>Missão 2</b><p>Validação e escolha da operação</p></div></li>
+          <li class="missao"><span class="missao__marca"></span><div><b>Missão 3</b><p>Menu e repetição</p></div></li>
+          <li class="missao"><span class="missao__marca"></span><div><b>Missão 4</b><p>Operações separadas em métodos</p></div></li>
+          <li class="missao"><span class="missao__marca"></span><div><b>Missão 5</b><p>Revisão final e casos inválidos</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- MENTOR -->
+    <section class="secao mentor" id="mentor" aria-labelledby="titulo-mentor">
+      <header class="cabeca cabeca--centro" data-revela>
+        <p class="cabeca__rotulo"><span>06</span> mentor</p>
+        <h2 id="titulo-mentor" data-embaralha>Um mentor que <em>pergunta antes</em> de responder.</h2>
+        <p class="cabeca__sub">Você escolhe o trecho, revisa o prompt e decide. Copie para qualquer assistente, ou envie ao Gemini com a sua chave pessoal, guardada no cofre do Windows. Nada sai do seu computador sem você ver antes.</p>
+      </header>
+
+      <div class="mentor__cena" data-revela>
+        <div class="mentor__papeis">
+          <button class="papel papel--ativo" data-papel="professor"><span data-icone="aprender"></span>Professor</button>
+          <button class="papel" data-papel="explicador"><span data-icone="lampada"></span>Explicador</button>
+          <button class="papel" data-papel="revisor"><span data-icone="radar"></span>Revisor</button>
+          <button class="papel" data-papel="criador"><span data-icone="desafios"></span>Criador de desafios</button>
+          <button class="papel" data-papel="guia"><span data-icone="mapa"></span>Guia</button>
+        </div>
+        <div class="mentor__painel">
+          <div class="mentor__avatar" data-personagem="mentor"></div>
+          <div class="mentor__conversa" data-conversa aria-live="polite"></div>
+        </div>
+        <div class="mentor__prompt">
+          <div class="mentor__prompt-topo"><span>PRÉVIA DO PROMPT</span><span class="tag tag--ambar">revisar antes de enviar</span></div>
+          <pre data-prompt></pre>
+          <div class="mentor__prompt-acoes">
+            <button class="botao botao--metal botao--p" data-copiar><span data-icone="copiar"></span> <b>Copiar prompt</b></button>
+            <span class="mentor__offline"><span data-icone="offline"></span> funciona offline</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRINCÍPIOS -->
+    <section class="secao principios" id="principios" aria-labelledby="titulo-principios">
+      <header class="cabeca" data-revela>
+        <p class="cabeca__rotulo"><span>07</span> princípios</p>
+        <h2 id="titulo-principios" data-embaralha>Leve, <em>privado</em> e sem custo.</h2>
+      </header>
+      <div class="metas">
+        <div class="meta" data-revela><b><span data-conta="5">0</span><small>s</small></b><p>meta para abrir até a tela interativa</p></div>
+        <div class="meta" data-revela><b><span data-conta="200">0</span><small>ms</small></b><p>meta para ações locais simples</p></div>
+        <div class="meta" data-revela><b><span data-conta="0">0</span><small>contas</small></b><p>nenhum login, nenhuma nuvem obrigatória</p></div>
+        <div class="meta" data-revela><b><span data-conta="100">0</span><small>% local</small></b><p>núcleo funciona offline depois de instalado</p></div>
+      </div>
+      <p class="nota-ficticia" data-revela>Metas de projeto, ainda não medidas. Os números reais serão publicados junto com a release.</p>
+      <ul class="selos">
+        <li data-revela><span data-icone="escudo" data-icone-classe="ic--brilho ic--vivo"></span><b>Código não confiável bloqueado</b>Projetos externos não executam sozinhos.</li>
+        <li data-revela><span data-icone="chave" data-icone-classe="ic--brilho ic--vivo"></span><b>Chave no cofre do sistema</b>Nunca em logs, backups ou no Git.</li>
+        <li data-revela><span data-icone="semRastro" data-icone-classe="ic--brilho ic--vivo"></span><b>Sem anúncios, sem telemetria</b>Nada é coletado por padrão.</li>
+        <li data-revela><span data-icone="pasta" data-icone-classe="ic--brilho ic--vivo"></span><b>Seus arquivos, seu disco</b>Exporta e importa backups validados.</li>
+      </ul>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="secao download" id="download" aria-labelledby="titulo-download">
+      <div class="download__cartao" data-revela>
+        <div class="download__emblema" data-emblema="download"></div>
+        <div class="download__texto">
+          <p class="cabeca__rotulo"><span>08</span> download</p>
+          <h2 id="titulo-download" data-embaralha>Windows 11 · <em>em construção</em></h2>
+          <p>O instalador será publicado aqui quando a primeira versão estiver testada em uma instalação limpa. Até lá, o código-fonte é aberto sob licença MIT.</p>
+          <div class="download__acoes">
+            <button class="botao botao--verde" disabled aria-disabled="true"><span class="botao__icone" data-icone="baixar"></span> Instalador em breve</button>
+            <a class="botao botao--metal" href="https://github.com/GustavoOliveira-xxx/praxisck-app" data-magnetico><span data-icone="github"></span> Ver código no GitHub</a>
+          </div>
+          <ul class="requisitos"><li>Windows 11</li><li>JDK instalado (o app detecta)</li><li>sem conexão obrigatória</li></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__marca">
+      <span class="marca"><span class="marca__praxis">PRAXIS</span><span class="marca__ck">CK</span></span>
+      <p>Um produto <b>Conscious Knowledge</b>.</p>
+    </div>
+    <p class="rodape__legal">Código próprio sob licença MIT. Demonstração com dados fictícios e execução simulada. Java é marca registrada da Oracle e/ou afiliadas.</p>
+  </footer>
+
+  <script type="module" src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Praxis CK · prévia da interface desktop</title>
+  <link rel="stylesheet" href="../shared/praxis.css">
+  <link rel="stylesheet" href="app.css">
+  <script type="importmap">{ "imports": { "three": "../shared/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div class="previa-faixa" role="note">
+    <span><i></i> PRÉVIA VISUAL · dados fictícios · nada é executado</span>
+    <div class="previa-modo" role="radiogroup" aria-label="Versão">
+      <button role="radio" aria-checked="true" data-modo="pessoal">Versão pessoal <small>mascote 3D</small></button>
+      <button role="radio" aria-checked="false" data-modo="publica">Versão pública <small>emblema original</small></button>
+    </div>
+  </div>
+
+  <canvas class="fundo-app" data-fundo aria-hidden="true"></canvas>
+  <div class="app" data-app>
+    <!-- barra de título -->
+    <header class="titulo">
+      <span class="titulo__emblema" data-emblema></span>
+      <span class="marca"><span class="marca__praxis">PRAXIS</span><span class="marca__ck">CK</span></span>
+      <nav class="titulo__trilha"><span>calculadora</span><b>›</b><span>src</span><b>›</b><span class="atual">Calculadora.java</span></nav>
+      <div class="titulo__modo" role="tablist" aria-label="Modo">
+        <button role="tab" aria-selected="true">Aprender</button>
+        <button role="tab" aria-selected="false">Construir</button>
+      </div>
+      <button class="titulo__busca"><span data-icone="buscar"></span> Buscar aulas, arquivos, snippets <kbd>Ctrl K</kbd></button>
+      <span class="titulo__janela"><i></i><i></i><i></i></span>
+    </header>
+
+    <!-- barra de atividades -->
+    <nav class="atividades" aria-label="Seções">
+      <button class="ativ ativ--ativa" title="Aprender"><span data-icone="aprender" data-icone-classe="ic--brilho"></span><small>Aprender</small></button>
+      <button class="ativ" title="Construir"><span data-icone="construir" data-icone-classe="ic--brilho"></span><small>Construir</small></button>
+      <button class="ativ" title="Challenges"><span data-icone="desafios" data-icone-classe="ic--brilho"></span><small>Desafios</small><i class="ativ__selo">3</i></button>
+      <button class="ativ" title="Snippets e notas"><span data-icone="notas" data-icone-classe="ic--brilho"></span><small>Notas</small></button>
+      <button class="ativ" title="Progresso"><span data-icone="progresso" data-icone-classe="ic--brilho"></span><small>Progresso</small></button>
+      <span class="ativ__espaco"></span>
+      <button class="ativ" title="Configurações"><span data-icone="ajustes" data-icone-classe="ic--brilho"></span><small>Ajustes</small></button>
+    </nav>
+
+    <!-- explorador -->
+    <aside class="explorador">
+      <p class="painel-rotulo">PROJETO <span>calculadora</span></p>
+      <ul class="arv">
+        <li class="arv__pasta aberta">src</li>
+        <li class="arv__arq arv__arq--ativo"><i class="ic-arq" data-icone="java"></i>Calculadora.java <b class="pt-mod"></b></li>
+        <li class="arv__arq"><i class="ic-arq" data-icone="java"></i>Operacoes.java</li>
+        <li class="arv__arq"><i class="ic-arq" data-icone="java"></i>Menu.java</li>
+        <li class="arv__pasta">testes</li>
+        <li class="arv__arq arv__arq--md"><i class="ic-arq" data-icone="markdown"></i>objetivos.md</li>
+      </ul>
+
+      <p class="painel-rotulo">MISSÃO ATUAL</p>
+      <div class="missao-card">
+        <div class="missao-card__topo"><b>Missão 3</b><span class="chip chip--ambar">em andamento</span></div>
+        <p>Menu e repetição</p>
+        <ul class="checklist">
+          <li class="ok">Mostrar menu de opções</li>
+          <li class="ok">Ler a opção com Scanner</li>
+          <li>Repetir até escolher "0"</li>
+          <li>Mensagem para opção inválida</li>
+        </ul>
+        <div class="barra"><i style="--v:.5"></i></div>
+      </div>
+
+      <p class="painel-rotulo">SNIPPETS FAVORITOS</p>
+      <ul class="snips">
+        <li><span data-icone="estrela"></span> Ler inteiro com Scanner</li>
+        <li><span data-icone="estrela"></span> Laço do-while com menu</li>
+        <li><span data-icone="estrela"></span> Formatar com printf</li>
+      </ul>
+    </aside>
+
+    <!-- editor + terminal -->
+    <main class="centro">
+      <div class="abas">
+        <button class="aba aba--ativa"><i class="ic-arq" data-icone="java"></i>Calculadora.java <b class="pt-mod"></b></button>
+        <button class="aba"><i class="ic-arq" data-icone="java"></i>Operacoes.java</button>
+        <button class="aba"><i class="ic-arq" data-icone="markdown"></i>Aula 2.4 · switch</button>
+        <span class="abas__espaco"></span>
+        <button class="exec exec--testar" data-testar><span data-icone="testar"></span> Testar</button>
+        <button class="exec" data-executar><span data-icone="play"></span> Executar</button>
+      </div>
+      <div class="editor">
+        <ol class="editor__linhas" data-linhas></ol>
+        <pre class="editor__codigo"><code data-codigo></code></pre>
+        <div class="editor__mapa" aria-hidden="true" data-mapa></div>
+        <div class="sugestao" data-sugestao>
+          <p class="sugestao__topo">SUGESTÕES · LSP</p>
+          <ul>
+            <li class="ativa"><i class="m">m</i>nextInt() <span>int</span></li>
+            <li><i class="m">m</i>nextLine() <span>String</span></li>
+            <li><i class="m">m</i>nextDouble() <span>double</span></li>
+            <li><i class="m">m</i>hasNextInt() <span>boolean</span></li>
+          </ul>
+        </div>
+      </div>
+      <section class="terminal">
+        <div class="terminal__abas">
+          <button class="t-aba t-aba--ativa">Terminal</button>
+          <button class="t-aba">Problemas <i>0</i></button>
+          <button class="t-aba">Testes</button>
+          <span class="terminal__estado" data-estado>pronto</span>
+          <button class="t-cancelar" data-cancelar disabled><span data-icone="parar"></span> Cancelar</button>
+        </div>
+        <pre class="terminal__saida" data-saida></pre>
+        <div class="terminal__entrada"><span>stdin ›</span><input data-stdin placeholder="digite a entrada do programa" aria-label="Entrada do programa"></div>
+      </section>
+    </main>
+
+    <!-- painel de contexto -->
+    <aside class="contexto">
+      <div class="contexto__abas" role="tablist">
+        <button role="tab" aria-selected="true">Mentor</button>
+        <button role="tab" aria-selected="false">Retomada</button>
+        <button role="tab" aria-selected="false">Aula</button>
+      </div>
+
+      <div class="palco-mascote">
+        <div class="palco-mascote__fundo"></div>
+        <div class="palco-mascote__grade"></div>
+        <div class="palco-mascote__alvo" data-mascote></div>
+        <div class="palco-mascote__base"></div>
+        <span class="palco-mascote__estado" data-estado-mascote>inicializando</span>
+        <button class="palco-mascote__pausa" data-pausa title="Pausar animação" aria-label="Pausar animação" data-icone="pausa"></button>
+      </div>
+
+      <div class="estados" data-estados>
+        <button data-e="saudacao"><span data-icone="acenar"></span>Saudação</button>
+        <button data-e="pensando"><span data-icone="pensar"></span>Pensando</button>
+        <button data-e="explicando"><span data-icone="falar"></span>Explicando</button>
+        <button data-e="acerto"><span data-icone="check"></span>Acerto</button>
+        <button data-e="erro"><span data-icone="erro"></span>Erro</button>
+        <button data-e="incentivo"><span data-icone="raio"></span>Incentivo</button>
+        <button data-e="surpresa"><span data-icone="alerta"></span>Surpresa</button>
+        <button data-e="concorda"><span data-icone="concordar"></span>Concorda</button>
+      </div>
+
+      <div class="fala" data-fala>Bom te ver de volta! Você parou na <b>Missão 3</b>: falta repetir o menu até a opção <code>0</code>.</div>
+
+      <div class="retomada">
+        <p class="painel-rotulo">CONTINUAR DE ONDE PAROU</p>
+        <button class="retomar"><span class="retomar__ic" data-icone="play"></span><div><b>Missão 3 · Menu e repetição</b><small>Calculadora · 2 de 4 itens</small></div><i data-icone="seta"></i></button>
+        <button class="retomar"><span class="retomar__ic retomar__ic--aula" data-icone="livro"></span><div><b>Aula 2.4 · switch</b><small>Entrada e decisão · 6 min</small></div><i data-icone="seta"></i></button>
+        <p class="painel-rotulo">COMPETÊNCIAS</p>
+        <ul class="competencias">
+          <li><span>Fundamentos</span><div class="barra"><i style="--v:.9"></i></div><b>90%</b></li>
+          <li><span>Entrada e decisão</span><div class="barra barra--ambar"><i style="--v:.55"></i></div><b>55%</b></li>
+          <li><span>Repetição</span><div class="barra barra--violeta"><i style="--v:.2"></i></div><b>20%</b></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- status bar -->
+    <footer class="status">
+      <span class="status__item status__item--verde"><span data-icone="pasta"></span> calculadora</span>
+      <span class="status__item"><span data-icone="java"></span> JDK exemplo</span>
+      <span class="status__item">main: Calculadora</span>
+      <span class="status__item" data-status-exec>parado</span>
+      <span class="status__espaco"></span>
+      <span class="status__item"><span data-icone="lampada"></span> LSP pronto</span>
+      <span class="status__item">Ln 14, Col 32</span>
+      <span class="status__item">UTF-8</span>
+      <span class="status__item status__item--salvo" data-salvo>salvo</span>
+    </footer>
+  </div>
+
+  <div class="confete" data-confete aria-hidden="true"></div>
+
+  <!-- cena do corpo inteiro: boas-vindas e comemoração -->
+  <div class="cena" data-cena role="dialog" aria-modal="true" aria-labelledby="cena-titulo">
+    <div class="cena__fundo"></div>
+    <div class="cena__raios" aria-hidden="true"></div>
+    <div class="cena__palco">
+      <div class="cena__aneis" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="cena__personagem" data-corpo><div class="carregador"><i></i><span>carregando personagem</span></div></div>
+      <div class="cena__pedestal" aria-hidden="true"><i></i><i></i><b></b></div>
+    </div>
+    <div class="cena__texto">
+      <p class="cena__rotulo" data-cena-rotulo>BEM-VINDO DE VOLTA</p>
+      <h1 id="cena-titulo" data-cena-titulo>Pronto para a Missão 3?</h1>
+      <p class="cena__sub" data-cena-sub>Você parou em <b>Menu e repetição</b>, na calculadora. Faltam 2 de 4 itens.</p>
+      <div class="cena__acoes">
+        <button class="cena__botao" data-cena-ok><span data-icone="play"></span> <b data-cena-ok-txt>Continuar de onde parei</b></button>
+        <button class="cena__botao cena__botao--sec" data-cena-fechar>Abrir o editor</button>
+      </div>
+      <ul class="cena__fatos" data-cena-fatos>
+        <li><span data-icone="progresso"></span><b>55%</b> Entrada e decisão</li>
+        <li><span data-icone="desafios"></span><b>3</b> desafios novos</li>
+        <li><span data-icone="estrela"></span><b>12</b> snippets salvos</li>
+      </ul>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

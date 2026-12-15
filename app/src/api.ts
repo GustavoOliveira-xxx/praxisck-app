@@ -10,11 +10,12 @@ export interface Conteudo { texto: string; mtime: number }
 export interface Recente { raiz: string; rel: string; abertoEm: number }
 export interface Nota { id: number; titulo: string; corpo: string; alvo: string | null; atualizadoEm: number }
 export interface Inicio { config: [string, string][]; workspaces: Workspace[]; versao: string; pastaDados: string; sistema: string }
-export interface Mascote { totem: string | null; corpo: string | null; totemAnimacoes: string | null }
+export interface Mascote { totem: string | null; corpo: string | null; totemAnimacoes: string | null; cabeca: string | null; cabecaSvg: string | null }
+export interface Diag { arquivo: string; linha: number; coluna: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
 
 export type Evento =
   | { tipo: "fase"; fase: "compilando" | "executando" }
-  | { tipo: "diagnostico"; arquivo: string; linha: number; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
+  | { tipo: "diagnostico"; arquivo: string; linha: number; coluna: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
   | { tipo: "saida"; canal: "out" | "err" | "javac"; texto: string }
   | { tipo: "truncado"; limite: number }
   | { tipo: "fim"; resultado: Resultado; codigo: number | null; duracaoMs: number; explicacao: string | null; classePrincipal: string | null };
@@ -53,4 +54,7 @@ export const api = {
   mascote: () => invoke<Mascote>("mascote"),
   mascoteImportar: (pasta: string) => invoke<Mascote>("mascote_importar", { pasta }),
   mascoteRemover: () => invoke<void>("mascote_remover"),
+  mascoteProcurar: () => invoke<Mascote>("mascote_procurar"),
+  verificar: (raiz: string, jdkHome: string) => invoke<Diag[]>("verificar", { raiz, jdkHome }),
+  indiceJdk: (jdkHome: string) => invoke<string>("indice_jdk", { jdkHome }),
 };

@@ -248,3 +248,57 @@ kbd { padding: 1px 6px; border-radius: 5px; font: 500 11px var(--f-mono); backgr
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .fala__cursor { animation: none; } }
 .jj-caixa { position: absolute; inset: 0; }
+
+/* ---------- entrada direto no terminal (Scanner) ---------- */
+.terminal__saida.aguardando { cursor: text; box-shadow: inset 0 0 0 1px rgba(245,184,77,.25); }
+.t-digitar { display: inline-flex; align-items: baseline; }
+.t-digitar input { border: 0; outline: 0; padding: 0; margin: 0; background: none; color: var(--ambar); font: inherit; caret-color: transparent; }
+.t-cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: text-bottom; background: var(--ambar); animation: jj-cursor 1s steps(2) infinite; box-shadow: 0 0 8px rgba(245,184,77,.6); }
+.t-digitar input:not(:focus) + .t-cursor { animation: none; opacity: .35; }
+.terminal__entrada em { flex: 1; font-style: normal; color: var(--texto-2); }
+.terminal__entrada.on em { color: var(--ambar); }
+
+/* janela maximizada no Windows: nada fica atrás da barra de tarefas */
+#raiz { box-sizing: border-box; padding: var(--sobra-superior, 0px) var(--sobra-direita, 0px) 0 var(--sobra-esquerda, 0px); }
+#raiz, .app { height: calc(100vh - var(--sobra-inferior, 0px)); }
+#raiz { height: 100vh; padding-bottom: calc(var(--sobra-inferior, 0px) - var(--sobra-superior, 0px)); }
+#raiz > .app { height: 100%; }
+
+/* J.J na barra de título */
+.titulo__jj { position: relative; width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(139,234,72,.35), transparent 70%), linear-gradient(160deg, #18212b, #0a0e12);
+  box-shadow: 0 0 0 1px rgba(139,234,72,.45) inset, 0 0 14px rgba(139,234,72,.25); }
+.titulo__jj::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(139,234,72,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(139,234,72,.14) 1px, transparent 1px); background-size: 6px 6px; }
+.titulo__jj img { position: relative; width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 2px #000); animation: jj-flutua 4s ease-in-out infinite; }
+@keyframes jj-flutua { 50% { transform: translateY(-1.5px); } }
+
+/* ---------- J.J: carregando, 2D, convite para importar ---------- */
+.jj-carregando { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; justify-items: center; font: 500 11.5px var(--f-mono); color: var(--verde); pointer-events: none; }
+.jj-trazer { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; font: 600 12px var(--f-ui, inherit); color: #0b0e12; background: var(--verde); box-shadow: 0 0 18px rgba(139,234,72,.45); white-space: nowrap; }
+.jj2d { position: absolute; inset: 22px 40px 30px; display: grid; place-items: center; perspective: 600px; background: none; border: 0; cursor: pointer; }
+.jj2d img { position: relative; z-index: 2; width: 78%; max-height: 92%; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(139,234,72,.25));
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, filter .4s; animation: jj2d-flutua 4.2s ease-in-out infinite; }
+.jj2d__anel { position: absolute; z-index: 1; width: 86%; aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(185,193,204,.55);
+  background: repeating-conic-gradient(from 0deg, rgba(139,234,72,.85) 0 1.2deg, transparent 1.2deg 7.5deg); -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 87%, #000 96%, transparent 97%); mask: radial-gradient(closest-side, transparent 86%, #000 87%, #000 96%, transparent 97%);
+  animation: jj2d-gira 18s linear infinite; box-shadow: 0 0 30px rgba(139,234,72,.25); }
+.jj2d__anel--2 { width: 100%; border: 0; background: conic-gradient(from 0deg, rgba(139,234,72,.0), rgba(139,234,72,.55), rgba(139,234,72,0) 30%); animation-duration: 5s; animation-direction: reverse; opacity: .6; }
+.jj2d__varredura { position: absolute; z-index: 3; left: 25%; right: 25%; height: 2px; top: 30%; background: linear-gradient(90deg, transparent, rgba(166,255,92,.9), transparent); animation: jj2d-varre 2.6s ease-in-out infinite; pointer-events: none; mix-blend-mode: screen; }
+@keyframes jj2d-flutua { 50% { translate: 0 -6px; } }
+@keyframes jj2d-gira { to { rotate: 360deg; } }
+@keyframes jj2d-varre { 0%, 100% { top: 28%; opacity: 0; } 15% { opacity: 1; } 50% { top: 62%; opacity: .9; } 85% { opacity: 0; } }
+.jj2d--erro img { filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 16px rgba(255,90,79,.6)) hue-rotate(-95deg) saturate(1.4); animation: jj2d-treme .12s linear 6, jj2d-flutua 4.2s ease-in-out infinite .8s; }
+.jj2d--erro .jj2d__anel { filter: hue-rotate(-95deg) saturate(1.6); }
+.jj2d--acerto img, .jj2d--conclusao img { animation: jj2d-pulo .7s cubic-bezier(.3,1.6,.5,1) 2, jj2d-flutua 4.2s ease-in-out infinite 1.4s; }
+.jj2d--pensando img, .jj2d--processando img { rotate: -6deg; }
+.jj2d--pensando .jj2d__anel, .jj2d--processando .jj2d__anel { animation-duration: 3s; filter: hue-rotate(-45deg); }
+.jj2d--incentivo .jj2d__anel { filter: hue-rotate(-50deg) brightness(1.3); }
+.jj2d--toque img { animation: jj2d-pulo .5s cubic-bezier(.3,1.6,.5,1) 1, jj2d-flutua 4.2s ease-in-out infinite .5s; }
+@keyframes jj2d-treme { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+@keyframes jj2d-pulo { 40% { translate: 0 -18px; scale: 1.04 .96; } 70% { translate: 0 0; scale: .97 1.03; } }
+@media (prefers-reduced-motion: reduce) { .jj2d img, .jj2d__anel, .jj2d__varredura { animation: none !important; } }
+
+.editor-vazio__jj { width: 120px; margin-bottom: 8px; filter: drop-shadow(0 0 22px rgba(139,234,72,.35)); animation: jj2d-flutua 4.2s ease-in-out infinite; }
+.giro--mini { width: 10px; height: 10px; border-width: 2px; }
+/* sugestão fantasma do J.J */
+.monaco-editor .ghost-text-decoration, .monaco-editor .ghost-text-decoration-preview, .monaco-editor .ghost-text { color: rgba(166,255,92,.45) !important; font-style: italic; }
+.onb__jj { width: 96px; filter: drop-shadow(0 0 20px rgba(139,234,72,.45)); animation: jj2d-flutua 4.2s ease-in-out infinite; }

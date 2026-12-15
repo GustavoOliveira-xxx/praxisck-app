@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { monaco, linguagemDe } from "../monaco";
 import { Icone } from "./base";
+import { registrarAcoes, registrarSugestoes } from "../sugestoes";
 
 export interface Aba { rel: string; texto: string; salvo: string; mtime: number | null }
-export interface Diagnostico { arquivo: string; linha: number; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
+export interface Diagnostico { arquivo: string; linha: number; coluna?: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
 
 interface Props {
   raiz: string;
@@ -19,6 +20,7 @@ interface Props {
   aoExecutar: () => void;
   aoCancelar: () => void;
   irPara: { rel: string; linha: number; n: number } | null;
+  cabeca?: string | null;
 }
 
 const uri = (raiz: string, rel: string) => monaco.Uri.from({ scheme: "praxis", path: `/${raiz.replace(/\\/g, "/").replace(/^\/+/, "")}/${rel}` });
@@ -35,7 +37,12 @@ export function Editor(p: Props) {
       minimap: { enabled: true, scale: 1, renderCharacters: false }, smoothScrolling: true, cursorBlinking: "smooth", cursorSmoothCaretAnimation: "on",
       padding: { top: 14 }, scrollBeyondLastLine: false, renderLineHighlight: "all", bracketPairColorization: { enabled: true }, tabSize: 4, wordBasedSuggestions: "currentDocument",
       "semanticHighlighting.enabled": false, guides: { indentation: true, bracketPairs: true },
+      inlineSuggest: { enabled: true, mode: "subwordSmart" }, quickSuggestions: { other: true, comments: false, strings: false }, suggestOnTriggerCharacters: true,
+      suggest: { showWords: false, preview: true, selectionMode: "always", localityBonus: true }, parameterHints: { enabled: true }, lightbulb: { enabled: "on" },
+      snippetSuggestions: "top", tabCompletion: "on", acceptSuggestionOnEnter: "on",
     } as monaco.editor.IStandaloneEditorConstructionOptions);
+    registrarSugestoes();
+    registrarAcoes(e);
     e.onDidChangeModelContent(() => {
       const m = e.getModel(); if (!m) return;
       const rel = (m as unknown as { praxisRel?: string }).praxisRel; if (rel) cb.current.aoMudar(rel, m.getValue());
@@ -74,11 +81,22 @@ export function Editor(p: Props) {
     for (const a of p.abas) {
       const m = monaco.editor.getModel(uri(p.raiz, a.rel)); if (!m) continue;
       const ds = p.diagnosticos.filter((d) => d.arquivo === a.rel || d.arquivo.endsWith("/" + a.rel));
-      monaco.editor.setModelMarkers(m, "javac", ds.map((d) => ({
-        severity: d.gravidade === "erro" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
-        message: d.explicacao ? `${d.mensagem}\n\n${d.explicacao}` : d.mensagem,
-        startLineNumber: d.linha, endLineNumber: d.linha, startColumn: 1, endColumn: m.getLineMaxColumn(Math.min(d.linha, m.getLineCount())), source: "javac",
-      })));
+      monaco.editor.setModelMarkers(m, "javac", ds.map((d) => {
+        const linha = Math.min(d.linha, m.getLineCount());
+        const fimLinha = m.getLineMaxColumn(linha);
+        let ini = 1, fim = fimLinha;
+        if (d.coluna) {
+          ini = Math.min(d.coluna, fimLinha);
+          const w = m.getWordAtPosition({ lineNumber: linha, column: ini });
+          fim = w && w.startColumn === ini ? w.endColumn : Math.min(ini + 1, fimLinha);
+          if (fim <= ini) { ini = Math.max(1, ini - 1); fim = ini + 1; }
+        }
+        return {
+          severity: d.gravidade === "erro" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
+          message: d.explicacao ? `${d.mensagem}\n\nJ.J: ${d.explicacao}` : d.mensagem,
+          startLineNumber: linha, endLineNumber: linha, startColumn: ini, endColumn: fim, source: "javac",
+        };
+      }));
     }
   }, [p.diagnosticos, p.abas, p.raiz]);
 
@@ -109,6 +127,7 @@ export function Editor(p: Props) {
         <div ref={host} className="editor-monaco__host" />
         {!p.ativa && (
           <div className="editor-vazio">
+            {p.cabeca && <img className="editor-vazio__jj" src={p.cabeca} alt="" />}
             <p>Abra um arquivo no explorador ou crie um novo.</p>
             <p><kbd>F5</kbd> executa · <kbd>Ctrl S</kbd> salva · <kbd>Ctrl P</kbd> busca arquivo</p>
           </div>

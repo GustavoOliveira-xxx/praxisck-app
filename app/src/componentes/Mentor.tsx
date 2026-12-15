@@ -18,6 +18,31 @@ interface Props {
   aoAbrirRecente: (r: Recente) => void;
   aoTrocarEstado: (e: string) => void;
   aoCutucar: (vezes: number, reacao: string) => void;
+  aoImportar: () => void;
+}
+
+// J.J em 2D (a cabeça importada), para quando o 3D não pode rodar: flutua,
+// segue o cursor, reage aos estados e também pode ser cutucado
+function JJ2D({ src, estado, aoCutucar }: { src: string; estado: string; aoCutucar: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const mov = (e: PointerEvent) => {
+      const el = ref.current; if (!el) return;
+      const b = el.getBoundingClientRect();
+      el.style.setProperty("--rx", `${((e.clientY - (b.top + b.height / 2)) / innerHeight) * -14}deg`);
+      el.style.setProperty("--ry", `${((e.clientX - (b.left + b.width / 2)) / innerWidth) * 22}deg`);
+    };
+    addEventListener("pointermove", mov, { passive: true }); return () => removeEventListener("pointermove", mov);
+  }, []);
+  const [toque, setToque] = useState(0);
+  return (
+    <button ref={ref} className={`jj2d jj2d--${estado} ${toque ? "jj2d--toque" : ""}`} key={toque} aria-label="J.J (clique para cutucar)"
+      onClick={() => { setToque(Date.now()); aoCutucar(); }}>
+      <span className="jj2d__anel" /><span className="jj2d__anel jj2d__anel--2" />
+      <img src={src} alt="" draggable={false} />
+      <span className="jj2d__varredura" />
+    </button>
+  );
 }
 
 // fala com efeito de digitação; o J.J "fala" enquanto o texto aparece
@@ -37,6 +62,8 @@ export function Mentor(p: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ctrl = useRef<ControlePersonagem | null>(null);
   const [pausado, setPausado] = useState(false);
+  const [carga, setCarga] = useState<"carregando" | "3d" | "2d" | "emblema">("carregando");
+  const cabeca = p.mascote?.cabecaSvg ? convertFileSrc(p.mascote.cabecaSvg) : p.mascote?.cabeca ? convertFileSrc(p.mascote.cabeca) : null;
   const estadoRef = useRef(p.estado); estadoRef.current = p.estado;
   const cutucar = useRef(p.aoCutucar); cutucar.current = p.aoCutucar;
   const falaVisivel = useDigitando(p.fala);
@@ -46,7 +73,9 @@ export function Mentor(p: Props) {
   useEffect(() => {
     if (!p.ativo || !host.current) return;
     let vivo = true;
+    setCarga("carregando");
     (async () => {
+     try {
       let manifesto: unknown = undefined;
       if (p.mascote?.totemAnimacoes) {
         try { manifesto = await (await fetch(convertFileSrc(p.mascote.totemAnimacoes))).json(); } catch { /* segue sem manifesto */ }
@@ -59,6 +88,12 @@ export function Mentor(p: Props) {
       if (!vivo) { c.destruir(); caixa.remove(); return; }
       host.current?.querySelectorAll(".jj-caixa").forEach((d) => { if (d !== caixa) d.remove(); });
       ctrl.current = c; c.estado(estadoRef.current);
+      if (c.modo === "svg") { setCarga(cabeca ? "2d" : "emblema"); if (cabeca) { c.destruir(); ctrl.current = null; } }
+      else setCarga("3d");
+     } catch (erro) {
+      console.warn("J.J 3D", erro);
+      if (vivo) setCarga(cabeca ? "2d" : "emblema");
+     }
     })();
     return () => { vivo = false; ctrl.current?.destruir(); ctrl.current = null; host.current?.replaceChildren(); };
   }, [p.mascote?.totem, p.ativo]);
@@ -86,6 +121,11 @@ export function Mentor(p: Props) {
             <div className="palco-mascote">
               <div className="palco-mascote__fundo" /><div className="palco-mascote__grade" />
               <div className="palco-mascote__alvo" ref={host} />
+              {carga === "carregando" && <span className="jj-carregando"><span className="giro" /> chamando o J.J…</span>}
+              {carga === "2d" && cabeca && <JJ2D src={cabeca} estado={p.estado} aoCutucar={() => p.aoCutucar(1, "surpresa")} />}
+              {carga === "emblema" && !p.mascote?.totem && (
+                <button className="jj-trazer" onClick={p.aoImportar}><Icone nome="pasta" /> Trazer o J.J</button>
+              )}
               <div className="palco-mascote__base" />
               <span className={`palco-mascote__estado ${tom}`}><b className="jj-nome">J.J</b>{NOMES[p.estado] ?? p.estado}</span>
               {p.mascote?.totem && <span className="jj-dica">clique para cutucar · arraste para girar</span>}

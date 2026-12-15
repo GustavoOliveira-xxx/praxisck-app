@@ -19,10 +19,135 @@ const LIMITE_SAIDA: usize = 1024 * 1024; // 1 MB por execução
 const MAX_FONTES: usize = 1000;
 
 #[derive(Serialize, Clone, Debug)]
+pub struct Diag {
+    pub arquivo: String,
+    pub linha: u32,
+    pub coluna: Option<u32>,
+    pub gravidade: String,
+    pub mensagem: String,
+    pub explicacao: Option<String>,
+}
+
+/// Lê a saída do javac: arquivo, linha, mensagem e a coluna (pela linha do `^`).
+pub fn ler_diagnosticos(texto: &str, raiz: &Path) -> Vec<Diag> {
+    let re = Regex::new(r"^(.+?\.java):(\d+): (error|warning|erro|aviso|advertência): (.+)$").unwrap();
+    let linhas: Vec<&str> = texto.lines().collect();
+    let mut out = Vec::new();
+    for (i, l) in linhas.iter().enumerate() {
+        let Some(c) = re.captures(l.trim_end_matches('\r')) else { continue };
+        let caminho = PathBuf::from(&c[1]);
+        let rel = caminho.strip_prefix(raiz).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| c[1].replace('\\', "/"));
+        let grav = if &c[3] == "error" || &c[3] == "erro" { "erro" } else { "aviso" };
+        let coluna = linhas.iter().skip(i + 1).take(4).find(|x| x.trim() == "^").and_then(|x| x.find('^')).map(|p| p as u32 + 1);
+        out.push(Diag { arquivo: rel, linha: c[2].parse().unwrap_or(1), coluna, gravidade: grav.into(), mensagem: c[4].to_string(), explicacao: didatica::compilacao(&c[4]) });
+    }
+    out
+}
+
+/// Bibliotecas do projeto: todo .jar em `lib/` ou `libs/` entra no classpath.
+pub fn bibliotecas(raiz: &Path) -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    for d in ["lib", "libs"] {
+        if let Ok(it) = std::fs::read_dir(raiz.join(d)) {
+            for e in it.flatten() {
+                let p = e.path();
+                if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jar")) && p.is_file() {
+                    v.push(p);
+                }
+            }
+        }
+    }
+    v.sort();
+    v
+}
+
+fn juntar_cp(itens: &[PathBuf]) -> std::ffi::OsString {
+    let sep = if cfg!(windows) { ";" } else { ":" };
+    let mut s = std::ffi::OsString::new();
+    for (i, p) in itens.iter().enumerate() {
+        if i > 0 {
+            s.push(sep);
+        }
+        s.push(p.as_os_str());
+    }
+    s
+}
+
+fn chave_de(raiz: &Path) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    raiz.hash(&mut h);
+    format!("{:016x}", h.finish())
+}
+
+fn comando_javac(javac: &Path, home: &Path, raiz: &Path, classes: &Path, argfile: &Path) -> Command {
+    let mut cmd = Command::new(javac);
+    // mensagens sempre em inglês: as explicações didáticas e as correções rápidas
+    // reconhecem esse formato, seja qual for o idioma do Windows
+    cmd.args(["-J-Duser.language=en", "-J-Duser.country=US", "-encoding", "UTF-8", "-Xmaxerrs", "50", "-g", "-d"]).arg(classes);
+    let libs = bibliotecas(raiz);
+    if !libs.is_empty() {
+        cmd.arg("-cp").arg(juntar_cp(&libs));
+    }
+    cmd.arg(format!("@{}", argfile.display()));
+    cmd.current_dir(raiz).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    ambiente_minimo(&mut cmd, Some(home.join("bin").as_path()));
+    sem_janela(&mut cmd);
+    preparar_grupo(&mut cmd);
+    cmd
+}
+
+fn gravar_argfile(destino: &Path, fontes: &[PathBuf]) -> std::io::Result<()> {
+    let lista: String = fontes.iter().map(|f| format!("\"{}\"\n", f.to_string_lossy().replace('\\', "/"))).collect();
+    std::fs::write(destino, lista)
+}
+
+/// Compila sem executar, numa pasta separada, só para mostrar erros enquanto
+/// a pessoa digita. Não mexe no build da execução.
+pub fn verificar(raiz: &str, jdk_home: &str, staging_base: &Path) -> Res<Vec<Diag>> {
+    static UM_POR_VEZ: Mutex<()> = Mutex::new(());
+    let _g = UM_POR_VEZ.lock().unwrap_or_else(|e| e.into_inner());
+    let raiz = PathBuf::from(crate::jdk::limpar(&std::fs::canonicalize(raiz)?));
+    let home = PathBuf::from(jdk_home);
+    let exe = if cfg!(windows) { ".exe" } else { "" };
+    let javac = home.join("bin").join(format!("javac{exe}"));
+    if !javac.is_file() {
+        return Err(Erro::novo("jdk_invalido", "JDK não encontrado."));
+    }
+    let fontes = coletar_fontes(&raiz);
+    if fontes.is_empty() {
+        return Ok(vec![]);
+    }
+    let pasta = staging_base.join("verificar").join(chave_de(&raiz));
+    let classes = pasta.join("classes");
+    let _ = std::fs::remove_dir_all(&classes);
+    std::fs::create_dir_all(&classes)?;
+    let argfile = pasta.join("fontes.txt");
+    gravar_argfile(&argfile, &fontes)?;
+    let mut filho = comando_javac(&javac, &home, &raiz, &classes, &argfile).spawn()?;
+    let arv = Arvore::de(&filho);
+    let (mut so, mut se) = (filho.stdout.take(), filho.stderr.take());
+    let leitor = std::thread::spawn(move || {
+        let mut t = String::new();
+        if let Some(s) = so.as_mut() { let _ = s.read_to_string(&mut t); }
+        if let Some(s) = se.as_mut() { let _ = s.read_to_string(&mut t); }
+        t
+    });
+    let limite = Instant::now() + Duration::from_secs(40);
+    loop {
+        if filho.try_wait()?.is_some() { break; }
+        if Instant::now() > limite { arv.encerrar(); let _ = filho.wait(); return Err(Erro::novo("tempo", "A verificação demorou demais.")); }
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    let texto = leitor.join().unwrap_or_default();
+    Ok(ler_diagnosticos(&texto, &raiz))
+}
+
+#[derive(Serialize, Clone, Debug)]
 #[serde(tag = "tipo", rename_all = "camelCase")]
 pub enum Evento {
     Fase { fase: String },
-    Diagnostico { arquivo: String, linha: u32, gravidade: String, mensagem: String, explicacao: Option<String> },
+    Diagnostico { arquivo: String, linha: u32, coluna: Option<u32>, gravidade: String, mensagem: String, explicacao: Option<String> },
     Saida { canal: String, texto: String },
     Truncado { limite: usize },
     Fim {
@@ -199,12 +324,7 @@ impl Runner {
             return fim("erro_config", None, Some("Nenhum arquivo .java no projeto.".into()), None);
         }
         // staging gerenciado: só esta pasta é limpa (RN-12); nunca rodar classe antiga (RN-03)
-        let chave = format!("{:016x}", {
-            use std::hash::{Hash, Hasher};
-            let mut h = std::collections::hash_map::DefaultHasher::new();
-            raiz.hash(&mut h);
-            h.finish()
-        });
+        let chave = chave_de(&raiz);
         let staging = staging_base.join("build").join(chave);
         let classes = staging.join("classes");
         let _ = std::fs::remove_dir_all(&classes);
@@ -213,16 +333,10 @@ impl Runner {
         }
         // arquivo de argumentos evita o limite de linha de comando do Windows
         let argfile = staging.join("fontes.txt");
-        let lista: String = fontes.iter().map(|f| format!("\"{}\"\n", f.to_string_lossy().replace('\\', "/"))).collect();
-        if std::fs::write(&argfile, lista).is_err() {
+        if gravar_argfile(&argfile, &fontes).is_err() {
             return fim("erro_config", None, Some("Não foi possível gravar a lista de fontes.".into()), None);
         }
-        let mut cmd = Command::new(&javac);
-        cmd.args(["-encoding", "UTF-8", "-Xmaxerrs", "50", "-g", "-d"]).arg(&classes).arg(format!("@{}", argfile.display()));
-        cmd.current_dir(&raiz).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        ambiente_minimo(&mut cmd, Some(home.join("bin").as_path()));
-        sem_janela(&mut cmd);
-        preparar_grupo(&mut cmd);
+        let mut cmd = comando_javac(&javac, &home, &raiz, &classes, &argfile);
         let filho = match cmd.spawn() {
             Ok(c) => c,
             Err(e) => return fim("erro_config", None, Some(format!("Não foi possível iniciar o javac: {e}")), None),
@@ -240,16 +354,11 @@ impl Runner {
         }
         let texto = format!("{}{}", String::from_utf8_lossy(&saida.stdout), String::from_utf8_lossy(&saida.stderr));
         let mut primeira_explicacao = None;
-        let re = Regex::new(r"(?m)^(.+?\.java):(\d+): (error|warning|erro|aviso): (.+)$").unwrap();
-        for c in re.captures_iter(&texto) {
-            let caminho = PathBuf::from(&c[1]);
-            let rel = caminho.strip_prefix(&raiz).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| c[1].replace('\\', "/"));
-            let grav = if &c[3] == "error" || &c[3] == "erro" { "erro" } else { "aviso" };
-            let explicacao = didatica::compilacao(&c[4]);
-            if grav == "erro" && primeira_explicacao.is_none() {
-                primeira_explicacao = explicacao.clone();
+        for d in ler_diagnosticos(&texto, &raiz) {
+            if d.gravidade == "erro" && primeira_explicacao.is_none() {
+                primeira_explicacao = d.explicacao.clone();
             }
-            emitir(Evento::Diagnostico { arquivo: rel, linha: c[2].parse().unwrap_or(1), gravidade: grav.into(), mensagem: c[4].to_string(), explicacao });
+            emitir(Evento::Diagnostico { arquivo: d.arquivo, linha: d.linha, coluna: d.coluna, gravidade: d.gravidade, mensagem: d.mensagem, explicacao: d.explicacao });
         }
         if !texto.trim().is_empty() {
             emitir(Evento::Saida { canal: "javac".into(), texto: texto.clone() });
@@ -265,8 +374,10 @@ impl Runner {
         };
         emitir(Evento::Fase { fase: "executando".into() });
         let mut cmd = Command::new(&java);
-        cmd.args(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-cp"])
-            .arg(&classes)
+        let mut cp = vec![classes.clone()];
+        cp.extend(bibliotecas(&raiz));
+        cmd.args(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dstdin.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-cp"])
+            .arg(juntar_cp(&cp))
             .arg(&classe);
         cmd.current_dir(&raiz).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         ambiente_minimo(&mut cmd, Some(home.join("bin").as_path()));
@@ -501,5 +612,68 @@ mod testes {
         let (evs, fim) = rodar(&[("Main.java", "public class Main { public static void main(String[] a){ System.out.println(\"v=\"+System.getenv(\"PRAXIS_SEGREDO_TESTE\")); } }")], None, 20, |_| {});
         assert_eq!(resultado(&fim), "sucesso");
         assert!(saida(&evs, "out").contains("v=null"));
+    }
+
+    #[test]
+    fn verificar_aponta_linha_e_coluna_sem_executar() {
+        let Some(home) = jdk() else { return };
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("src")).unwrap();
+        std::fs::write(d.path().join("src/Main.java"), "public class Main {\n  public static void main(String[] a) {\n    System.out.println(\"oi\")\n  }\n}\n").unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let ds = verificar(&d.path().to_string_lossy(), &home, cache.path()).unwrap();
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        assert_eq!((ds[0].arquivo.as_str(), ds[0].linha, ds[0].gravidade.as_str()), ("src/Main.java", 3, "erro"));
+        assert_eq!(ds[0].coluna, Some(29)); // logo depois do `)`
+        assert!(ds[0].explicacao.as_deref().unwrap_or("").contains("ponto e vírgula"));
+    }
+
+    #[test]
+    fn jar_em_lib_entra_no_classpath() {
+        let Some(home) = jdk() else { return };
+        // monta um .jar de biblioteca com o próprio JDK
+        let t = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(t.path().join("b/ext")).unwrap();
+        std::fs::write(t.path().join("b/ext/Ola.java"), "package ext; public class Ola { public static String msg(){ return \"da-lib\"; } }").unwrap();
+        let exe = if cfg!(windows) { ".exe" } else { "" };
+        let bin = std::path::Path::new(&home).join("bin");
+        assert!(Command::new(bin.join(format!("javac{exe}"))).arg("-d").arg(t.path().join("o")).arg(t.path().join("b/ext/Ola.java")).status().unwrap().success());
+        let jar = t.path().join("ola.jar");
+        assert!(Command::new(bin.join(format!("jar{exe}"))).arg("cf").arg(&jar).arg("-C").arg(t.path().join("o")).arg(".").status().unwrap().success());
+        let conteudo = std::fs::read(&jar).unwrap();
+        let (evs, fim) = rodar(&[("src/Main.java", "import ext.Ola; public class Main { public static void main(String[] a){ System.out.println(Ola.msg()); } }")], None, 30, |_| {});
+        // primeiro sem a lib: não compila
+        assert_eq!(resultado(&fim), "erro_compilacao", "{evs:?}");
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("src")).unwrap();
+        std::fs::create_dir_all(d.path().join("lib")).unwrap();
+        std::fs::write(d.path().join("lib/ola.jar"), conteudo).unwrap();
+        std::fs::write(d.path().join("src/Main.java"), "import ext.Ola; public class Main { public static void main(String[] a){ System.out.println(Ola.msg()); } }").unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        assert!(verificar(&d.path().to_string_lossy(), &home, cache.path()).unwrap().is_empty());
+        let r = Arc::new(Runner::default());
+        let (tx, rx) = mpsc::channel();
+        let tx = Mutex::new(tx);
+        let emissor: Emissor = Arc::new(move |e| { let _ = tx.lock().unwrap().send(e); });
+        r.iniciar(Pedido { raiz: d.path().to_string_lossy().into(), jdk_home: home, classe: None, timeout_s: 30, entrada: None }, cache.path().to_path_buf(), emissor).unwrap();
+        let mut out = String::new();
+        loop {
+            match rx.recv_timeout(Duration::from_secs(60)).unwrap() {
+                Evento::Saida { canal, texto } if canal == "out" => out.push_str(&texto),
+                Evento::Fim { resultado, .. } => { assert_eq!(resultado, "sucesso"); break; }
+                _ => {}
+            }
+        }
+        assert!(out.contains("da-lib"));
+    }
+
+    #[test]
+    fn stdin_com_acentos_chega_inteiro() {
+        let (evs, fim) = rodar(&[("src/Main.java", "import java.util.Scanner; public class Main { public static void main(String[] a){ Scanner s=new Scanner(System.in); System.out.print(\"Nome? \"); String n=s.nextLine(); System.out.println(\"Olá, \"+n+\"!\"); } }")], None, 30, |r| {
+            std::thread::sleep(Duration::from_millis(1500));
+            r.stdin("José Ação").unwrap();
+        });
+        assert_eq!(resultado(&fim), "sucesso");
+        assert!(saida(&evs, "out").contains("Olá, José Ação!"), "{}", saida(&evs, "out"));
     }
 }

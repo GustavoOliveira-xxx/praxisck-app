@@ -5,6 +5,7 @@
 mod db;
 mod didatica;
 mod erro;
+mod indice;
 mod jdk;
 mod processo;
 mod runner;
@@ -160,6 +161,25 @@ fn executar(e: State<Estado>, pedido: Pedido, canal: Channel<Evento>) -> Res<u64
     e.runner.iniciar(pedido, e.cache.clone(), emitir)
 }
 
+/// Compila sem executar (erros enquanto você digita). Não exige projeto
+/// confiável porque nada do projeto é executado: só o javac lê os fontes.
+#[tauri::command]
+async fn verificar(raiz: String, jdk_home: String, e: State<'_, Estado>) -> Res<Vec<runner::Diag>> {
+    let cache = e.cache.clone();
+    tauri::async_runtime::spawn_blocking(move || runner::verificar(&raiz, &jdk_home, &cache))
+        .await
+        .map_err(|_| Erro::novo("interno", "Falha na verificação."))?
+}
+
+/// Índice de classes/métodos do JDK para o autocompletar (gerado e guardado).
+#[tauri::command]
+async fn indice_jdk(jdk_home: String, e: State<'_, Estado>) -> Res<String> {
+    let (cache, dados) = (e.cache.clone(), e.dados.clone());
+    tauri::async_runtime::spawn_blocking(move || indice::obter(&jdk_home, &cache, &dados))
+        .await
+        .map_err(|_| Erro::novo("interno", "Falha ao gerar sugestões."))?
+}
+
 #[tauri::command]
 fn stdin_enviar(e: State<Estado>, texto: String) -> Res<()> {
     e.runner.stdin(&texto)
@@ -198,6 +218,41 @@ struct Mascote {
     corpo: Option<String>,
     #[serde(rename = "totemAnimacoes")]
     totem_animacoes: Option<String>,
+    /// cabeça do J.J em imagem (ícone, barra de título, fallback 2D)
+    cabeca: Option<String>,
+    #[serde(rename = "cabecaSvg")]
+    cabeca_svg: Option<String>,
+}
+
+const ARQUIVOS_MASCOTE: [&str; 8] = [
+    "PraxisCK_Totem.glb", "PraxisCK_Mascot.glb", "totem_animations.json", "body_animations.json",
+    "PraxisCK_Head.png", "PraxisCK_Head.svg", "PraxisCK_Visor.png", "PraxisCK_Visor.svg",
+];
+
+fn pasta_com_mascote(origem: &std::path::Path) -> Option<PathBuf> {
+    let candidatos = [
+        origem.to_path_buf(),
+        origem.join("mascot"),
+        origem.join("assets").join("private").join("mascot"),
+        origem.join("PraxisCK").join("assets").join("private").join("mascot"),
+        origem.join("praxisck-app").join("assets").join("private").join("mascot"),
+    ];
+    candidatos.into_iter().find(|d| d.join("PraxisCK_Totem.glb").is_file() || d.join("PraxisCK_Mascot.glb").is_file())
+}
+
+fn copiar_mascote(e: &Estado, dir: &std::path::Path) -> Res<()> {
+    let destino = pasta_mascote(e);
+    std::fs::create_dir_all(&destino)?;
+    for n in ARQUIVOS_MASCOTE {
+        let f = dir.join(n);
+        if f.is_file() {
+            if std::fs::metadata(&f)?.len() > 60 * 1024 * 1024 {
+                return Err(Erro::novo("mascote_grande", "Arquivo do personagem grande demais."));
+            }
+            std::fs::copy(&f, destino.join(n))?;
+        }
+    }
+    Ok(())
 }
 
 fn pasta_mascote(e: &Estado) -> PathBuf {
@@ -211,32 +266,68 @@ fn mascote(e: State<Estado>) -> Mascote {
         let f = p.join(n);
         f.is_file().then(|| jdk::limpar(&f))
     };
-    Mascote { totem: achar("PraxisCK_Totem.glb"), corpo: achar("PraxisCK_Mascot.glb"), totem_animacoes: achar("totem_animations.json") }
+    Mascote {
+        totem: achar("PraxisCK_Totem.glb"),
+        corpo: achar("PraxisCK_Mascot.glb"),
+        totem_animacoes: achar("totem_animations.json"),
+        cabeca: achar("PraxisCK_Head.png"),
+        cabeca_svg: achar("PraxisCK_Head.svg"),
+    }
 }
 
 /// Copia os arquivos do personagem de uma pasta escolhida pelo usuário para
 /// a pasta de dados do app. Aceita a própria pasta `mascot` ou uma pasta acima.
 #[tauri::command]
 fn mascote_importar(e: State<Estado>, pasta: String) -> Res<Mascote> {
-    let origem = PathBuf::from(&pasta);
-    let candidatos = [origem.clone(), origem.join("mascot"), origem.join("assets").join("private").join("mascot"), origem.join("PraxisCK").join("assets").join("private").join("mascot")];
-    let dir = candidatos
-        .iter()
-        .find(|d| d.join("PraxisCK_Totem.glb").is_file() || d.join("PraxisCK_Mascot.glb").is_file())
+    let dir = pasta_com_mascote(std::path::Path::new(&pasta))
         .ok_or_else(|| Erro::novo("mascote_ausente", "Não achei PraxisCK_Totem.glb nem PraxisCK_Mascot.glb nessa pasta."))?;
-    let destino = pasta_mascote(&e);
-    std::fs::create_dir_all(&destino)?;
-    for n in ["PraxisCK_Totem.glb", "PraxisCK_Mascot.glb", "totem_animations.json", "body_animations.json"] {
-        let f = dir.join(n);
-        if f.is_file() {
-            let meta = std::fs::metadata(&f)?;
-            if meta.len() > 60 * 1024 * 1024 {
-                return Err(Erro::novo("mascote_grande", "Arquivo do personagem grande demais."));
+    copiar_mascote(&e, &dir)?;
+    Ok(mascote(e))
+}
+
+/// Procura o J.J sozinho nos lugares de costume (Documentos, Downloads, Área de
+/// Trabalho) e importa se achar. Também completa uma importação antiga que não
+/// tinha a cabeça em imagem.
+#[tauri::command]
+fn mascote_procurar(app: tauri::AppHandle, e: State<Estado>) -> Mascote {
+    let atual = mascote(e.clone());
+    if atual.totem.is_some() && atual.cabeca.is_some() {
+        return atual;
+    }
+    let p = app.path();
+    let mut bases: Vec<PathBuf> = [p.document_dir().ok(), p.download_dir().ok(), p.desktop_dir().ok()].into_iter().flatten().collect();
+    if let Ok(h) = p.home_dir() {
+        for sub in ["Documents", "Documentos", "Downloads", "Desktop", "OneDrive/Documents", "OneDrive/Documentos", "OneDrive/Desktop", "OneDrive/Área de Trabalho"] {
+            let d = h.join(sub);
+            if d.is_dir() && !bases.contains(&d) {
+                bases.push(d);
             }
-            std::fs::copy(&f, destino.join(n))?;
+        }
+        bases.push(h);
+    }
+    let mut achado = None;
+    'busca: for b in &bases {
+        if let Some(d) = pasta_com_mascote(b) {
+            achado = Some(d);
+            break;
+        }
+        // um nível abaixo (ex.: Downloads/PraxisCK_Antigravity_Pacote_Completo/...)
+        if let Ok(it) = std::fs::read_dir(b) {
+            for sub in it.flatten().take(400) {
+                let n = sub.file_name().to_string_lossy().to_lowercase();
+                if sub.path().is_dir() && n.contains("praxis") {
+                    if let Some(d) = pasta_com_mascote(&sub.path()) {
+                        achado = Some(d);
+                        break 'busca;
+                    }
+                }
+            }
         }
     }
-    Ok(mascote(e))
+    if let Some(d) = achado {
+        let _ = copiar_mascote(&e, &d);
+    }
+    mascote(e)
 }
 
 #[tauri::command]
@@ -287,6 +378,9 @@ pub fn run() {
             nota_excluir,
             mascote,
             mascote_importar,
+            mascote_procurar,
+            verificar,
+            indice_jdk,
             mascote_remover,
         ])
         .run(tauri::generate_context!())

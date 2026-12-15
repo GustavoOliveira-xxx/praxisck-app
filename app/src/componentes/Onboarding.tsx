@@ -4,7 +4,8 @@ import { api, erroTexto, type Jdk } from "../api";
 import { Emblema, Icone } from "./base";
 
 /** Primeiro uso (seção 3.1): JDK real → pasta de trabalho. Dispensável. */
-export function Onboarding({ jdks, detectando, jdkSel, aoJdk, aoManual, aoPronto, aoPular }: {
+export function Onboarding({ jdks, detectando, jdkSel, aoJdk, aoManual, aoPronto, aoPular, cabeca }: {
+  cabeca?: string | null;
   jdks: Jdk[]; detectando: boolean; jdkSel: string; aoJdk: (h: string) => void; aoManual: (j: Jdk) => void; aoPronto: (raiz: string) => void; aoPular: () => void;
 }) {
   const [passo, setPasso] = useState(0);
@@ -32,7 +33,7 @@ export function Onboarding({ jdks, detectando, jdkSel, aoJdk, aoManual, aoPronto
     <div className="onb" role="dialog" aria-modal="true" aria-label="Primeiros passos">
       <div className="onb__caixa">
         <div className="onb__lado">
-          <Emblema className="onb__emblema" />
+          {cabeca ? <img className="onb__jj" src={cabeca} alt="J.J" /> : <Emblema className="onb__emblema" />}
           <ol className="onb__passos">
             {["Boas-vindas", "Java no seu PC", "Seu primeiro projeto"].map((t, i) => <li key={t} className={i === passo ? "on" : i < passo ? "ok" : ""}>{t}</li>)}
           </ol>

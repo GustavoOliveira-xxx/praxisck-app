@@ -11,6 +11,22 @@ import { Mentor } from "./componentes/Mentor";
 import { Ajustes, EmBreve, Notas, type Config } from "./componentes/Paineis";
 import { Onboarding } from "./componentes/Onboarding";
 import { Cena } from "./componentes/Cena";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { carregarIndice, definirProjeto, lerClassesDoFonte, type ClasseIdx } from "./sugestoes";
+import { aplicarIconeJJ } from "./icone";
+
+// mensagens do javac sem explicação pronta: tradução curta
+function traduzir(m: string) {
+  if (/cannot find symbol/.test(m)) return "Esse nome não existe aqui. Confira a digitação, se a variável foi declarada antes ou se falta um import (passe o mouse no erro: o J.J sugere a correção).";
+  if (/incompatible types/.test(m)) return "Os tipos não combinam: você está guardando um valor de um tipo numa variável de outro (ex.: texto num int).";
+  if (/might not have been initialized/.test(m)) return "A variável é usada antes de receber um valor. Dê um valor inicial a ela.";
+  if (/missing return statement/.test(m)) return "O método promete devolver um valor, mas algum caminho termina sem return.";
+  if (/unreachable statement/.test(m)) return "Essa linha nunca roda (vem depois de um return, break ou laço infinito).";
+  if (/already defined/.test(m)) return "Esse nome já foi usado neste trecho. Escolha outro nome para a variável.";
+  if (/class, interface, enum, or record expected/.test(m)) return "Tem código fora da classe, ou sobrou uma chave }. Confira o fechamento das chaves.";
+  if (/not a statement/.test(m)) return "Essa linha não faz nada sozinha. Talvez falte uma atribuição (=) ou chamar um método.";
+  return m;
+}
 
 type Secao = "explorador" | "aprender" | "desafios" | "notas" | "progresso" | "ajustes";
 const PADRAO: Config = { fonte: 14, autosave: true, mascote: true, boasVindas: true, timeout: 0, jdk: "" };
@@ -87,7 +103,10 @@ export default function App() {
         const mapa = Object.fromEntries(ini.config);
         const c: Config = { ...PADRAO, ...(mapa.cfg ? JSON.parse(mapa.cfg) : {}) };
         setCfg(c); setVersao(ini.versao); setPastaDados(ini.pastaDados);
-        setMascote(await api.mascote());
+        // procura e importa o J.J sozinho se ele estiver nas pastas de costume
+        const m = await api.mascoteProcurar().catch(() => api.mascote());
+        setMascote(m);
+        aplicarIconeJJ(m.cabeca);
         detectar(c.jdk);
         const ultimo = mapa.workspace;
         if (ultimo) {
@@ -182,6 +201,62 @@ export default function App() {
       return n;
     });
   };
+
+  // ---------- sugestões: índice do JDK e classes do projeto ----------
+  const [sugestoes, setSugestoes] = useState<"" | "gerando" | "prontas" | "falhou">("");
+  useEffect(() => {
+    if (!cfg.jdk) return;
+    let vivo = true; setSugestoes("gerando");
+    api.indiceJdk(cfg.jdk).then((j) => { if (!vivo) return; carregarIndice(j); setSugestoes("prontas"); })
+      .catch(() => vivo && setSugestoes("falhou"));
+    return () => { vivo = false; };
+  }, [cfg.jdk]);
+  // classes do projeto (Item, Comanda...) entram nas sugestões; abas abertas valem pelo texto atual
+  const fontesProjeto = useRef(new Map<string, string>());
+  useEffect(() => { fontesProjeto.current.clear(); }, [ws?.raiz]);
+  useEffect(() => {
+    if (!ws) return;
+    const t = setTimeout(async () => {
+      const javas = todosArquivos.filter((r) => r.endsWith(".java")).slice(0, 120);
+      for (const r of javas) if (!fontesProjeto.current.has(r)) fontesProjeto.current.set(r, await api.ler(ws.raiz, r).then((c) => c.texto).catch(() => ""));
+      for (const a of abasRef.current) if (a.rel.endsWith(".java")) fontesProjeto.current.set(a.rel, a.texto);
+      const cs: ClasseIdx[] = [];
+      for (const [, texto] of fontesProjeto.current) cs.push(...lerClassesDoFonte(texto));
+      definirProjeto(cs);
+    }, 700);
+    return () => clearTimeout(t);
+  }, [ws, abas, arvore]);
+
+  // ---------- J.J verifica enquanto você digita (compila sem executar) ----------
+  const [verificando, setVerificando] = useState(false);
+  const errosAntes = useRef(0);
+  const assinatura = useMemo(() => abas.map((a) => a.rel + ":" + a.salvo.length + ":" + a.mtime).join("|"), [abas]);
+  useEffect(() => {
+    if (!ws || !cfg.jdk || fase !== "parado") return;
+    if (!abasRef.current.some((a) => a.rel.endsWith(".java"))) return;
+    let vivo = true;
+    const t = setTimeout(async () => {
+      setVerificando(true);
+      try {
+        const ds = await api.verificar(ws.raiz, cfg.jdk);
+        if (!vivo) return;
+        setDiags(ds);
+        const erros = ds.filter((d) => d.gravidade === "erro");
+        if (erros.length && (errosAntes.current === 0 || erros[0].mensagem !== diagsRef.current.find((d) => d.gravidade === "erro")?.mensagem)) {
+          const d = erros[0];
+          humorPor("explicando", 4000);
+          setFala(`Dica: ${d.arquivo.split("/").pop()}, linha ${d.linha}. ${d.explicacao ?? traduzir(d.mensagem)}${erros.length > 1 ? ` (mais ${erros.length - 1} no painel Problemas)` : ""}`);
+        } else if (!erros.length && errosAntes.current > 0) {
+          humorPor("acerto", 1800);
+          setFala("Agora compila! Pode executar com F5.");
+        }
+        errosAntes.current = erros.length;
+      } catch { /* sem JDK ou projeto fora do ar: a execução mostra o erro */ }
+      finally { if (vivo) setVerificando(false); }
+    }, 450);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [assinatura, ws, cfg.jdk, fase]);
+  const diagsRef = useRef(diags); diagsRef.current = diags;
 
   // ---------- execução ----------
   const executar = async () => {
@@ -299,6 +374,7 @@ export default function App() {
   const jdkAtual = jdks.find((j) => j.home === cfg.jdk);
   const trilha = ws ? [ws.nome, ...(ativa ? ativa.split("/") : [])] : ["nenhum projeto"];
   const todosArquivos = useMemo(() => (arvore ? listar(arvore) : []), [arvore]);
+  const cabecaUrl = mascote?.cabeca ? convertFileSrc(mascote.cabeca) : null;
 
   if (!pronto) return <div className="carregando"><span className="giro" /> Praxis CK</div>;
 
@@ -306,7 +382,7 @@ export default function App() {
     <>
       <canvas className="fundo-app" ref={fundoCv} aria-hidden="true" />
       <div className={`app ${secao !== "explorador" ? "app--lateral" : ""}`} data-app>
-        <Titulo trilha={trilha} modo={modo} setModo={(m) => { setModo(m); setSecao(m === "aprender" ? "aprender" : "explorador"); }} aoBuscar={() => ws && setBusca(true)} />
+        <Titulo trilha={trilha} modo={modo} setModo={(m) => { setModo(m); setSecao(m === "aprender" ? "aprender" : "explorador"); }} aoBuscar={() => ws && setBusca(true)} cabeca={cabecaUrl} />
 
         <nav className="atividades" aria-label="Seções">
           {([["explorador", "construir", "Projeto"], ["aprender", "aprender", "Aprender"], ["desafios", "desafios", "Desafios"], ["notas", "notas", "Notas"], ["progresso", "progresso", "Progresso"]] as const).map(([s, ic, rot]) => (
@@ -325,14 +401,14 @@ export default function App() {
         {secao === "notas" && <Notas avisar={(t, s) => avisar(t, s)} />}
         {secao === "ajustes" && (
           <Ajustes cfg={cfg} mudar={mudarCfg} jdks={jdks} detectando={detectando} aoDetectar={() => detectar()} aoManual={(j) => { setJdks((l) => (l.some((x) => x.home === j.home) ? l : [...l, j])); mudarCfg({ jdk: j.home }); }}
-            mascote={mascote} aoMascote={setMascote} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)} />
+            mascote={mascote} aoMascote={(m) => { setMascote(m); aplicarIconeJJ(m?.cabeca ?? null); }} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)} />
         )}
         {secao === "aprender" && <EmBreve titulo="Academy" marco="marco M3" icone="aprender" texto="Os quatro módulos (fundamentos, entrada e decisão, repetição e métodos), com teoria, analogias com JavaScript, fluxogramas e três exercícios por assunto. Enquanto isso, pratique no projeto: o editor e o Java já são reais." />}
         {secao === "desafios" && <EmBreve titulo="Desafios" marco="marco M4" icone="desafios" texto="Desafios com testes de comportamento, dicas graduais e a calculadora guiada em 5 missões. O botão Testar aparece junto com eles." />}
         {secao === "progresso" && <EmBreve titulo="Progresso" marco="marco M4" icone="progresso" texto="Competências, metas e histórico de tentativas, sem ranking, moedas ou cobrança por inatividade. As execuções já estão sendo registradas no seu computador." />}
 
         <main className="centro">
-          <Editor raiz={ws?.raiz ?? ""} abas={abas} ativa={ativa} diagnosticos={diags} fonte={cfg.fonte} rodando={fase !== "parado"} irPara={irPara}
+          <Editor cabeca={cabecaUrl} raiz={ws?.raiz ?? ""} abas={abas} ativa={ativa} diagnosticos={diags} fonte={cfg.fonte} rodando={fase !== "parado"} irPara={irPara}
             aoAtivar={setAtiva} aoFecharAba={fecharAba} aoMudar={(rel, t) => setAbas((l) => l.map((a) => (a.rel === rel ? { ...a, texto: t } : a)))}
             aoCursor={(l, c) => setCursor([l, c])} aoExecutar={executar} aoCancelar={cancelar} />
           <Terminal linhas={linhas} diagnosticos={diags} estado={estadoTerm} rodando={fase !== "parado"} aceitaEntrada={fase === "executando"}
@@ -342,6 +418,12 @@ export default function App() {
 
         <Mentor mascote={mascote} ativo={cfg.mascote} estado={humor} fala={fala} recentes={recentes} raiz={ws?.raiz ?? null}
           aoTrocarEstado={(e) => humorPor(e)}
+          aoImportar={async () => {
+            const pasta = await open({ directory: true, title: "Pasta com os arquivos do J.J (PraxisCK_Totem.glb)" });
+            if (typeof pasta !== "string") return;
+            try { const m = await api.mascoteImportar(pasta); setMascote(m); aplicarIconeJJ(m.cabeca); avisar("ok", "O J.J chegou!"); humorPor("saudacao", 2500); }
+            catch (e) { avisar("erro", erroTexto(e)); }
+          }}
           aoCutucar={(n, r) => { humorPor(r, 1800); setFala(n >= 5 ? CUTUCOES_DEMAIS[Math.floor(Math.random() * CUTUCOES_DEMAIS.length)] : CUTUCOES[Math.floor(Math.random() * CUTUCOES.length)]); }}
           aoAbrirRecente={async (r) => { if (r.raiz !== ws?.raiz) await abrirWorkspace(r.raiz).catch((e) => avisar("erro", erroTexto(e))); abrirArquivo(r.rel, r.raiz); }} />
 
@@ -351,7 +433,10 @@ export default function App() {
           {ws && <span className={`status__item ${ws.confiavel ? "" : "status__item--alerta"}`}><Icone nome="escudo" /> {ws.confiavel ? "confiável" : "não confiável"}</span>}
           <span className={`status__item status__exec status__exec--${fase}`}>{fase}</span>
           <span className="status__espaco" />
-          <span className="status__item" title="Autocomplete semântico (LSP) chega no M2">LSP: próximo marco</span>
+          {verificando && <span className="status__item status__item--verde"><span className="giro giro--mini" /> J.J verificando</span>}
+          <span className={`status__item ${sugestoes === "falhou" ? "status__item--alerta" : ""}`} title="Sugestões geradas a partir do seu JDK (Ctrl+Espaço abre a lista)">
+            {sugestoes === "prontas" ? `sugestões: Java ${jdkAtual?.maior ?? ""}` : sugestoes === "gerando" ? "preparando sugestões…" : sugestoes === "falhou" ? "sugestões: só atalhos" : "sugestões"}
+          </span>
           {ativa && <span className="status__item">Ln {cursor[0]}, Col {cursor[1]}</span>}
           <span className="status__item">UTF-8</span>
           <span className={`status__item ${sujos.size ? "status__item--alerta" : "status__item--salvo"}`}>{sujos.size ? `${sujos.size} não salvo${sujos.size > 1 ? "s" : ""}` : "salvo"}</span>
@@ -359,7 +444,7 @@ export default function App() {
       </div>
 
       {onboarding && (
-        <Onboarding jdks={jdks} detectando={detectando} jdkSel={cfg.jdk} aoJdk={(h) => mudarCfg({ jdk: h })} aoManual={(j) => { setJdks((l) => [...l, j]); mudarCfg({ jdk: j.home }); }}
+        <Onboarding cabeca={cabecaUrl} jdks={jdks} detectando={detectando} jdkSel={cfg.jdk} aoJdk={(h) => mudarCfg({ jdk: h })} aoManual={(j) => { setJdks((l) => [...l, j]); mudarCfg({ jdk: j.home }); }}
           aoPular={() => setOnboarding(false)}
           aoPronto={async (raiz) => {
             try {

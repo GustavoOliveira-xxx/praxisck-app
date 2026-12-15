@@ -1,13 +1,51 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useEffect } from "react";
+import { getCurrentWindow, currentMonitor } from "@tauri-apps/api/window";
 import { Emblema, Icone } from "./base";
 
 export type Modo = "aprender" | "construir";
 
-export function Titulo({ trilha, modo, setModo, aoBuscar }: { trilha: string[]; modo: Modo; setModo: (m: Modo) => void; aoBuscar: () => void }) {
+// Janela sem moldura maximizada no Windows pode passar da área de trabalho
+// (fica atrás da barra de tarefas). Medimos a sobra e recuamos o conteúdo.
+function useAreaUtil() {
+  useEffect(() => {
+    const janela = getCurrentWindow();
+    const raiz = document.documentElement.style;
+    let pendente = 0;
+    const medir = async () => {
+      try {
+        const [max, mon, pos, tam] = await Promise.all([janela.isMaximized(), currentMonitor(), janela.outerPosition(), janela.outerSize()]);
+        const f = mon?.scaleFactor || 1;
+        const wa = mon?.workArea;
+        const s = { t: 0, r: 0, b: 0, l: 0 };
+        if (max && wa) {
+          s.t = Math.max(0, wa.position.y - pos.y);
+          s.l = Math.max(0, wa.position.x - pos.x);
+          s.b = Math.max(0, pos.y + tam.height - (wa.position.y + wa.size.height));
+          s.r = Math.max(0, pos.x + tam.width - (wa.position.x + wa.size.width));
+        }
+        raiz.setProperty("--sobra-superior", `${s.t / f}px`);
+        raiz.setProperty("--sobra-inferior", `${(s.b + s.t) / f}px`);
+        raiz.setProperty("--sobra-esquerda", `${s.l / f}px`);
+        raiz.setProperty("--sobra-direita", `${s.r / f}px`);
+        document.documentElement.classList.toggle("maximizada", max);
+      } catch { /* fora do Tauri */ }
+    };
+    const agenda = () => { cancelAnimationFrame(pendente); pendente = requestAnimationFrame(() => { medir(); setTimeout(medir, 250); }); };
+    medir();
+    const soltar = janela.onResized(agenda);
+    const soltarMov = janela.onMoved(agenda);
+    return () => { soltar.then((f) => f()); soltarMov.then((f) => f()); };
+  }, []);
+}
+
+export function Titulo({ trilha, modo, setModo, aoBuscar, cabeca }: { trilha: string[]; modo: Modo; setModo: (m: Modo) => void; aoBuscar: () => void; cabeca: string | null }) {
   const janela = getCurrentWindow();
+  useAreaUtil();
   return (
     <header className="titulo" data-tauri-drag-region>
-      <Emblema className="titulo__emblema" />
+      {cabeca
+        ? <span className="titulo__jj" title="J.J" data-tauri-drag-region><img src={cabeca} alt="J.J" draggable={false} /></span>
+        : <Emblema className="titulo__emblema" />}
       <span className="marca" data-tauri-drag-region><span className="marca__praxis">PRAXIS</span><span className="marca__ck">CK</span></span>
       <nav className="titulo__trilha" aria-label="Arquivo atual" data-tauri-drag-region>
         {trilha.map((t, i) => (

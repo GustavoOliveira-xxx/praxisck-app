@@ -26,8 +26,13 @@ export function Terminal(p: Props) {
   const entrada = useRef<HTMLInputElement>(null);
   const erros = p.diagnosticos.filter((d) => d.gravidade === "erro").length;
 
-  useEffect(() => { const s = saida.current; if (s) s.scrollTop = s.scrollHeight; }, [p.linhas]);
-  useEffect(() => { if (p.aceitaEntrada) entrada.current?.focus(); }, [p.aceitaEntrada]);
+  useEffect(() => { const s = saida.current; if (s) s.scrollTop = s.scrollHeight; }, [p.linhas, p.aceitaEntrada]);
+  // o programa pediu entrada? o cursor vai direto para o terminal
+  useEffect(() => { if (p.aceitaEntrada) { setAba("terminal"); setTimeout(() => entrada.current?.focus(), 30); } }, [p.aceitaEntrada]);
+  useEffect(() => {
+    const a = document.activeElement as HTMLElement | null;
+    if (p.aceitaEntrada && (!a || a === document.body || a.closest(".terminal") || a.closest(".exec"))) entrada.current?.focus();
+  }, [p.linhas, p.aceitaEntrada]);
   useEffect(() => { if (erros > 0) setAba("problemas"); else if (p.rodando) setAba("terminal"); }, [erros, p.rodando]);
 
   const enviar = () => { p.aoEnviar(texto); setHistorico((h) => [texto, ...h].slice(0, 30)); setPos(-1); setTexto(""); };
@@ -42,9 +47,23 @@ export function Terminal(p: Props) {
         <button className="t-cancelar" onClick={p.aoCancelar} disabled={!p.rodando}><Icone nome="parar" /> Cancelar</button>
       </div>
       {aba === "terminal" ? (
-        <pre className="terminal__saida" ref={saida} aria-live="polite">
+        <pre className={`terminal__saida ${p.aceitaEntrada ? "aguardando" : ""}`} ref={saida} aria-live="polite" onMouseUp={() => { if (p.aceitaEntrada && !getSelection()?.toString()) entrada.current?.focus(); }}>
           {p.linhas.length === 0 && <span className="t-sis">Pronto. Escreva seu código e aperte Executar (F5).{"\n"}</span>}
           {p.linhas.map((l, i) => <span key={i} className={`t-${l.canal}`}>{l.texto}</span>)}
+          {p.aceitaEntrada && (
+            <span className="t-digitar">
+              <input ref={entrada} value={texto} aria-label="Entrada do programa (stdin)" spellCheck={false} autoComplete="off"
+                style={{ width: `${texto.length + 0.2}ch` }}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") { e.preventDefault(); enviar(); }
+                  if (e.key === "ArrowUp" && historico.length) { const n = Math.min(pos + 1, historico.length - 1); setPos(n); setTexto(historico[n]); e.preventDefault(); }
+                  if (e.key === "ArrowDown") { const n = Math.max(pos - 1, -1); setPos(n); setTexto(n < 0 ? "" : historico[n]); e.preventDefault(); }
+                  if (e.key === "d" && e.ctrlKey) { p.aoFecharEntrada(); e.preventDefault(); }
+                }} />
+              <i className="t-cursor" aria-hidden="true" />
+            </span>
+          )}
         </pre>
       ) : (
         <ul className="problemas">
@@ -63,17 +82,11 @@ export function Terminal(p: Props) {
           ))}
         </ul>
       )}
-      <form className={`terminal__entrada ${p.aceitaEntrada ? "on" : ""}`} onSubmit={(e) => { e.preventDefault(); if (p.aceitaEntrada) enviar(); }}>
+      <div className={`terminal__entrada ${p.aceitaEntrada ? "on" : ""}`}>
         <span>stdin ›</span>
-        <input ref={entrada} value={texto} disabled={!p.aceitaEntrada} placeholder={p.aceitaEntrada ? "digite a entrada e aperte Enter" : "a entrada fica ativa quando o programa estiver rodando"}
-          aria-label="Entrada do programa" onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp" && historico.length) { const n = Math.min(pos + 1, historico.length - 1); setPos(n); setTexto(historico[n]); e.preventDefault(); }
-            if (e.key === "ArrowDown") { const n = Math.max(pos - 1, -1); setPos(n); setTexto(n < 0 ? "" : historico[n]); e.preventDefault(); }
-            if (e.key === "d" && e.ctrlKey) { p.aoFecharEntrada(); e.preventDefault(); }
-          }} />
+        <em>{p.aceitaEntrada ? "o programa está esperando você: digite no terminal e aperte Enter" : p.rodando ? "rodando…" : "quando o programa pedir algo (Scanner), é só digitar no terminal"}</em>
         {p.aceitaEntrada && <button type="button" className="t-eof" title="Fechar a entrada (Ctrl+D)" onClick={p.aoFecharEntrada}>EOF</button>}
-      </form>
+      </div>
     </section>
   );
 }

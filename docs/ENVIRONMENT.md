@@ -12,7 +12,7 @@ where.exe javac
 echo %JAVA_HOME%
 ```
 
-O responsável acredita ter o JDK 27. Até a confirmação, nada assume essa versão. O app detecta sozinho os JDKs instalados (JAVA_HOME, PATH e pastas dos fornecedores) e aceita escolher a pasta manualmente.
+O responsável informou que instalou e escolheu o JDK 27 no app (dezembro de 2026). A saída dos comandos acima ainda não foi registrada; o app funciona com qualquer JDK 17+ e não fixa versão (sem `--release`). O app detecta sozinho os JDKs instalados (JAVA_HOME, PATH e pastas dos fornecedores) e aceita escolher a pasta manualmente.
 
 Se não houver JDK, a opção gratuita sugerida é o Eclipse Temurin: `winget install EclipseAdoptium.Temurin.21.JDK`. Nada é baixado sem autorização.
 

@@ -1,6 +1,7 @@
 import { emblemaSVG } from "../shared/emblema.js";
 import { preencherIcones, icone } from "../shared/icones.js";
 import { montarFundo } from "../shared/fundo.js";
+import { aoMudarQualidade, qualidade } from "../shared/desempenho.js";
 import { montarMascote, assetsPrivados } from "../shared/mascote.js";
 import { montarPersonagem } from "../shared/personagem.js";
 
@@ -19,7 +20,7 @@ $$("[data-emblema]").forEach((el, i) => {
 preencherIcones();
 
 /* ---------- fundo WebGL ---------- */
-const fundo = montarFundo($("[data-fundo]"), { forca: 1, escala: 0.55 });
+const fundo = montarFundo($("[data-fundo]"), { forca: 1, escala: 0.5, fps: 40 });
 
 /* ---------- título letra a letra ---------- */
 $$(".hero__titulo [data-glitch]").forEach((parte, j) => {
@@ -158,12 +159,15 @@ if (fino && !reduz) {
 }
 
 /* ---------- fundo de circuito ---------- */
+// Linhas e pontos fixos são desenhados uma vez numa camada própria; a cada
+// quadro só os pulsos (sprite pronto) e o piscar de poucas estrelas mudam.
 (function circuito() {
   const cv = $("[data-circuito]"); if (!cv) return;
-  const ctx = cv.getContext("2d"); const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  let W, H, linhas = [], pulsos = [], estrelas = [];
+  const ctx = cv.getContext("2d");
+  let dpr = 1, W, H, linhas = [], pulsos = [], estrelas = [], base = null, nivelC = 2, sprite = null;
   function monta() {
-    W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
+    dpr = Math.min(devicePixelRatio || 1, nivelC === 2 ? 1.25 : 1);
+    W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
     cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
     const passo = 46 * dpr; linhas = [];
     for (let k = 0; k < 26; k++) {
@@ -174,47 +178,60 @@ if (fino && !reduz) {
         else y += (Math.random() < 0.5 ? -1 : 1) * passo * (1 + (Math.random() * 3 | 0));
         pts.push([x, y]);
       }
-      linhas.push(pts);
+      // comprimentos pré-calculados para posicionar o pulso sem refazer contas
+      const seg = []; let tot = 0;
+      for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; }
+      linhas.push({ pts, seg, tot });
     }
     estrelas = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 * dpr + .2, f: Math.random() * 6.28, c: Math.random() < .15 ? "245,184,77" : Math.random() < .5 ? "139,234,72" : "200,206,215" }));
-    pulsos = linhas.map((l, i) => ({ l, t: Math.random(), v: 0.0012 + Math.random() * 0.002 }));
+    pulsos = linhas.map((l) => ({ l, t: Math.random(), v: 0.0024 + Math.random() * 0.004 }));
+    // camada estática: linhas, terminais e estrelas em brilho médio
+    base = document.createElement("canvas"); base.width = W; base.height = H;
+    const b = base.getContext("2d");
+    b.lineWidth = dpr; b.strokeStyle = "rgba(139,234,72,0.07)"; b.fillStyle = "rgba(139,234,72,0.18)";
+    linhas.forEach(({ pts }) => { b.beginPath(); pts.forEach(([x, y], i) => (i ? b.lineTo(x, y) : b.moveTo(x, y))); b.stroke(); const [ex, ey] = pts[pts.length - 1]; b.fillRect(ex - 2 * dpr, ey - 2 * dpr, 4 * dpr, 4 * dpr); });
+    estrelas.forEach((s) => { b.fillStyle = `rgba(${s.c},0.3)`; b.beginPath(); b.arc(s.x, s.y, s.r, 0, 6.28); b.fill(); });
+    // sprite do pulso
+    const R = Math.ceil(10 * dpr); sprite = document.createElement("canvas"); sprite.width = sprite.height = R * 2;
+    const sg = sprite.getContext("2d"); const g = sg.createRadialGradient(R, R, 0, R, R, R);
+    g.addColorStop(0, "rgba(200,255,150,0.9)"); g.addColorStop(1, "rgba(139,234,72,0)"); sg.fillStyle = g; sg.fillRect(0, 0, R * 2, R * 2);
+    desenha(performance.now());
   }
-  function ponto(l, t) {
-    let tot = 0; const seg = [];
-    for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); seg.push(d); tot += d; }
+  function ponto({ pts, seg, tot }, t) {
     let alvo = t * tot;
     for (let i = 0; i < seg.length; i++) {
-      if (alvo <= seg[i]) { const k = alvo / seg[i]; return [l[i][0] + (l[i + 1][0] - l[i][0]) * k, l[i][1] + (l[i + 1][1] - l[i][1]) * k]; }
+      if (alvo <= seg[i]) { const k = alvo / seg[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; }
       alvo -= seg[i];
     }
-    return l[l.length - 1];
+    return pts[pts.length - 1];
   }
-  let ativo = true, rolY = 0;
+  let rolY = 0, rodando = false, ultimo = 0;
   addEventListener("scroll", () => { rolY = scrollY; }, { passive: true });
-  document.addEventListener("visibilitychange", () => { ativo = !document.hidden; if (ativo) requestAnimationFrame(quadro); });
-  function quadro(t) {
-    if (!ativo) return;
+  function desenha(t) {
     ctx.clearRect(0, 0, W, H);
-    const desloc = (rolY * 0.15 * dpr) % H;
-    ctx.save(); ctx.translate(0, -desloc);
+    const desloc = (rolY * 0.15 * dpr) % H, R = sprite.width / 2;
     for (let rep = 0; rep < 2; rep++) {
-      ctx.save(); ctx.translate(0, rep * H);
-      ctx.lineWidth = 1 * dpr; ctx.strokeStyle = "rgba(139,234,72,0.07)";
-      linhas.forEach((l) => { ctx.beginPath(); l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
-        ctx.fillStyle = "rgba(139,234,72,0.18)"; const [ex, ey] = l[l.length - 1]; ctx.fillRect(ex - 2 * dpr, ey - 2 * dpr, 4 * dpr, 4 * dpr); });
-      estrelas.forEach((s) => { const a = 0.25 + 0.35 * Math.sin(t / 900 + s.f); ctx.fillStyle = `rgba(${s.c},${a})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill(); });
-      pulsos.forEach((p) => {
-        const [x, y] = ponto(p.l, p.t);
-        const g = ctx.createRadialGradient(x, y, 0, x, y, 10 * dpr); g.addColorStop(0, "rgba(200,255,150,0.9)"); g.addColorStop(1, "rgba(139,234,72,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 10 * dpr, 0, 6.28); ctx.fill();
-      });
-      ctx.restore();
+      const oy = rep * H - desloc;
+      if (oy > H || oy + H < 0) continue;
+      ctx.drawImage(base, 0, oy);
+      if (nivelC > 0) for (let k = 0; k < estrelas.length; k += 3) { const s = estrelas[k]; const a = 0.35 * Math.max(0, Math.sin(t / 900 + s.f)); if (a < 0.05) continue; ctx.fillStyle = `rgba(${s.c},${a})`; ctx.fillRect(s.x - s.r, s.y + oy - s.r, s.r * 2, s.r * 2); }
+      for (const p of pulsos) { const [x, y] = ponto(p.l, p.t); ctx.drawImage(sprite, x - R, y + oy - R); }
     }
-    ctx.restore();
-    pulsos.forEach((p) => { p.t += p.v; if (p.t > 1) p.t = 0; });
-    if (!reduz) requestAnimationFrame(quadro);
   }
-  monta(); addEventListener("resize", monta); requestAnimationFrame(quadro);
+  function quadro(t) {
+    if (document.hidden || reduz || nivelC === 0) { rodando = false; return; }
+    requestAnimationFrame(quadro);
+    if (t - ultimo < 1000 / 30) return;
+    const passo = ultimo ? Math.min(3, (t - ultimo) / 33.3) : 1; ultimo = t;
+    pulsos.forEach((p) => { p.t += p.v * passo; if (p.t > 1) p.t = 0; });
+    desenha(t);
+  }
+  const liga = () => { if (!rodando && !document.hidden && !reduz && nivelC > 0) { rodando = true; ultimo = 0; requestAnimationFrame(quadro); } };
+  document.addEventListener("visibilitychange", liga);
+  aoMudarQualidade((n) => { const antes = nivelC; nivelC = n; if (!W || (antes === 2) !== (n === 2)) monta(); liga(); });
+  addEventListener("resize", monta);
+  if (!W) monta();
+  liga();
 })();
 
 /* ---------- núcleo 3D atrás do emblema (three.js, sob demanda) ---------- */
@@ -223,7 +240,6 @@ if (fino && !reduz) {
   let THREE;
   try { THREE = await import("three"); } catch { return; }
   const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" });
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const cena = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cam.position.z = 9;
   const grupo = new THREE.Group(); cena.add(grupo);
 
@@ -246,17 +262,22 @@ if (fino && !reduz) {
   toro.rotation.x = 1.2; grupo.add(toro);
 
   function ajusta() { const w = cv.clientWidth, h = cv.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  ajusta(); addEventListener("resize", ajusta);
-  let visivel = true, mx = 0, my = 0;
-  new IntersectionObserver(([e]) => { visivel = e.isIntersecting; if (visivel) requestAnimationFrame(quadro); }).observe(cv);
+  let nivelN = 2, visivel = true, mx = 0, my = 0, rodando = false, ultimo = 0;
+  const liga = () => { if (!rodando && visivel && !document.hidden && nivelN > 0) { rodando = true; requestAnimationFrame(quadro); } };
+  aoMudarQualidade((n) => { nivelN = n; r.setPixelRatio(Math.min(devicePixelRatio, [0.75, 1, 1.5][n])); ajusta(); liga(); });
+  addEventListener("resize", ajusta);
+  new IntersectionObserver(([e]) => { visivel = e.isIntersecting; liga(); }).observe(cv);
+  document.addEventListener("visibilitychange", liga);
   addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
   function quadro(t) {
-    if (!visivel || document.hidden) return;
+    if (!visivel || document.hidden || nivelN === 0) { rodando = false; return; }
+    requestAnimationFrame(quadro);
+    if (t - ultimo < 1000 / 30) return; ultimo = t;
     pontos.rotation.y = t * 0.00012; ico.rotation.y = -t * 0.0002; ico.rotation.x = t * 0.0001; toro.rotation.z = t * 0.0003;
     grupo.rotation.y += (mx * 0.5 - grupo.rotation.y) * 0.04; grupo.rotation.x += (my * 0.3 - grupo.rotation.x) * 0.04;
-    r.render(cena, cam); requestAnimationFrame(quadro);
+    r.render(cena, cam);
   }
-  requestAnimationFrame(quadro);
+  liga();
 })();
 
 /* ---------- fluxo: acende nós em sequência ---------- */
@@ -485,7 +506,9 @@ const VOOS = ["decolagem", "voo", "vooHeroico", "vooOrbital", "pouso", "pousoHer
   }
 
   // avatar do mentor: totem (privado) ou emblema
-  avatar3d = await montarMascote($('[data-personagem="mentor"]'), { ...(priv ? priv.totem : { glb: null }), segueMouse: false, inicial: "repouso", fps: 30, enquadre: { margem: 1.05 } });
+  const hostMentor = $('[data-personagem="mentor"]');
+  new IntersectionObserver(async ([e], o) => { if (!e.isIntersecting) return; o.disconnect();
+    avatar3d = await montarMascote(hostMentor, { ...(priv ? priv.totem : { glb: null }), segueMouse: false, inicial: "repouso", fps: 30, enquadre: { margem: 1.05 } }); }, { rootMargin: "300px" }).observe(hostMentor);
 
   // vitrine
   const alvo = $('[data-personagem="vitrine"]'); const lista = $("[data-animacoes]"); const clipEl = $("[data-vitrine-clip]");

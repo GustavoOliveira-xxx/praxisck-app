@@ -1,0 +1,56 @@
+// Contrato tipado com o núcleo (src-tauri/src/lib.rs). Toda chamada passa
+// pelo IPC do Tauri; não há servidor local nem porta aberta.
+import { invoke, Channel } from "@tauri-apps/api/core";
+
+export interface ErroNucleo { codigo: string; mensagem: string }
+export interface Jdk { home: string; versao: string; maior: number; fornecedor: string; java: string; javac: string; origem: string }
+export interface Workspace { raiz: string; nome: string; confiavel: boolean; abertoEm: number }
+export interface No { nome: string; rel: string; pasta: boolean; filhos: No[] }
+export interface Conteudo { texto: string; mtime: number }
+export interface Recente { raiz: string; rel: string; abertoEm: number }
+export interface Nota { id: number; titulo: string; corpo: string; alvo: string | null; atualizadoEm: number }
+export interface Inicio { config: [string, string][]; workspaces: Workspace[]; versao: string; pastaDados: string; sistema: string }
+export interface Mascote { totem: string | null; corpo: string | null; totemAnimacoes: string | null }
+
+export type Evento =
+  | { tipo: "fase"; fase: "compilando" | "executando" }
+  | { tipo: "diagnostico"; arquivo: string; linha: number; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
+  | { tipo: "saida"; canal: "out" | "err" | "javac"; texto: string }
+  | { tipo: "truncado"; limite: number }
+  | { tipo: "fim"; resultado: Resultado; codigo: number | null; duracaoMs: number; explicacao: string | null; classePrincipal: string | null };
+export type Resultado = "sucesso" | "erro_compilacao" | "erro_execucao" | "cancelado" | "tempo_esgotado" | "erro_config";
+
+export const erroTexto = (e: unknown) => (typeof e === "object" && e && "mensagem" in e ? (e as ErroNucleo).mensagem : String(e));
+export const erroCodigo = (e: unknown) => (typeof e === "object" && e && "codigo" in e ? (e as ErroNucleo).codigo : "");
+
+export const api = {
+  inicio: () => invoke<Inicio>("inicio"),
+  configGravar: (chave: string, valor: string) => invoke<void>("config_gravar", { chave, valor }),
+  jdkDetectar: () => invoke<Jdk[]>("jdk_detectar"),
+  jdkManual: (caminho: string) => invoke<Jdk>("jdk_manual", { caminho }),
+  workspaceAbrir: (raiz: string) => invoke<Workspace>("workspace_abrir", { raiz }),
+  workspaceConfiar: (raiz: string, confiavel: boolean) => invoke<void>("workspace_confiar", { raiz, confiavel }),
+  arvore: (raiz: string) => invoke<No>("arvore", { raiz }),
+  ler: (raiz: string, rel: string) => invoke<Conteudo>("arquivo_ler", { raiz, rel }),
+  escrever: (raiz: string, rel: string, texto: string, mtime: number | null, forcar = false) => invoke<number>("arquivo_escrever", { raiz, rel, texto, mtime, forcar }),
+  criar: (raiz: string, rel: string, pasta: boolean) => invoke<string>("item_criar", { raiz, rel, pasta }),
+  renomear: (raiz: string, de: string, para: string) => invoke<string>("item_renomear", { raiz, de, para }),
+  excluir: (raiz: string, rel: string) => invoke<void>("item_excluir", { raiz, rel }),
+  pastaProjetos: () => invoke<string>("pasta_projetos"),
+  projetoNovo: (pai: string, nome: string, modelo: "console" | "livre") => invoke<string>("projeto_novo", { pai, nome, modelo }),
+  recentes: (raiz?: string) => invoke<Recente[]>("recentes", { raiz }),
+  executar: (pedido: { raiz: string; jdkHome: string; classe?: string | null; timeoutS: number; entrada?: string | null }, aoEvento: (e: Evento) => void) => {
+    const canal = new Channel<Evento>();
+    canal.onmessage = aoEvento;
+    return invoke<number>("executar", { pedido, canal });
+  },
+  stdin: (texto: string) => invoke<void>("stdin_enviar", { texto }),
+  stdinFechar: () => invoke<void>("stdin_fechar"),
+  cancelar: () => invoke<boolean>("cancelar"),
+  notas: () => invoke<Nota[]>("notas"),
+  notaSalvar: (id: number | null, titulo: string, corpo: string, alvo: string | null) => invoke<number>("nota_salvar", { id, titulo, corpo, alvo }),
+  notaExcluir: (id: number) => invoke<void>("nota_excluir", { id }),
+  mascote: () => invoke<Mascote>("mascote"),
+  mascoteImportar: (pasta: string) => invoke<Mascote>("mascote_importar", { pasta }),
+  mascoteRemover: () => invoke<void>("mascote_remover"),
+};

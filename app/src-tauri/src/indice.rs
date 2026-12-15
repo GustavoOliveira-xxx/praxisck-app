@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 const FONTE: &str = include_str!("Indice.java");
-const VERSAO_INDICE: u32 = 1;
+const VERSAO_INDICE: u32 = 2;
 
 fn chave(home: &Path) -> String {
     use std::hash::{Hash, Hasher};
@@ -69,6 +69,9 @@ mod testes {
         let t = tempfile::tempdir().unwrap();
         let json = super::obter(&home.home, &t.path().join("c"), &t.path().join("d")).unwrap();
         assert!(json.contains("\"n\":\"Scanner\"") && json.contains("\"n\":\"ArrayList\"") && json.contains("nextLine"));
+        // bibliotecas fora do java.base também entram (janelas, banco, HTTP)
+        assert!(json.contains("\"n\":\"JFrame\"") && json.contains("\"n\":\"Connection\"") && json.contains("\"n\":\"HttpClient\""));
+        assert!(json.len() < 4_000_000, "índice grande demais: {}", json.len());
         // segunda chamada vem do cache
         assert_eq!(super::obter(&home.home, &t.path().join("c"), &t.path().join("d")).unwrap(), json);
     }

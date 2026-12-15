@@ -115,8 +115,8 @@ export function Mentor(p: Props) {
         <button role="tab" aria-selected={aba === "retomada"} onClick={() => setAba("retomada")}>Retomada</button>
       </div>
 
-      {aba === "mentor" && (
-        <>
+      {/* o Mentor fica montado (só escondido e pausado) para o J.J 3D não sumir ao trocar de aba */}
+      <div className="contexto__mentor" style={{ display: aba === "mentor" ? "contents" : "none" }}>
           {p.ativo ? (
             <div className="palco-mascote">
               <div className="palco-mascote__fundo" /><div className="palco-mascote__grade" />
@@ -146,8 +146,7 @@ export function Mentor(p: Props) {
           </div>
           <div className={`fala fala--jj ${tom}`} key={p.fala}><b className="fala__quem">J.J</b><span aria-hidden="true">{falaVisivel}<i className="fala__cursor" /></span><span className="sr-only">{p.fala}</span></div>
           <p className="mentor__nota">O Mentor com IA (Gemini, com sua chave e consentimento) chega no marco M5. Por enquanto ele explica erros com textos prontos, sem rede.</p>
-        </>
-      )}
+      </div>
 
       {aba === "retomada" && (
         <div className="retomada">

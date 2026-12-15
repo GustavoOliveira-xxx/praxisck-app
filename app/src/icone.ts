@@ -1,11 +1,12 @@
 // Ícone da janela/barra de tarefas com o J.J: a cabeça importada sobre um
 // fundo tecnológico na cor dele. Gerado em tempo de execução a partir dos
 // arquivos privados (nada disso vai para o instalador ou para o repositório).
-import { convertFileSrc } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 
-export async function desenharIconeJJ(cabeca: string, tamanho = 256): Promise<Blob> {
-  const blob = await (await fetch(convertFileSrc(cabeca))).blob();
+export async function desenharIconeJJ(tamanho = 256): Promise<Blob> {
+  // bytes pelo IPC: imagem de outra origem (asset://) deixaria o canvas bloqueado
+  const bytes = await invoke<ArrayBuffer>("mascote_cabeca");
+  const blob = new Blob([bytes], { type: "image/png" });
   const img = await createImageBitmap(blob);
   const c = document.createElement("canvas"); c.width = c.height = tamanho;
   const g = c.getContext("2d")!; const t = tamanho;
@@ -38,7 +39,7 @@ export async function desenharIconeJJ(cabeca: string, tamanho = 256): Promise<Bl
 export async function aplicarIconeJJ(cabeca: string | null) {
   if (!cabeca) return;
   try {
-    const png = await desenharIconeJJ(cabeca);
-    await getCurrentWindow().setIcon(new Uint8Array(await png.arrayBuffer()));
+    const png = await desenharIconeJJ();
+    await invoke("icone_janela", { png: Array.from(new Uint8Array(await png.arrayBuffer())) });
   } catch (e) { console.warn("ícone do J.J", e); }
 }

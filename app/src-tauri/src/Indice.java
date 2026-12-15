@@ -10,6 +10,11 @@ public class Indice {
         "java.lang", "java.util", "java.util.function", "java.util.stream", "java.util.regex",
         "java.util.concurrent", "java.util.concurrent.atomic", "java.io", "java.nio.file", "java.nio.charset",
         "java.time", "java.time.format", "java.time.temporal", "java.math", "java.text", "java.net", "java.util.random",
+        "java.nio", "java.security",
+        // fora do java.base: "módulo/pacote"
+        "java.sql/java.sql", "java.net.http/java.net.http", "java.logging/java.util.logging",
+        "java.desktop/javax.swing", "java.desktop/javax.swing.event", "java.desktop/javax.swing.table", "java.desktop/javax.swing.border",
+        "java.desktop/java.awt", "java.desktop/java.awt.event", "java.desktop/java.awt.image", "java.desktop/javax.imageio",
     };
 
     static String simples(Type t) {
@@ -42,8 +47,10 @@ public class Indice {
         FileSystem fs = FileSystems.getFileSystem(URI.create("jrt:/"));
         StringBuilder sb = new StringBuilder("{\"v\":\"").append(esc(System.getProperty("java.version"))).append("\",\"c\":[");
         boolean primeira = true;
-        for (String p : PACOTES) {
-            Path dir = fs.getPath("/modules/java.base/" + p.replace('.', '/'));
+        for (String spec : PACOTES) {
+            String mod = spec.contains("/") ? spec.substring(0, spec.indexOf('/')) : "java.base";
+            String p = spec.contains("/") ? spec.substring(spec.indexOf('/') + 1) : spec;
+            Path dir = fs.getPath("/modules/" + mod + "/" + p.replace('.', '/'));
             if (!Files.isDirectory(dir)) continue;
             List<String> nomes = new ArrayList<>();
             try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.class")) {

@@ -414,6 +414,33 @@ fn lsp_parar(e: State<Estado>) {
     }
 }
 
+/// Bytes da cabeça do J.J (mesma origem do app: o canvas não fica "sujo").
+#[tauri::command]
+fn mascote_cabeca(e: State<Estado>) -> Res<tauri::ipc::Response> {
+    let p = pasta_mascote(&e).join("PraxisCK_Head.png");
+    Ok(tauri::ipc::Response::new(std::fs::read(p)?))
+}
+
+/// Ícone da janela E da barra de tarefas. No Windows o setIcon do Tauri só
+/// troca o ícone pequeno (canto da janela); a barra usa o grande (ICON_BIG).
+#[tauri::command]
+fn icone_janela(janela: tauri::WebviewWindow, png: Vec<u8>) -> Res<()> {
+    let img = tauri::image::Image::from_bytes(&png).map_err(|e| Erro::novo("icone", e.to_string()))?;
+    janela.set_icon(img).map_err(|e| Erro::novo("icone", e.to_string()))?;
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIconFromResourceEx, SendMessageW, ICON_BIG, LR_DEFAULTCOLOR, WM_SETICON};
+        if let Ok(hwnd) = janela.hwnd() {
+            // ícones PNG são aceitos direto (formato 0x00030000, Vista+)
+            let hicon = CreateIconFromResourceEx(png.as_ptr(), png.len() as u32, 1, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR);
+            if !hicon.is_null() {
+                SendMessageW(hwnd.0 as _, WM_SETICON, ICON_BIG as usize, hicon as isize);
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -457,6 +484,8 @@ pub fn run() {
             verificar,
             indice_jdk,
             mascote_remover,
+            mascote_cabeca,
+            icone_janela,
             lsp_situacao,
             lsp_instalar,
             lsp_instalar_arquivo,

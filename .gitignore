@@ -23,3 +23,6 @@ target/
 
 # referência a personagem de terceiros: fica só local
 /docs/ASSET_INTEGRATION.md
+
+# app desktop: gerados no build
+/app/src-tauri/gen/

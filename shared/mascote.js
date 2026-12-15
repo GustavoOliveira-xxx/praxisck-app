@@ -45,7 +45,7 @@ export async function montarMascote(host, { glb, manifesto, estados = ESTADOS_TO
   let r;
   try { r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" }); }
   catch { return usarSubstituto(); }
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  r.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
 
   const cena = new THREE.Scene();

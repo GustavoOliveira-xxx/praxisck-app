@@ -52,7 +52,10 @@ void main(){
 }`;
 const VERT = `attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`;
 
-export function montarFundo(canvas, { forca = 1, escala = 0.6, fps = 40 } = {}) {
+import { aoMudarQualidade } from "./desempenho.js";
+
+export function montarFundo(canvas, { forca = 1, escala: escalaBase = 0.6, fps: fpsBase = 40 } = {}) {
+  let escala = escalaBase, fps = fpsBase;
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
   if (!gl) { canvas.style.background = "radial-gradient(900px 600px at 70% 20%, #1a2a10, #07090c)"; return { pulso() {}, destruir() {} }; }
@@ -69,6 +72,7 @@ export function montarFundo(canvas, { forca = 1, escala = 0.6, fps = 40 } = {}) 
     canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); mx = alvoX = W * 0.7; my = alvoY = H * 0.6;
   }
   ajusta(); const ro = new ResizeObserver(ajusta); ro.observe(canvas);
+  const solta = aoMudarQualidade((n) => { escala = escalaBase * [0.5, 0.72, 1][n]; fps = [24, 30, fpsBase][n]; ajusta(); });
   const mov = (e) => { const r = canvas.getBoundingClientRect(); alvoX = ((e.clientX - r.left) / r.width) * W; alvoY = (1 - (e.clientY - r.top) / r.height) * H; };
   addEventListener("pointermove", mov, { passive: true });
   const t0 = performance.now();
@@ -86,6 +90,6 @@ export function montarFundo(canvas, { forca = 1, escala = 0.6, fps = 40 } = {}) 
   liga();
   return {
     pulso() { pulso = 0; liga(); },
-    destruir() { ro.disconnect(); removeEventListener("pointermove", mov); document.removeEventListener("visibilitychange", vis); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+    destruir() { solta(); ro.disconnect(); removeEventListener("pointermove", mov); document.removeEventListener("visibilitychange", vis); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 }

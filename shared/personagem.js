@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { emblemaSVG } from "./emblema.js";
+import { aoMudarQualidade } from "./desempenho.js";
 
 const ARTIC = ["TORSO", "HEAD", "SHOULDER_L", "ELBOW_L", "WRIST_L", "SHOULDER_R", "ELBOW_R", "WRIST_R", "HIP_L", "KNEE_L", "ANKLE_L", "HIP_R", "KNEE_R", "ANKLE_R",
   ...[0, 1, 2, 3].flatMap((i) => [`FINGER_L_${i}`, `TIP_L_${i}`, `FINGER_R_${i}`, `TIP_R_${i}`]), "THUMB_L", "THUMB_R"];
@@ -275,7 +276,7 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
 
   const canvas = document.createElement("canvas"); canvas.className = "mascote-canvas"; host.innerHTML = ""; host.appendChild(canvas);
   let r; try { r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }); } catch { return fallback(); }
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+  let densidade = 1; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
 
   const cena = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
   cena.add(new THREE.HemisphereLight("#e4e9ff", "#1a1724", 1.25));
@@ -344,6 +345,7 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
     fogo.pts.material.uniforms.uEscala.value = h * 1.15 / k / H * 2.2;
   }
   ajusta(); const ro = new ResizeObserver(ajusta); ro.observe(host);
+  const soltaQ = aoMudarQualidade((n) => { r.setPixelRatio(Math.min(devicePixelRatio, [0.8, 1.1, 1.5][n])); densidade = [0.45, 0.7, 1][n]; ajusta(); });
 
   // molas por junta
   const est = {}; ARTIC.forEach((n) => (est[n] = { x: [0, 0, 0], v: [0, 0, 0] }));
@@ -408,7 +410,7 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
       b.luz.intensity = f * 55 * fl;
       if (f > 0.03) {
         b.ponto.getWorldPosition(tmp); b.ponto.getWorldQuaternion(quat); tmp2.set(0, -1, 0).applyQuaternion(quat);
-        fogo.emitir(tmp, tmp2, Math.round(f * 7 * (60 * dt)), { vel: 7 + 5 * f, abertura: 0.14, tamanho: 1.05 * (0.7 + 0.5 * f) });
+        fogo.emitir(tmp, tmp2, Math.round(f * 7 * densidade * (60 * dt)), { vel: 7 + 5 * f, abertura: 0.14, tamanho: 1.05 * (0.7 + 0.5 * f) });
         if (Math.random() < f * 0.5) fogo.emitir(tmp, tmp2, 1, { vel: 5, abertura: 0.35, vidaMin: 0.4, vidaMax: 0.8, tamanho: 0.35, t: 1 });
       }
     });
@@ -450,7 +452,7 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
     get estadoAtual() { return estado; },
     estado: definir, girar(rad) { giro = rad; }, pausar(p) { ativo = !p; liga(); },
     destruir() {
-      ativo = false; io.disconnect(); ro.disconnect(); document.removeEventListener("visibilitychange", vis); removeEventListener("pointermove", mov);
+      ativo = false; soltaQ(); io.disconnect(); ro.disconnect(); document.removeEventListener("visibilitychange", vis); removeEventListener("pointermove", mov);
       cena.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => { m.map?.dispose(); m.dispose(); }); });
       fogo.dispose(); r.dispose(); host.innerHTML = "";
     },

@@ -45,6 +45,6 @@ No Windows, os mesmos testes rodam no GitHub Actions (`.github/workflows/desktop
 
 - Sem a análise avançada, as sugestões leem o código por padrões: lambdas, genéricos aninhados e herança do próprio projeto podem não ser resolvidos. Com ela (opcional, Ajustes > Análise avançada) quem resolve é o Eclipse JDT LS, o mesmo motor de Java do VS Code; ela exige um JDK 25+ instalado para rodar (o projeto pode usar qualquer versão) e não importa Maven/Gradle.
 - Correções rápidas do analisador vêm com o palpite dele: "Criar método getNome()" pode criar com tipo de retorno estranho (ex.: `char[]`, por causa do `println`); confira o código gerado.
-- O ícone do instalador e do atalho ainda é o emblema: o J.J é arte privada e não está no repositório público. O ícone da janela e da barra de tarefas vira o J.J quando o app roda.
+- O ícone do instalador e do `.exe` é o emblema: o J.J é arte privada e não está no repositório público. Quando o app roda com o personagem importado, ele troca o ícone da janela e da barra de tarefas (ICON_BIG via Win32) e aponta os atalhos do Praxis CK (área de trabalho, menu Iniciar, barra fixada) para um `.ico` local do J.J. Ainda não verificado num Windows real; o código foi compilado para Windows.
 - Sem limite de memória por execução.
 - Desempenho (meta de 5 s para abrir e 200 ms por ação) ainda não medido no PC do responsável.

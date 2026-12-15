@@ -2,6 +2,7 @@
 //! Comunicação só pelo IPC do Tauri (sem servidor nem porta aberta);
 //! eventos de execução chegam por Channel. Ver docs/adr/0002-ipc.md.
 
+mod atalhos;
 mod db;
 mod didatica;
 mod erro;
@@ -334,6 +335,8 @@ fn mascote_procurar(app: tauri::AppHandle, e: State<Estado>) -> Mascote {
 
 #[tauri::command]
 fn mascote_remover(e: State<Estado>) -> Res<()> {
+    let dados = e.dados.clone();
+    std::thread::spawn(move || { let _ = atalhos::restaurar(&dados); });
     let p = pasta_mascote(&e);
     if p.is_dir() {
         std::fs::remove_dir_all(p)?;
@@ -424,7 +427,7 @@ fn mascote_cabeca(e: State<Estado>) -> Res<tauri::ipc::Response> {
 /// Ícone da janela E da barra de tarefas. No Windows o setIcon do Tauri só
 /// troca o ícone pequeno (canto da janela); a barra usa o grande (ICON_BIG).
 #[tauri::command]
-fn icone_janela(janela: tauri::WebviewWindow, png: Vec<u8>) -> Res<()> {
+fn icone_janela(janela: tauri::WebviewWindow, png: Vec<u8>, e: State<Estado>) -> Res<()> {
     let img = tauri::image::Image::from_bytes(&png).map_err(|e| Erro::novo("icone", e.to_string()))?;
     janela.set_icon(img).map_err(|e| Erro::novo("icone", e.to_string()))?;
     #[cfg(windows)]
@@ -438,6 +441,10 @@ fn icone_janela(janela: tauri::WebviewWindow, png: Vec<u8>) -> Res<()> {
             }
         }
     }
+    // atalhos (área de trabalho, Iniciar, barra fixada) com o J.J: fora da thread
+    // principal, e só quando o ícone muda
+    let dados = e.dados.clone();
+    std::thread::spawn(move || { let _ = atalhos::aplicar(&dados, &png); });
     Ok(())
 }
 

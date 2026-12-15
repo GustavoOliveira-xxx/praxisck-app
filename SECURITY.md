@@ -27,6 +27,7 @@ Pastas abertas começam como **não confiáveis**: dá para ler e editar, mas n�
 | Gravação atômica e detecção de alteração externa (sem sobrescrever em silêncio) | `workspace.rs` |
 | Sem servidor nem porta aberta; permissões mínimas da janela | ADR 0002 |
 | Personagem privado copiado só para a pasta de dados do app; nunca vai para o instalador público | `lib.rs` |
+| Ícone do J.J nos atalhos (Windows): `.ico` gerado na pasta de dados e aplicado por um script PowerShell fixo, sem interpolar texto (o caminho vai por variável de ambiente); só atalhos "Praxis CK*.lnk" do usuário; roda só quando o ícone muda | `atalhos.rs` |
 | Análise avançada (jdtls) só é baixada com clique do usuário, de um endereço fixo, e instalada apenas se o SHA-256 bater; extração não sai da pasta de destino | `lsp.rs` |
 | O analisador roda com ambiente mínimo, sem importar Maven/Gradle (não executa scripts do projeto nem baixa dependências) e recebe o PID do app para encerrar junto | `lsp.rs`, `lsp.ts` |
 

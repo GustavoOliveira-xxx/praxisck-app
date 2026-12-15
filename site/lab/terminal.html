@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxis CK · Terminal</title>
+<meta name="description" content="Praxis CK: laboratório desktop para aprender Java de verdade. Offline, sem conta e sem custo.">
+<meta name="theme-color" content="#050705">
+<link rel="stylesheet" href="base.css">
+<style>
+  :root { --bg: #050705; --bg2: #0a0f0a; --fos: #8bea48; --fos-2: #5fb52b; --fos-esc: #1d3a10; --amb: #f5b84d; --err: #ff8a7a; --txt: #cfe8c0; --txt-2: #7f9a73; --linha: rgba(139, 234, 72, .16); }
+  body { background: var(--bg); color: var(--txt); font: 15px/1.65 "JetBrains Mono", Consolas, monospace; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+  body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 49; background: radial-gradient(120% 80% at 50% 0%, rgba(139,234,72,.07), transparent 60%); }
+  .quadro { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  ::selection { background: var(--fos); color: var(--bg); }
+
+  /* topo */
+  .topo { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px dashed var(--linha); }
+  .marca { font: 400 20px/1 "Russo One", sans-serif; letter-spacing: .06em; color: #e9f5e0; text-decoration: none; }
+  .marca b { color: var(--fos); font-weight: 400; }
+  .topo nav { display: flex; gap: 22px; font-size: 13px; }
+  .topo nav a { color: var(--txt-2); text-decoration: none; }
+  .topo nav a:hover { color: var(--fos); }
+  .topo nav a::before { content: "./"; color: var(--fos-esc); }
+
+  /* hero */
+  .hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+  .prompt { color: var(--txt-2); font-size: 13px; margin: 0 0 18px; }
+  .prompt i { color: var(--fos); font-style: normal; }
+  h1 { font: 400 clamp(44px, 7vw, 86px)/.95 "Russo One", sans-serif; margin: 0 0 22px; color: #eaf7e1; letter-spacing: .01em; }
+  h1 em { font-style: normal; color: var(--fos); text-shadow: 0 0 24px rgba(139,234,72,.45); }
+  .lead { font-family: "Manrope", sans-serif; font-size: 18px; color: #b9cdb0; max-width: 34em; margin: 0 0 30px; }
+  .acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+  .bt { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border: 1px solid var(--fos); color: var(--fos); text-decoration: none; font-weight: 600; font-size: 14px; transition: background .2s, color .2s; }
+  .bt:hover, .bt--cheio { background: var(--fos); color: var(--bg); }
+  .bt--cheio:hover { background: #a8ff5c; }
+  .bt::before { content: "▸"; }
+
+  .term { border: 1px solid var(--linha); background: linear-gradient(180deg, #0b120b, #070b07); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(139,234,72,.06) inset; }
+  .term__barra { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--linha); font-size: 12px; color: var(--txt-2); }
+  .term__barra i { width: 10px; height: 10px; border-radius: 50%; background: var(--fos-esc); }
+  .term__barra span { margin-left: auto; }
+  .term pre { margin: 0; padding: 18px 18px 22px; min-height: 330px; font: 13.5px/1.7 "JetBrains Mono", monospace; white-space: pre-wrap; color: var(--txt); }
+  .cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--fos); vertical-align: -2px; animation: pisca 1s steps(1) infinite; }
+  @keyframes pisca { 50% { opacity: 0; } }
+
+  /* faixa */
+  .faixa { border-block: 1px dashed var(--linha); margin: 30px 0; overflow: hidden; white-space: nowrap; font-size: 13px; color: var(--txt-2); }
+  .faixa div { display: inline-block; padding: 12px 0; animation: corre 40s linear infinite; }
+  .faixa b { color: var(--fos); font-weight: 600; margin: 0 18px; }
+  @keyframes corre { to { transform: translateX(-50%); } }
+
+  /* seções */
+  section { padding: 70px 0; }
+  .rot { color: var(--fos); font-size: 13px; margin: 0 0 10px; }
+  .rot::before { content: "## "; color: var(--fos-esc); }
+  h2 { font: 400 clamp(28px, 4vw, 44px)/1.1 "Russo One", sans-serif; color: #eaf7e1; margin: 0 0 18px; }
+  .sub { font-family: "Manrope", sans-serif; color: #a9bf9f; max-width: 44em; margin: 0 0 36px; font-size: 16.5px; }
+  .cmds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--linha); border: 1px solid var(--linha); }
+  .cmd { background: var(--bg); padding: 26px 24px; }
+  .cmd code { color: var(--fos); font-size: 13px; }
+  .cmd h3 { font: 600 17px/1.3 "Space Grotesk", sans-serif; color: #eaf7e1; margin: 12px 0 8px; }
+  .cmd p { margin: 0; color: var(--txt-2); font-size: 13.5px; }
+
+  .dica { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .codigo { border: 1px solid var(--linha); background: #070b07; font-size: 13.5px; }
+  .codigo ol { margin: 0; padding: 16px 0; list-style: none; counter-reset: l; }
+  .codigo li { counter-increment: l; padding: 0 16px 0 0; white-space: pre; }
+  .codigo li::before { content: counter(l); display: inline-block; width: 38px; padding-right: 14px; text-align: right; color: #3e5a33; }
+  .codigo li.ruim { background: rgba(255,138,122,.08); }
+  .codigo li.ruim span { text-decoration: underline wavy var(--err); text-underline-offset: 4px; }
+  .kw { color: #c4a7ff; } .st { color: var(--amb); } .cm { color: #4f6b45; }
+  .jj { border: 1px solid var(--amb); padding: 20px 22px; background: rgba(245,184,77,.05); }
+  .jj h3 { margin: 0 0 8px; font: 600 15px/1.3 "JetBrains Mono", monospace; color: var(--amb); }
+  .jj p { margin: 0 0 10px; font-family: "Manrope", sans-serif; color: #e6d9bd; }
+  .jj small { color: var(--txt-2); }
+
+  .lista { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px; margin: 0; padding: 0; list-style: none; }
+  .lista li { padding: 14px 0; border-bottom: 1px dashed var(--linha); display: flex; gap: 14px; }
+  .lista li::before { content: "[ok]"; color: var(--fos); flex: none; }
+  .lista li.breve::before { content: "[..]"; color: var(--amb); }
+  .lista b { color: #eaf7e1; font-weight: 600; }
+
+  .final { text-align: center; padding: 100px 0 140px; }
+  .final h2 { font-size: clamp(32px, 5vw, 58px); }
+  .final .acoes { justify-content: center; margin-top: 28px; }
+  footer { border-top: 1px dashed var(--linha); padding: 26px 0 90px; color: var(--txt-2); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+  @media (max-width: 860px) {
+    .hero, .dica { grid-template-columns: 1fr; }
+    .cmds { grid-template-columns: 1fr; }
+    .lista { grid-template-columns: 1fr; }
+    .topo nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="quadro">
+  <header class="topo">
+    <a class="marca" href="#">PRAXIS<b>CK</b></a>
+    <nav><a href="#como">como funciona</a><a href="#jj">mentor</a><a href="#recursos">recursos</a><a href="#baixar">baixar</a></nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="prompt"><i>~/praxis</i> $ cat LEIA-ME</p>
+      <h1>Java de verdade, <em>no seu PC.</em></h1>
+      <p class="lead">Um laboratório desktop para aprender e praticar Java. Você escreve, compila com o seu JDK e vê rodar. O mentor J.J aponta a linha do erro e explica em português, enquanto você digita.</p>
+      <div class="acoes">
+        <a class="bt bt--cheio" href="#baixar">ver o código</a>
+        <a class="bt" href="#como">ver como funciona</a>
+      </div>
+    </div>
+    <div class="term" aria-label="Exemplo de execução no terminal do Praxis CK">
+      <div class="term__barra"><i></i><i></i><i></i><span>simulação · primeiro-projeto</span></div>
+      <pre><span data-digita="$ praxis executar Main.java\n▸ já compilado pela verificação do J.J\n▸ executando\nQual o seu nome? Gustavo\nQuantos pastéis? 3\nTotal: R$ 24,00\n\n▸ concluído em 0,06 s"></span><span class="cursor"></span></pre>
+    </div>
+  </section>
+
+  <div class="faixa" aria-hidden="true"><div>
+    <b>offline</b> sem conta <b>·</b> custo zero <b>·</b> sem telemetria <b>·</b> javac de verdade <b>·</b> Scanner no terminal <b>·</b> erros em português <b>·</b> sout ↹ psvm ↹ fori <b>·</b>
+    <b>offline</b> sem conta <b>·</b> custo zero <b>·</b> sem telemetria <b>·</b> javac de verdade <b>·</b> Scanner no terminal <b>·</b> erros em português <b>·</b> sout ↹ psvm ↹ fori <b>·</b>
+  </div></div>
+
+  <section id="como">
+    <p class="rot revela">como funciona</p>
+    <h2 class="revela">Três comandos. Nenhuma mágica escondida.</h2>
+    <p class="sub revela">O Praxis CK não simula Java no navegador. Ele usa o JDK instalado no seu computador, do mesmo jeito que você vai usar no trabalho.</p>
+    <div class="cmds">
+      <div class="cmd revela"><code>$ escrever</code><h3>Editor de verdade</h3><p>O motor de edição do VS Code, com atalhos sout, psvm e fori e sugestões dos métodos de cada classe.</p></div>
+      <div class="cmd revela"><code>$ compilar</code><h3>javac do seu JDK</h3><p>O app detecta o JDK sozinho. Se o código já foi verificado, executar leva menos de um décimo de segundo.</p></div>
+      <div class="cmd revela"><code>$ executar</code><h3>Terminal interativo</h3><p>Programas com Scanner perguntam e você responde ali mesmo, com acentos, tempo máximo e botão de parar.</p></div>
+    </div>
+  </section>
+
+  <section id="jj">
+    <p class="rot revela">mentor</p>
+    <h2 class="revela">O J.J lê o seu código enquanto você digita.</h2>
+    <p class="sub revela">Sem esperar o botão de executar. Ele compila em segundo plano, marca a linha e a coluna e troca a mensagem do javac por uma explicação que dá para entender.</p>
+    <div class="dica">
+      <div class="codigo revela" aria-label="Exemplo de código com erro na linha 4">
+        <ol>
+          <li><span class="kw">public class</span> Main {</li>
+          <li>  <span class="kw">public static void</span> main(String[] a) {</li>
+          <li>    <span class="kw">int</span> pasteis = 3;</li>
+          <li class="ruim">    System.out.println(<span class="st">"Total: "</span> + pasteis * 8<span>)</span></li>
+          <li>  }</li>
+          <li>}</li>
+        </ol>
+      </div>
+      <div class="jj revela">
+        <h3>J.J · linha 4, coluna 49</h3>
+        <p>Faltou o ponto e vírgula no fim da linha. Em Java, cada instrução termina com <code>;</code>, como um ponto final na frase.</p>
+        <small>javac: ';' expected</small>
+      </div>
+    </div>
+  </section>
+
+  <section id="recursos">
+    <p class="rot revela">recursos</p>
+    <h2 class="revela">O que já funciona e o que vem aí.</h2>
+    <ul class="lista revela">
+      <li><span><b>Projeto real no disco.</b> Pastas, packages, várias classes e .jar em lib/.</span></li>
+      <li><span><b>Verificação ao vivo.</b> Erros marcados no editor e no painel Problemas.</span></li>
+      <li><span><b>Análise avançada opcional.</b> Entende lambdas, genéricos e chamadas encadeadas.</span></li>
+      <li><span><b>Correções rápidas.</b> Criar o método que falta, importar a classe certa.</span></li>
+      <li><span><b>Execução isolada.</b> Tempo máximo, sem variáveis do sistema, nada fora do projeto.</span></li>
+      <li><span><b>Notas e retomada.</b> O app lembra onde você parou.</span></li>
+      <li class="breve"><span><b>Academy.</b> Quatro módulos de fundamentos com exercícios.</span></li>
+      <li class="breve"><span><b>Desafios e progresso.</b> Testes de comportamento e dicas graduais.</span></li>
+    </ul>
+  </section>
+
+  <section class="final" id="baixar">
+    <p class="rot revela">baixar</p>
+    <h2 class="revela">Abra o terminal. Comece pelo <em style="font-style:normal;color:var(--fos)">Main.java</em>.</h2>
+    <p class="sub revela" style="margin-inline:auto">Windows 11 com JDK instalado. Código aberto, sem conta e sem pagar nada. O instalador sai aqui quando a primeira versão estiver testada.</p>
+    <div class="acoes revela">
+      <a class="bt bt--cheio" href="https://github.com/GustavoOliveira-xxx/praxisck-app">código no GitHub</a>
+    </div>
+  </section>
+
+  <footer><span>Praxis CK · Conscious Knowledge</span><span>offline · sem conta · custo zero</span></footer>
+</div>
+
+<nav class="labbar" aria-label="Praxis CK Lab"><a href="./">← Lab</a><span>A · Terminal</span><a href="editorial.html">próxima →</a></nav>
+<script type="module">
+  import { digitar } from "./base.js";
+  document.querySelectorAll("[data-digita]").forEach((el) => digitar(el, { vel: 24 }));
+</script>
+</body>
+</html>

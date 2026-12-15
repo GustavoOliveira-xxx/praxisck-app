@@ -1,0 +1,43 @@
+name: pages
+
+# Publica a landing (site/) e o Praxis CK Lab (site/lab/) no GitHub Pages.
+# Só entram site/ e shared/: nada de assets privados.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "shared/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o site
+        run: |
+          mkdir -p _site/lab
+          cp -r site shared _site/
+          # a raiz abre a landing; /lab abre o laboratório de propostas
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/"><title>Praxis CK</title><a href="site/">Praxis CK</a>\n' > _site/index.html
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../site/lab/"><title>Praxis CK Lab</title><a href="../site/lab/">Praxis CK Lab</a>\n' > _site/lab/index.html
+          touch _site/.nojekyll
+          # garantia: nenhum arquivo privado no pacote
+          ! find _site -path '*assets/private*' | grep -q .
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

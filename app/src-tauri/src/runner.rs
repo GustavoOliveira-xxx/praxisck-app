@@ -84,7 +84,7 @@ fn comando_javac(javac: &Path, home: &Path, raiz: &Path, classes: &Path, argfile
     let mut cmd = Command::new(javac);
     // mensagens sempre em inglês: as explicações didáticas e as correções rápidas
     // reconhecem esse formato, seja qual for o idioma do Windows
-    cmd.args(["-J-Duser.language=en", "-J-Duser.country=US", "-encoding", "UTF-8", "-Xmaxerrs", "50", "-g", "-d"]).arg(classes);
+    cmd.args(["-J-Duser.language=en", "-J-Duser.country=US", "-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-Xmaxerrs", "50", "-g", "-d"]).arg(classes);
     let libs = bibliotecas(raiz);
     if !libs.is_empty() {
         cmd.arg("-cp").arg(juntar_cp(&libs));
@@ -97,6 +97,58 @@ fn comando_javac(javac: &Path, home: &Path, raiz: &Path, classes: &Path, argfile
     cmd
 }
 
+/// Uma compilação de verificação por vez; a execução também a respeita ao
+/// reaproveitar o resultado (para não copiar uma pasta sendo reescrita).
+static TRAVA_VERIFICAR: Mutex<()> = Mutex::new(());
+
+/// Impressão digital do que vai ser compilado: conteúdo de cada fonte, jars de
+/// lib/ (caminho, tamanho e data) e o JDK. Igual = mesmo resultado de javac.
+fn assinatura(raiz: &Path, fontes: &[PathBuf], home: &Path) -> Option<String> {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    home.hash(&mut h);
+    for f in fontes {
+        f.hash(&mut h);
+        std::fs::read(f).ok()?.hash(&mut h);
+    }
+    for l in bibliotecas(raiz) {
+        let m = std::fs::metadata(&l).ok()?;
+        l.hash(&mut h);
+        m.len().hash(&mut h);
+        m.modified().ok().hash(&mut h);
+    }
+    Some(format!("{:016x}-{}", h.finish(), fontes.len()))
+}
+
+fn copiar_pasta(de: &Path, para: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(para)?;
+    for e in std::fs::read_dir(de)? {
+        let e = e?;
+        let alvo = para.join(e.file_name());
+        if e.file_type()?.is_dir() {
+            copiar_pasta(&e.path(), &alvo)?;
+        } else {
+            std::fs::copy(e.path(), alvo)?;
+        }
+    }
+    Ok(())
+}
+
+/// Se a verificação já compilou exatamente estes fontes sem erro, copia as
+/// classes para o build da execução e devolve true (pula o javac).
+fn reaproveitar_verificacao(staging_base: &Path, raiz: &Path, fontes: &[PathBuf], home: &Path, classes: &Path) -> bool {
+    let _g = TRAVA_VERIFICAR.lock().unwrap_or_else(|e| e.into_inner());
+    let pasta = staging_base.join("verificar").join(chave_de(raiz));
+    let (Some(atual), Ok(salva)) = (assinatura(raiz, fontes, home), std::fs::read_to_string(pasta.join("ok.txt"))) else {
+        return false;
+    };
+    if atual != salva.trim() {
+        return false;
+    }
+    let _ = std::fs::remove_dir_all(classes);
+    copiar_pasta(&pasta.join("classes"), classes).is_ok()
+}
+
 fn gravar_argfile(destino: &Path, fontes: &[PathBuf]) -> std::io::Result<()> {
     let lista: String = fontes.iter().map(|f| format!("\"{}\"\n", f.to_string_lossy().replace('\\', "/"))).collect();
     std::fs::write(destino, lista)
@@ -105,8 +157,7 @@ fn gravar_argfile(destino: &Path, fontes: &[PathBuf]) -> std::io::Result<()> {
 /// Compila sem executar, numa pasta separada, só para mostrar erros enquanto
 /// a pessoa digita. Não mexe no build da execução.
 pub fn verificar(raiz: &str, jdk_home: &str, staging_base: &Path) -> Res<Vec<Diag>> {
-    static UM_POR_VEZ: Mutex<()> = Mutex::new(());
-    let _g = UM_POR_VEZ.lock().unwrap_or_else(|e| e.into_inner());
+    let _g = TRAVA_VERIFICAR.lock().unwrap_or_else(|e| e.into_inner());
     let raiz = PathBuf::from(crate::jdk::limpar(&std::fs::canonicalize(raiz)?));
     let home = PathBuf::from(jdk_home);
     let exe = if cfg!(windows) { ".exe" } else { "" };
@@ -120,10 +171,12 @@ pub fn verificar(raiz: &str, jdk_home: &str, staging_base: &Path) -> Res<Vec<Dia
     }
     let pasta = staging_base.join("verificar").join(chave_de(&raiz));
     let classes = pasta.join("classes");
+    let _ = std::fs::remove_file(pasta.join("ok.txt"));
     let _ = std::fs::remove_dir_all(&classes);
     std::fs::create_dir_all(&classes)?;
     let argfile = pasta.join("fontes.txt");
     gravar_argfile(&argfile, &fontes)?;
+    let antes = assinatura(&raiz, &fontes, &home);
     let mut filho = comando_javac(&javac, &home, &raiz, &classes, &argfile).spawn()?;
     let arv = Arvore::de(&filho);
     let (mut so, mut se) = (filho.stdout.take(), filho.stderr.take());
@@ -134,12 +187,16 @@ pub fn verificar(raiz: &str, jdk_home: &str, staging_base: &Path) -> Res<Vec<Dia
         t
     });
     let limite = Instant::now() + Duration::from_secs(40);
-    loop {
-        if filho.try_wait()?.is_some() { break; }
+    let status = loop {
+        if let Some(st) = filho.try_wait()? { break st; }
         if Instant::now() > limite { arv.encerrar(); let _ = filho.wait(); return Err(Erro::novo("tempo", "A verificação demorou demais.")); }
         std::thread::sleep(Duration::from_millis(30));
-    }
+    };
     let texto = leitor.join().unwrap_or_default();
+    // compilou sem erro e nada mudou durante a compilação: o Executar reaproveita
+    if status.success() && antes.is_some() && antes == assinatura(&raiz, &fontes, &home) {
+        let _ = std::fs::write(pasta.join("ok.txt"), antes.unwrap());
+    }
     Ok(ler_diagnosticos(&texto, &raiz))
 }
 
@@ -331,6 +388,11 @@ impl Runner {
         if let Err(e) = std::fs::create_dir_all(&classes) {
             return fim("erro_config", None, Some(format!("Não foi possível preparar a pasta de build: {e}")), None);
         }
+        // a verificação ao salvar já compilou exatamente isto? então só executa
+        if reaproveitar_verificacao(staging_base, &raiz, &fontes, &home, &classes) {
+            emitir(Evento::Saida { canal: "sis".into(), texto: "▸ já compilado pela verificação do J.J\n".into() });
+            return self.executar_compilado(id, p, &raiz, &java, &classes, &fontes, emitir, cancelado, inicio);
+        }
         // arquivo de argumentos evita o limite de linha de comando do Windows
         let argfile = staging.join("fontes.txt");
         if gravar_argfile(&argfile, &fontes).is_err() {
@@ -367,20 +429,35 @@ impl Runner {
             return fim("erro_compilacao", saida.status.code(), primeira_explicacao.or(Some("O código não compilou; nada foi executado.".into())), None);
         }
 
+        self.executar_compilado(id, p, &raiz, &java, &classes, &fontes, emitir, cancelado, inicio)
+    }
+
+    /// Executa as classes já compiladas (pelo javac agora ou pela verificação).
+    #[allow(clippy::too_many_arguments)]
+    fn executar_compilado(&self, id: u64, p: &Pedido, raiz: &Path, java: &Path, classes: &Path, fontes: &[PathBuf], emitir: &Emissor, cancelado: &Arc<AtomicBool>, inicio: Instant) -> Evento {
+        let fim = |resultado: &str, codigo: Option<i32>, explicacao: Option<String>, classe: Option<String>| Evento::Fim {
+            resultado: resultado.into(),
+            codigo,
+            duracao_ms: inicio.elapsed().as_millis() as u64,
+            explicacao,
+            classe_principal: classe,
+        };
+        let raiz = raiz.to_path_buf();
+        let bin = java.parent().map(Path::to_path_buf);
         // ---------- execução ----------
-        let classe = match p.classe.clone().filter(|c| !c.trim().is_empty()).or_else(|| detectar_principal(&fontes)) {
+        let classe = match p.classe.clone().filter(|c| !c.trim().is_empty()).or_else(|| detectar_principal(fontes)) {
             Some(c) => c,
             None => return fim("erro_config", None, Some("Nenhuma classe com public static void main foi encontrada.".into()), None),
         };
         emitir(Evento::Fase { fase: "executando".into() });
-        let mut cmd = Command::new(&java);
-        let mut cp = vec![classes.clone()];
+        let mut cmd = Command::new(java);
+        let mut cp = vec![classes.to_path_buf()];
         cp.extend(bibliotecas(&raiz));
         cmd.args(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dstdin.encoding=UTF-8", "-Dsun.stdout.encoding=UTF-8", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-cp"])
             .arg(juntar_cp(&cp))
             .arg(&classe);
         cmd.current_dir(&raiz).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        ambiente_minimo(&mut cmd, Some(home.join("bin").as_path()));
+        ambiente_minimo(&mut cmd, bin.as_deref());
         sem_janela(&mut cmd);
         preparar_grupo(&mut cmd);
         let mut filho = match cmd.spawn() {
@@ -665,6 +742,47 @@ mod testes {
             }
         }
         assert!(out.contains("da-lib"));
+    }
+
+    #[test]
+    fn executar_reaproveita_verificacao_e_nunca_roda_classe_velha() {
+        let Some(home) = jdk() else { return };
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("src")).unwrap();
+        let main = d.path().join("src/Main.java");
+        std::fs::write(&main, "public class Main { public static void main(String[] a){ System.out.println(\"v1\"); } }").unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let raiz = PathBuf::from(crate::jdk::limpar(&std::fs::canonicalize(d.path()).unwrap()));
+        let destino = cache.path().join("destino");
+        // sem verificação: não há o que reaproveitar
+        assert!(!reaproveitar_verificacao(cache.path(), &raiz, &coletar_fontes(&raiz), Path::new(&home), &destino));
+        assert!(verificar(&d.path().to_string_lossy(), &home, cache.path()).unwrap().is_empty());
+        assert!(reaproveitar_verificacao(cache.path(), &raiz, &coletar_fontes(&raiz), Path::new(&home), &destino));
+        assert!(destino.join("Main.class").is_file());
+        // editou depois da verificação: compila de novo
+        std::fs::write(&main, "public class Main { public static void main(String[] a){ System.out.println(\"v2\"); } }").unwrap();
+        assert!(!reaproveitar_verificacao(cache.path(), &raiz, &coletar_fontes(&raiz), Path::new(&home), &destino));
+        // verificação com erro não deixa nada para reaproveitar
+        std::fs::write(&main, "public class Main { void x( }").unwrap();
+        assert!(!verificar(&d.path().to_string_lossy(), &home, cache.path()).unwrap().is_empty());
+        assert!(!reaproveitar_verificacao(cache.path(), &raiz, &coletar_fontes(&raiz), Path::new(&home), &destino));
+        // ponta a ponta: verifica v3 e executa, a saída é a versão nova
+        std::fs::write(&main, "public class Main { public static void main(String[] a){ System.out.println(\"v3\"); } }").unwrap();
+        assert!(verificar(&d.path().to_string_lossy(), &home, cache.path()).unwrap().is_empty());
+        let r = Arc::new(Runner::default());
+        let (tx, rx) = mpsc::channel();
+        let tx = Mutex::new(tx);
+        let emissor: Emissor = Arc::new(move |e| { let _ = tx.lock().unwrap().send(e); });
+        r.iniciar(Pedido { raiz: d.path().to_string_lossy().into(), jdk_home: home, classe: None, timeout_s: 30, entrada: None }, cache.path().to_path_buf(), emissor).unwrap();
+        let mut out = String::new();
+        loop {
+            match rx.recv_timeout(Duration::from_secs(60)).unwrap() {
+                Evento::Saida { canal, texto } if canal == "out" => out.push_str(&texto),
+                Evento::Fim { resultado, .. } => { assert_eq!(resultado, "sucesso"); break; }
+                _ => {}
+            }
+        }
+        assert_eq!(out.trim(), "v3");
     }
 
     #[test]

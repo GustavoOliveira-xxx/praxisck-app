@@ -334,7 +334,13 @@ fn mascote_procurar(app: tauri::AppHandle, e: State<Estado>) -> Mascote {
 }
 
 #[tauri::command]
-fn mascote_remover(e: State<Estado>) -> Res<()> {
+fn mascote_remover(janela: tauri::WebviewWindow, e: State<Estado>) -> Res<()> {
+    #[cfg(windows)]
+    if let Ok(h) = janela.hwnd() {
+        atalhos::marcar_janela(h.0 as *mut std::ffi::c_void, None);
+    }
+    #[cfg(not(windows))]
+    let _ = janela;
     let dados = e.dados.clone();
     std::thread::spawn(move || { let _ = atalhos::restaurar(&dados); });
     let p = pasta_mascote(&e);
@@ -432,12 +438,20 @@ fn icone_janela(janela: tauri::WebviewWindow, png: Vec<u8>, e: State<Estado>) ->
     janela.set_icon(img).map_err(|e| Erro::novo("icone", e.to_string()))?;
     #[cfg(windows)]
     unsafe {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIconFromResourceEx, SendMessageW, ICON_BIG, LR_DEFAULTCOLOR, WM_SETICON};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIconFromResourceEx, SendMessageW, ICON_BIG, ICON_SMALL, LR_DEFAULTCOLOR, WM_SETICON};
         if let Ok(hwnd) = janela.hwnd() {
+            let h = hwnd.0 as *mut std::ffi::c_void;
+            // identidade própria na barra de tarefas: sem isso o Windows usa o
+            // ícone do atalho/instalador (emblema) e ignora o da janela
+            if let Ok(ico) = atalhos::gravar_ico(&e.dados, &png) {
+                atalhos::marcar_janela(h, Some(&ico));
+            }
             // ícones PNG são aceitos direto (formato 0x00030000, Vista+)
-            let hicon = CreateIconFromResourceEx(png.as_ptr(), png.len() as u32, 1, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR);
-            if !hicon.is_null() {
-                SendMessageW(hwnd.0 as _, WM_SETICON, ICON_BIG as usize, hicon as isize);
+            for (tam, qual) in [(256, ICON_BIG), (32, ICON_SMALL)] {
+                let hicon = CreateIconFromResourceEx(png.as_ptr(), png.len() as u32, 1, 0x0003_0000, tam, tam, LR_DEFAULTCOLOR);
+                if !hicon.is_null() {
+                    SendMessageW(h as _, WM_SETICON, qual as usize, hicon as isize);
+                }
             }
         }
     }

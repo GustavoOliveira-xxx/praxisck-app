@@ -17,7 +17,7 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 
 ## Testes que rodaram de fato
 
-`cargo test` no núcleo, em Linux com OpenJDK 21 (25 testes, todos passando; os 2 do analisador rodam quando o pacote do jdtls e um JDK 25 são indicados por variável de ambiente):
+`cargo test` no núcleo, em Linux com OpenJDK 21 (28 testes, todos passando; os 2 do analisador rodam quando o pacote do jdtls e um JDK 25 são indicados por variável de ambiente):
 
 - compila e executa projeto com packages e várias classes, lendo inteiro pelo Scanner;
 - erro de compilação gera diagnóstico com linha e não executa nada;
@@ -33,6 +33,7 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 - verificação sem executar aponta arquivo, linha, coluna e explicação;
 - `.jar` em `lib/` entra no classpath da compilação e da execução;
 - entrada com acentos ("José Ação") chega inteira ao Scanner;
+- Executar reaproveita as classes da verificação quando os fontes, as libs e o JDK são os mesmos; qualquer edição depois da verificação, ou verificação com erro, força nova compilação (nunca roda classe velha). Medido com 7 classes no JDK 25 (Linux, 4 núcleos): Executar caiu de 0,47 a 0,57 s para 0,054 a 0,058 s;
 - índice de sugestões gerado do JDK e reaproveitado do cache;
 - análise avançada: mensagens LSP separadas corretamente, pacote com SHA-256 errado recusado sem instalar nada, download real de download.eclipse.org instalado, e sugestão de `preco` dentro de `itens.forEach(it -> it.)`.
 
@@ -45,6 +46,6 @@ No Windows, os mesmos testes rodam no GitHub Actions (`.github/workflows/desktop
 
 - Sem a análise avançada, as sugestões leem o código por padrões: lambdas, genéricos aninhados e herança do próprio projeto podem não ser resolvidos. Com ela (opcional, Ajustes > Análise avançada) quem resolve é o Eclipse JDT LS, o mesmo motor de Java do VS Code; ela exige um JDK 25+ instalado para rodar (o projeto pode usar qualquer versão) e não importa Maven/Gradle.
 - Correções rápidas do analisador vêm com o palpite dele: "Criar método getNome()" pode criar com tipo de retorno estranho (ex.: `char[]`, por causa do `println`); confira o código gerado.
-- O ícone do instalador e do `.exe` é o emblema: o J.J é arte privada e não está no repositório público. Quando o app roda com o personagem importado, ele troca o ícone da janela e da barra de tarefas (ICON_BIG via Win32) e aponta os atalhos do Praxis CK (área de trabalho, menu Iniciar, barra fixada) para um `.ico` local do J.J. Ainda não verificado num Windows real; o código foi compilado para Windows.
+- O ícone do instalador e do `.exe` é o emblema: o J.J é arte privada e não está no repositório público. Quando o app roda com o personagem importado, ele troca o ícone da janela (ICON_BIG e ICON_SMALL via Win32), dá à janela uma identidade própria na barra de tarefas (AppUserModelID `com.consciousknowledge.praxisck.jj`, com ícone e comando de reabertura, para o Windows não herdar o emblema do atalho do instalador; ao fixar a janela, o fixado já sai com o J.J) e aponta os atalhos do Praxis CK (área de trabalho, menu Iniciar, barra fixada) para um `.ico` local do J.J. Na primeira instalação real o ícone da barra continuou o emblema só com ICON_BIG; a identidade própria da janela é a correção, ainda a confirmar no Windows (o código foi compilado para Windows e as funções usadas existem em shell32/ole32).
 - Sem limite de memória por execução.
 - Desempenho (meta de 5 s para abrir e 200 ms por ação) ainda não medido no PC do responsável.

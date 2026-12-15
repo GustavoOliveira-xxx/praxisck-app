@@ -670,8 +670,12 @@ mod testes {
     #[test]
     fn stdin_com_acentos_chega_inteiro() {
         let (evs, fim) = rodar(&[("src/Main.java", "import java.util.Scanner; public class Main { public static void main(String[] a){ Scanner s=new Scanner(System.in); System.out.print(\"Nome? \"); String n=s.nextLine(); System.out.println(\"Olá, \"+n+\"!\"); } }")], None, 30, |r| {
-            std::thread::sleep(Duration::from_millis(1500));
-            r.stdin("José Ação").unwrap();
+            // runners lentos (Windows no CI) podem demorar a compilar: tenta até o programa existir
+            let limite = std::time::Instant::now() + Duration::from_secs(40);
+            while r.stdin("José Ação").is_err() {
+                assert!(std::time::Instant::now() < limite, "programa não começou a tempo");
+                std::thread::sleep(Duration::from_millis(200));
+            }
         });
         assert_eq!(resultado(&fim), "sucesso");
         assert!(saida(&evs, "out").contains("Olá, José Ação!"), "{}", saida(&evs, "out"));

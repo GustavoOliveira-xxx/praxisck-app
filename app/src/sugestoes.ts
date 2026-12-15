@@ -4,6 +4,7 @@
 // - atalhos (sout, psvm, fori, menu, scanner...) e ajuda de parâmetros
 // - "J.J sugere": texto fantasma com a próxima linha provável (ler entrada, cases do menu, construtor)
 // - correções rápidas (import que falta, ponto e vírgula) e geradores (construtor, getters/setters, toString)
+import { lspCobre } from "./lsp";
 import { monaco } from "./monaco";
 
 type Metodo = [string, string, string, number]; // nome, retorno, parâmetros, estático
@@ -359,7 +360,10 @@ export function registrarSugestoes() {
       const semStr = linha.replace(/"(?:[^"\\]|\\.)*"/g, '""');
       if ((semStr.match(/"/g) || []).length % 2 === 1 || /\/\//.test(semStr)) return { suggestions: [] };
 
+      // com a análise avançada ligada, o jdtls cuida de membros, variáveis e classes
+      const avancada = lspCobre(model);
       const ponto = /\.\s*(\w*)$/.exec(linha);
+      if (ponto && avancada) return { suggestions: [] };
       if (ponto) {
         const expr = expressaoAntes(linha.slice(0, linha.length - ponto[0].length));
         const t = tipoDaExpressao(expr, vars, atual);
@@ -374,9 +378,10 @@ export function registrarSugestoes() {
           detail: "atalho do J.J · " + sn.d, documentation: { value: "```java\n" + sn.t.replace(/\$\{\d+:([^}]*)\}/g, "$1").replace(/\$\d/g, "") + "\n```" }, sortText: "0" + sn.k, range,
           additionalTextEdits: (sn.imp || []).flatMap((q) => editImport(model, q)),
         });
-        for (const [nome, tipo] of vars) s.push({ label: { label: nome, description: tipo }, kind: L.CompletionItemKind.Variable, insertText: nome, sortText: "00" + nome, range });
-        for (const k of KEYWORDS) s.push({ label: k, kind: L.CompletionItemKind.Keyword, insertText: k, sortText: "3" + k, range });
+        if (!avancada) for (const [nome, tipo] of vars) s.push({ label: { label: nome, description: tipo }, kind: L.CompletionItemKind.Variable, insertText: nome, sortText: "00" + nome, range });
+        if (!avancada) for (const k of KEYWORDS) s.push({ label: k, kind: L.CompletionItemKind.Keyword, insertText: k, sortText: "3" + k, range });
       }
+      if (avancada) return { suggestions: s };
       const doProjeto = new Set(projeto.map((c) => c.n));
       const listaClasses = [...projeto, ...[...classes.values()].filter((c) => !doProjeto.has(c.n))];
       for (const c of listaClasses) {
@@ -398,6 +403,7 @@ export function registrarSugestoes() {
     signatureHelpTriggerCharacters: ["(", ","],
     signatureHelpRetriggerCharacters: [","],
     provideSignatureHelp(model, pos) {
+      if (lspCobre(model)) return null;
       const linha = model.getLineContent(pos.lineNumber).slice(0, pos.column - 1);
       let n = 0, i = linha.length - 1, virgulas = 0;
       for (; i >= 0; i--) { const ch = linha[i]; if (ch === ")") n++; else if (ch === "(") { if (n === 0) break; n--; } else if (ch === "," && n === 0) virgulas++; }

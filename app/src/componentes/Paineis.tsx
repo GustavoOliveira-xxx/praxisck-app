@@ -1,14 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { api, erroTexto, type Jdk, type Mascote, type Nota } from "../api";
 import { Icone } from "./base";
 
 /* ---------------- Ajustes (RF-070) ---------------- */
-export interface Config { fonte: number; autosave: boolean; mascote: boolean; boasVindas: boolean; timeout: number; jdk: string }
+export interface Config { fonte: number; autosave: boolean; mascote: boolean; boasVindas: boolean; timeout: number; jdk: string; analise: boolean }
 
-export function Ajustes({ cfg, mudar, jdks, detectando, aoDetectar, aoManual, mascote, aoMascote, pastaDados, versao, avisar }: {
+export function Ajustes({ cfg, mudar, jdks, detectando, aoDetectar, aoManual, mascote, aoMascote, pastaDados, versao, avisar, extra }: {
   cfg: Config; mudar: (c: Partial<Config>) => void; jdks: Jdk[]; detectando: boolean; aoDetectar: () => void; aoManual: (j: Jdk) => void;
-  mascote: Mascote | null; aoMascote: (m: Mascote | null) => void; pastaDados: string; versao: string; avisar: (t: "ok" | "erro", s: string) => void;
+  mascote: Mascote | null; aoMascote: (m: Mascote | null) => void; pastaDados: string; versao: string; avisar: (t: "ok" | "erro", s: string) => void; extra?: ReactNode;
 }) {
   const escolherJdk = async () => {
     const pasta = await open({ directory: true, title: "Pasta do JDK (a que contém bin)" });
@@ -51,6 +51,8 @@ export function Ajustes({ cfg, mudar, jdks, detectando, aoDetectar, aoManual, ma
           </select>
         </label>
       </div>
+
+      {extra}
 
       <p className="painel-rotulo">PERSONAGEM</p>
       <div className="cartao">

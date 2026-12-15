@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { monaco, linguagemDe } from "../monaco";
 import { Icone } from "./base";
 import { registrarAcoes, registrarSugestoes } from "../sugestoes";
+import { lspCobre, registrarLsp } from "../lsp";
 
 export interface Aba { rel: string; texto: string; salvo: string; mtime: number | null }
 export interface Diagnostico { arquivo: string; linha: number; coluna?: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
@@ -42,6 +43,7 @@ export function Editor(p: Props) {
       snippetSuggestions: "top", tabCompletion: "on", acceptSuggestionOnEnter: "on",
     } as monaco.editor.IStandaloneEditorConstructionOptions);
     registrarSugestoes();
+    registrarLsp();
     registrarAcoes(e);
     e.onDidChangeModelContent(() => {
       const m = e.getModel(); if (!m) return;
@@ -80,6 +82,8 @@ export function Editor(p: Props) {
   useEffect(() => {
     for (const a of p.abas) {
       const m = monaco.editor.getModel(uri(p.raiz, a.rel)); if (!m) continue;
+      // com a análise avançada, os erros do editor vêm dela (ao vivo, sem salvar)
+      if (lspCobre(m)) { monaco.editor.setModelMarkers(m, "javac", []); continue; }
       const ds = p.diagnosticos.filter((d) => d.arquivo === a.rel || d.arquivo.endsWith("/" + a.rel));
       monaco.editor.setModelMarkers(m, "javac", ds.map((d) => {
         const linha = Math.min(d.linha, m.getLineCount());

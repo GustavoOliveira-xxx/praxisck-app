@@ -302,3 +302,8 @@ kbd { padding: 1px 6px; border-radius: 5px; font: 500 11px var(--f-mono); backgr
 /* sugestão fantasma do J.J */
 .monaco-editor .ghost-text-decoration, .monaco-editor .ghost-text-decoration-preview, .monaco-editor .ghost-text { color: rgba(166,255,92,.45) !important; font-style: italic; }
 .onb__jj { width: 96px; filter: drop-shadow(0 0 20px rgba(139,234,72,.45)); animation: jj2d-flutua 4.2s ease-in-out infinite; }
+
+/* análise avançada: progresso do download */
+.baixando { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; color: var(--texto-2); background: var(--superficie-2); overflow: hidden; }
+.baixando i { position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--verde), var(--verde-vivo)); box-shadow: 0 0 10px var(--verde); transition: width .3s ease; }
+.ajuste__alerta { color: #f5c26b; }

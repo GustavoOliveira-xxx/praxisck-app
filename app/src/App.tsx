@@ -13,6 +13,8 @@ import { Onboarding } from "./componentes/Onboarding";
 import { Cena } from "./componentes/Cena";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { carregarIndice, definirProjeto, lerClassesDoFonte, type ClasseIdx } from "./sugestoes";
+import { aoEditarNoDisco, aoMudarLsp, apiLsp, iniciarLsp, lspArquivos, lspSalvou, pararLsp, type EstadoLsp, type SituacaoLsp } from "./lsp";
+import { Analise } from "./componentes/Analise";
 import { aplicarIconeJJ } from "./icone";
 
 // mensagens do javac sem explicação pronta: tradução curta
@@ -29,7 +31,7 @@ function traduzir(m: string) {
 }
 
 type Secao = "explorador" | "aprender" | "desafios" | "notas" | "progresso" | "ajustes";
-const PADRAO: Config = { fonte: 14, autosave: true, mascote: true, boasVindas: true, timeout: 0, jdk: "" };
+const PADRAO: Config = { fonte: 14, autosave: true, mascote: true, boasVindas: true, timeout: 0, jdk: "", analise: true };
 const CUTUCOES = [
   "Opa! Tô aqui. Bora compilar alguma coisa?",
   "Psiu: F5 executa, Ctrl+S salva. O resto a gente descobre junto.",
@@ -58,6 +60,7 @@ export default function App() {
   const [detectando, setDetectando] = useState(true);
   const [ws, setWs] = useState<Workspace | null>(null);
   const [arvore, setArvore] = useState<No | null>(null);
+  const todosArquivosRef = useRef<string[]>([]);
   const [abas, setAbas] = useState<Aba[]>([]);
   const [ativa, setAtiva] = useState<string | null>(null);
   const [cursor, setCursor] = useState([1, 1]);
@@ -168,6 +171,7 @@ export default function App() {
     try {
       const mtime = await api.escrever(ws.raiz, rel, a.texto, a.mtime, forcar);
       setAbas((l) => l.map((x) => (x.rel === rel ? { ...x, salvo: a.texto, mtime } : x)));
+      lspSalvou(rel);
       return true;
     } catch (e) {
       if (erroCodigo(e) === "conflito") setConflito(rel); else avisar("erro", erroTexto(e));
@@ -230,7 +234,8 @@ export default function App() {
   // ---------- J.J verifica enquanto você digita (compila sem executar) ----------
   const [verificando, setVerificando] = useState(false);
   const errosAntes = useRef(0);
-  const assinatura = useMemo(() => abas.map((a) => a.rel + ":" + a.salvo.length + ":" + a.mtime).join("|"), [abas]);
+  const [revisao, setRevisao] = useState(0); // arquivos fechados alterados por correções do J.J
+  const assinatura = useMemo(() => revisao + "#" + abas.map((a) => a.rel + ":" + a.salvo.length + ":" + a.mtime).join("|"), [abas, revisao]);
   useEffect(() => {
     if (!ws || !cfg.jdk || fase !== "parado") return;
     if (!abasRef.current.some((a) => a.rel.endsWith(".java"))) return;
@@ -257,6 +262,25 @@ export default function App() {
     return () => { vivo = false; clearTimeout(t); };
   }, [assinatura, ws, cfg.jdk, fase]);
   const diagsRef = useRef(diags); diagsRef.current = diags;
+
+  // ---------- análise avançada (Eclipse JDT LS): só se instalada e ligada ----------
+  const [lspEstado, setLspEstado] = useState<EstadoLsp>("desligado");
+  const [lspSit, setLspSit] = useState<SituacaoLsp | null>(null);
+  const lspAvisou = useRef(false);
+  const consultarLsp = useCallback(() => { if (cfg.jdk) apiLsp.situacao(cfg.jdk).then(setLspSit).catch(() => setLspSit(null)); }, [cfg.jdk]);
+  useEffect(() => aoMudarLsp((e) => {
+    setLspEstado(e);
+    if (e === "pronto" && !lspAvisou.current) { lspAvisou.current = true; humorPor("acerto", 1800); setFala("Análise avançada ligada: agora entendo lambdas, genéricos e chamadas encadeadas, e mostro os erros enquanto você digita."); }
+  }), []);
+  useEffect(consultarLsp, [consultarLsp]);
+  const lspPode = !!(ws && cfg.jdk && cfg.analise && lspSit?.instalado && lspSit.javaServidor);
+  useEffect(() => {
+    if (!lspPode || !ws) { pararLsp(); return; }
+    iniciarLsp(ws.raiz, cfg.jdk);
+  }, [lspPode, ws?.raiz, cfg.jdk]);
+  useEffect(() => () => pararLsp(), []);
+  useEffect(() => { lspArquivos(todosArquivosRef.current); }, [arvore]);
+  useEffect(() => aoEditarNoDisco((rel) => { fontesProjeto.current.delete(rel); setRevisao((n) => n + 1); avisar("ok", `J.J alterou ${rel.split("/").pop()} para você.`); }), [avisar]);
 
   // ---------- execução ----------
   const executar = async () => {
@@ -374,6 +398,7 @@ export default function App() {
   const jdkAtual = jdks.find((j) => j.home === cfg.jdk);
   const trilha = ws ? [ws.nome, ...(ativa ? ativa.split("/") : [])] : ["nenhum projeto"];
   const todosArquivos = useMemo(() => (arvore ? listar(arvore) : []), [arvore]);
+  todosArquivosRef.current = todosArquivos;
   const cabecaUrl = mascote?.cabeca ? convertFileSrc(mascote.cabeca) : null;
 
   if (!pronto) return <div className="carregando"><span className="giro" /> Praxis CK</div>;
@@ -401,7 +426,8 @@ export default function App() {
         {secao === "notas" && <Notas avisar={(t, s) => avisar(t, s)} />}
         {secao === "ajustes" && (
           <Ajustes cfg={cfg} mudar={mudarCfg} jdks={jdks} detectando={detectando} aoDetectar={() => detectar()} aoManual={(j) => { setJdks((l) => (l.some((x) => x.home === j.home) ? l : [...l, j])); mudarCfg({ jdk: j.home }); }}
-            mascote={mascote} aoMascote={(m) => { setMascote(m); aplicarIconeJJ(m?.cabeca ?? null); }} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)} />
+            mascote={mascote} aoMascote={(m) => { setMascote(m); aplicarIconeJJ(m?.cabeca ?? null); }} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)}
+            extra={<Analise ligada={cfg.analise} aoLigar={(v) => mudarCfg({ analise: v })} situacao={lspSit} estado={lspEstado} aoMudou={consultarLsp} avisar={(t, s) => avisar(t, s)} />} />
         )}
         {secao === "aprender" && <EmBreve titulo="Academy" marco="marco M3" icone="aprender" texto="Os quatro módulos (fundamentos, entrada e decisão, repetição e métodos), com teoria, analogias com JavaScript, fluxogramas e três exercícios por assunto. Enquanto isso, pratique no projeto: o editor e o Java já são reais." />}
         {secao === "desafios" && <EmBreve titulo="Desafios" marco="marco M4" icone="desafios" texto="Desafios com testes de comportamento, dicas graduais e a calculadora guiada em 5 missões. O botão Testar aparece junto com eles." />}
@@ -434,9 +460,16 @@ export default function App() {
           <span className={`status__item status__exec status__exec--${fase}`}>{fase}</span>
           <span className="status__espaco" />
           {verificando && <span className="status__item status__item--verde"><span className="giro giro--mini" /> J.J verificando</span>}
-          <span className={`status__item ${sugestoes === "falhou" ? "status__item--alerta" : ""}`} title="Sugestões geradas a partir do seu JDK (Ctrl+Espaço abre a lista)">
+          {lspPode && lspEstado !== "pronto" && lspEstado !== "desligado" && (
+            <button className={`status__item ${lspEstado === "erro" ? "status__item--alerta" : ""}`} onClick={() => setSecao("ajustes")}>
+              {lspEstado === "erro" ? "análise avançada parou" : <><span className="giro giro--mini" /> análise avançada carregando</>}
+            </button>
+          )}
+          {lspEstado === "pronto" ? (
+            <button className="status__item status__item--verde" onClick={() => setSecao("ajustes")} title="Eclipse JDT LS: entende lambdas, genéricos e mostra erros enquanto você digita (Ctrl+. corrige)">J.J entende seu código</button>
+          ) : <span className={`status__item ${sugestoes === "falhou" ? "status__item--alerta" : ""}`} title="Sugestões geradas a partir do seu JDK (Ctrl+Espaço abre a lista)">
             {sugestoes === "prontas" ? `sugestões: Java ${jdkAtual?.maior ?? ""}` : sugestoes === "gerando" ? "preparando sugestões…" : sugestoes === "falhou" ? "sugestões: só atalhos" : "sugestões"}
-          </span>
+          </span>}
           {ativa && <span className="status__item">Ln {cursor[0]}, Col {cursor[1]}</span>}
           <span className="status__item">UTF-8</span>
           <span className={`status__item ${sujos.size ? "status__item--alerta" : "status__item--salvo"}`}>{sujos.size ? `${sujos.size} não salvo${sujos.size > 1 ? "s" : ""}` : "salvo"}</span>

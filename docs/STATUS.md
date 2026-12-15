@@ -8,7 +8,7 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 | --- | --- | --- |
 | M0 Diagnóstico e base | em andamento | Stack e IPC decididos (ADR 0001 e 0002), estrutura `app/`, build de Windows no GitHub Actions. **Falta**: registrar o JDK real do responsável em `docs/ENVIRONMENT.md`. |
 | M1 Fundação desktop | entregue em parte | Janela, onboarding, workspace com árvore real, abas, salvar manual e automático, conflito externo, Lixeira, configurações e notas persistentes no SQLite, atalhos de código (sout, psvm, fori, menu, scanner...). Janela maximizada respeita a barra de tarefas do Windows. **Falta**: backup/exportação (RF-071). |
-| M2 Runner e terminal | entregue em parte | javac + java reais, entrada digitada direto no terminal (Scanner) em UTF-8, stdout/stderr separados, `.jar` de `lib/` no classpath, verificação enquanto digita (compila sem executar, com linha e coluna), explicações em PT-BR, correções rápidas (import, ponto e vírgula), cancelar, tempo máximo, limite de saída, packages e várias classes. Sugestões estilo IDE sem LSP: índice gerado do JDK instalado (classes, métodos, campos, construtores), membros pelo tipo da variável, classes do próprio projeto, import automático, ajuda de parâmetros, "J.J sugere" (próxima linha: ler a resposta de uma pergunta, cases de um menu, construtor) e geradores (construtor, getters/setters, toString). **Falta**: JDK por projeto, escolha manual da classe principal, análise semântica completa (jdtls). |
+| M2 Runner e terminal | entregue em parte | javac + java reais, entrada digitada direto no terminal (Scanner) em UTF-8, stdout/stderr separados, `.jar` de `lib/` no classpath, verificação enquanto digita (compila sem executar, com linha e coluna), explicações em PT-BR, correções rápidas (import, ponto e vírgula), cancelar, tempo máximo, limite de saída, packages e várias classes. Sugestões estilo IDE sem LSP: índice gerado do JDK instalado (classes, métodos, campos, construtores), membros pelo tipo da variável, classes do próprio projeto, import automático, ajuda de parâmetros, "J.J sugere" (próxima linha: ler a resposta de uma pergunta, cases de um menu, construtor) e geradores (construtor, getters/setters, toString). Análise avançada opcional com o Eclipse JDT LS 1.64.0 (baixado sob demanda, SHA-256 conferido): sugestões semânticas em lambdas, genéricos e cadeias, erros ao vivo traduzidos pelo J.J, hover, ajuda de parâmetros e correções rápidas (inclusive em arquivo fechado). **Falta**: JDK por projeto, escolha manual da classe principal, teste da análise avançada no Windows real. |
 | M3 Academy | não iniciado | Painel informa o marco. |
 | M4 Desafios e missões | não iniciado | Painel informa o marco. Execuções já são registradas no banco. |
 | M5 Mentor Gemini e visualizador | não iniciado | O J.J (cabeça 3D dentro da engrenagem do emblema, com 2D de reserva) reage às execuções e à verificação, dá dicas de erro com textos prontos, offline, aparece no título, no onboarding e no ícone da janela (gerado na hora a partir dos arquivos privados). Importação automática a partir de Documentos/Downloads/Área de Trabalho. **Falta**: sugestões "inteligentes" de lógica com IA (Gemini). |
@@ -17,7 +17,7 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 
 ## Testes que rodaram de fato
 
-`cargo test` no núcleo, em Linux com OpenJDK 21 (21 testes, todos passando):
+`cargo test` no núcleo, em Linux com OpenJDK 21 (25 testes, todos passando; os 2 do analisador rodam quando o pacote do jdtls e um JDK 25 são indicados por variável de ambiente):
 
 - compila e executa projeto com packages e várias classes, lendo inteiro pelo Scanner;
 - erro de compilação gera diagnóstico com linha e não executa nada;
@@ -33,15 +33,18 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 - verificação sem executar aponta arquivo, linha, coluna e explicação;
 - `.jar` em `lib/` entra no classpath da compilação e da execução;
 - entrada com acentos ("José Ação") chega inteira ao Scanner;
-- índice de sugestões gerado do JDK e reaproveitado do cache.
+- índice de sugestões gerado do JDK e reaproveitado do cache;
+- análise avançada: mensagens LSP separadas corretamente, pacote com SHA-256 errado recusado sem instalar nada, download real de download.eclipse.org instalado, e sugestão de `preco` dentro de `itens.forEach(it -> it.)`.
 
 Também testado no app real (Linux, tela virtual): entrada no terminal com Scanner, sugestão `sout`, membros de `String`, "J.J sugere" para pergunta de preço, cases do menu e construtor, verificação ao abrir e ao corrigir, importação automática do J.J.
+Análise avançada no app real: instalar pelo botão em Ajustes (download, conferência e início em poucos segundos), status "J.J entende seu código", erro ao vivo traduzido ("J.J: Item não tem um método getNome()..."), membros após `porNome.get("Pastel").get(0).` e dentro de lambda, ajuda de parâmetros `forEach(Consumer<? super Item> action)`, correção rápida "Criar método 'getNome()'" gravada no `Item.java` fechado. Memória medida do analisador com esse projeto: 261 MB. Ao fechar o app ele encerra junto (Linux: pelo evento de saída e, em último caso, sozinho em ~10 s; Windows: Job Object). Nada é criado na pasta do projeto.
 
 No Windows, os mesmos testes rodam no GitHub Actions (`.github/workflows/desktop.yml`), incluindo o Job Object.
 
 ## Limitações conhecidas
 
-- As sugestões leem o código por padrões, sem compilador: tipos de expressões complexas (lambdas, genéricos aninhados, herança do próprio projeto) podem não ser resolvidos. A verificação com javac continua sendo a fonte da verdade.
+- Sem a análise avançada, as sugestões leem o código por padrões: lambdas, genéricos aninhados e herança do próprio projeto podem não ser resolvidos. Com ela (opcional, Ajustes > Análise avançada) quem resolve é o Eclipse JDT LS, o mesmo motor de Java do VS Code; ela exige um JDK 25+ instalado para rodar (o projeto pode usar qualquer versão) e não importa Maven/Gradle.
+- Correções rápidas do analisador vêm com o palpite dele: "Criar método getNome()" pode criar com tipo de retorno estranho (ex.: `char[]`, por causa do `println`); confira o código gerado.
 - O ícone do instalador e do atalho ainda é o emblema: o J.J é arte privada e não está no repositório público. O ícone da janela e da barra de tarefas vira o J.J quando o app roda.
 - Sem limite de memória por execução.
 - Desempenho (meta de 5 s para abrir e 200 ms por ação) ainda não medido no PC do responsável.

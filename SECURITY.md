@@ -27,6 +27,8 @@ Pastas abertas começam como **não confiáveis**: dá para ler e editar, mas n�
 | Gravação atômica e detecção de alteração externa (sem sobrescrever em silêncio) | `workspace.rs` |
 | Sem servidor nem porta aberta; permissões mínimas da janela | ADR 0002 |
 | Personagem privado copiado só para a pasta de dados do app; nunca vai para o instalador público | `lib.rs` |
+| Análise avançada (jdtls) só é baixada com clique do usuário, de um endereço fixo, e instalada apenas se o SHA-256 bater; extração não sai da pasta de destino | `lsp.rs` |
+| O analisador roda com ambiente mínimo, sem importar Maven/Gradle (não executa scripts do projeto nem baixa dependências) e recebe o PID do app para encerrar junto | `lsp.rs`, `lsp.ts` |
 
 ## Risco residual
 
@@ -37,6 +39,5 @@ Pastas abertas começam como **não confiáveis**: dá para ler e editar, mas n�
 ## Ainda não implementado
 
 - Mentor Gemini (M5): a chave ficará no Gerenciador de Credenciais do Windows, nunca no SQLite, nos logs ou nos processos Java.
-- LSP (M2): rodará como processo separado, sem rede e sob demanda.
 
 Para relatar um problema de segurança, abra uma issue sem incluir dados pessoais.

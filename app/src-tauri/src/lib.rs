@@ -7,6 +7,7 @@ mod didatica;
 mod erro;
 mod indice;
 mod jdk;
+mod lsp;
 mod processo;
 mod runner;
 mod workspace;
@@ -25,6 +26,7 @@ struct Estado {
     runner: Arc<Runner>,
     cache: PathBuf,
     dados: PathBuf,
+    lsp: std::sync::Mutex<Option<lsp::Servidor>>,
 }
 
 // ---------- configuração e ambiente ----------
@@ -339,6 +341,79 @@ fn mascote_remover(e: State<Estado>) -> Res<()> {
     Ok(())
 }
 
+// ---------- análise avançada (Eclipse JDT LS, opcional) ----------
+
+#[tauri::command]
+async fn lsp_situacao(jdk_home: String, e: State<'_, Estado>) -> Res<lsp::Situacao> {
+    let dados = e.dados.clone();
+    let rodando = e.lsp.lock().unwrap().is_some();
+    tauri::async_runtime::spawn_blocking(move || lsp::Situacao {
+        instalado: lsp::instalado(&dados),
+        versao: lsp::VERSAO,
+        rodando,
+        java_servidor: lsp::java_para_servidor(&jdk_home).map(|j| j.home),
+    })
+    .await
+    .map_err(|_| Erro::novo("interno", "Falha ao consultar a análise avançada."))
+}
+
+/// Só é chamado depois que o usuário aceita baixar (~50 MB, licença EPL-2.0).
+#[tauri::command]
+async fn lsp_instalar(canal: Channel<(u64, u64)>, e: State<'_, Estado>) -> Res<()> {
+    let (dados, cache) = (e.dados.clone(), e.cache.clone());
+    tauri::async_runtime::spawn_blocking(move || lsp::instalar_da_rede(&dados, &cache, |a, b| { let _ = canal.send((a, b)); }))
+        .await
+        .map_err(|_| Erro::novo("interno", "Falha ao instalar."))?
+}
+
+#[tauri::command]
+async fn lsp_instalar_arquivo(caminho: String, e: State<'_, Estado>) -> Res<()> {
+    let dados = e.dados.clone();
+    tauri::async_runtime::spawn_blocking(move || lsp::instalar_de_arquivo(&dados, std::path::Path::new(&caminho)))
+        .await
+        .map_err(|_| Erro::novo("interno", "Falha ao instalar."))?
+}
+
+#[tauri::command]
+fn lsp_remover(e: State<Estado>) -> Res<()> {
+    e.lsp.lock().unwrap().take();
+    lsp::remover(&e.dados, &e.cache)
+}
+
+/// Sobe o servidor para o projeto e devolve o PID do app (o servidor se
+/// encerra sozinho se o app sumir). Não executa código do projeto: a
+/// importação de Maven/Gradle fica desligada nas configurações enviadas.
+#[tauri::command]
+async fn lsp_iniciar(raiz: String, jdk_home: String, canal: Channel<lsp::Evento>, e: State<'_, Estado>) -> Res<u32> {
+    e.lsp.lock().unwrap().take();
+    let (dados, cache) = (e.dados.clone(), e.cache.clone());
+    let s = tauri::async_runtime::spawn_blocking(move || {
+        let java = lsp::java_para_servidor(&jdk_home).ok_or_else(|| {
+            Erro::novo("lsp_java", format!("A análise avançada precisa de um JDK {}+ instalado.", lsp::JAVA_MINIMO))
+        })?;
+        lsp::iniciar(&dados, &cache, &raiz, &java, Arc::new(move |ev| { let _ = canal.send(ev); }))
+    })
+    .await
+    .map_err(|_| Erro::novo("interno", "Falha ao iniciar."))??;
+    *e.lsp.lock().unwrap() = Some(s);
+    Ok(std::process::id())
+}
+
+#[tauri::command]
+fn lsp_enviar(e: State<Estado>, raiz: String, json: String) -> Res<()> {
+    match e.lsp.lock().unwrap().as_ref() {
+        Some(s) if s.raiz() == raiz => s.enviar(&json),
+        _ => Err(Erro::novo("lsp_parado", "A análise avançada não está rodando.")),
+    }
+}
+
+#[tauri::command]
+fn lsp_parar(e: State<Estado>) {
+    if let Some(s) = e.lsp.lock().unwrap().take() {
+        s.parar();
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -350,7 +425,7 @@ pub fn run() {
             let db = Db::abrir(&dados.join("praxis.db")).map_err(|e| e.to_string())?;
             // o personagem é servido só a partir da pasta de dados do app
             let _ = app.asset_protocol_scope().allow_directory(dados.join("mascote"), false);
-            app.manage(Estado { db: Arc::new(db), runner: Arc::new(Runner::default()), cache, dados });
+            app.manage(Estado { db: Arc::new(db), runner: Arc::new(Runner::default()), cache, dados, lsp: Default::default() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -382,7 +457,22 @@ pub fn run() {
             verificar,
             indice_jdk,
             mascote_remover,
+            lsp_situacao,
+            lsp_instalar,
+            lsp_instalar_arquivo,
+            lsp_remover,
+            lsp_iniciar,
+            lsp_enviar,
+            lsp_parar,
         ])
-        .run(tauri::generate_context!())
-        .expect("falha ao iniciar o Praxis CK");
+        .build(tauri::generate_context!())
+        .expect("falha ao iniciar o Praxis CK")
+        .run(|app, ev| {
+            // fecha o analisador junto com o app (no Windows o Job Object já garante)
+            if let tauri::RunEvent::Exit = ev {
+                if let Some(s) = app.state::<Estado>().lsp.lock().unwrap().take() {
+                    s.parar();
+                }
+            }
+        });
 }

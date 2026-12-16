@@ -1,0 +1,160 @@
+{
+  "versao": 1,
+  "id": "for",
+  "titulo": "for: repetir um número conhecido de vezes",
+  "minutos": 15,
+  "prereq": [
+    "entrada-decisao.if-else"
+  ],
+  "resumo": "O laço for com início, condição e passo: contar para frente, para trás e de dois em dois.",
+  "analogiaJs": {
+    "texto": "O for do Java é escrito igual ao do JavaScript. A diferença é que o contador tem tipo: em vez de let i, você escreve int i.",
+    "js": "for (let i = 1; i <= 5; i++) {\n  console.log(\"Volta \" + i);\n}",
+    "java": "for (int i = 1; i <= 5; i++) {\n    System.out.println(\"Volta \" + i);\n}"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "int i = 1"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "i <= 5?",
+      "sim": "executa o corpo",
+      "nao": "sai do laço"
+    },
+    {
+      "tipo": "acao",
+      "texto": "println(\"Volta \" + i)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "i++ e volta para a condição"
+    },
+    {
+      "tipo": "fim",
+      "texto": "continua depois do for"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Uma volta a mais ou a menos",
+      "codigo": "for (int i = 1; i < 5; i++) // imprime só até 4",
+      "porque": "Com < o valor 5 não entra; com <= entra. É o erro mais comum em laços.",
+      "correcao": "Faça o teste de mesa com o primeiro e o último valor e escolha entre < e <=."
+    },
+    {
+      "titulo": "Ponto e vírgula depois do for",
+      "codigo": "for (int i = 1; i <= 5; i++);\n{\n    System.out.println(i);\n}",
+      "porque": "O ; vira o corpo do laço (vazio). O bloco de baixo roda uma vez só, e o i nem existe ali.",
+      "correcao": "Nunca coloque ; logo depois do parêntese do for."
+    },
+    {
+      "titulo": "cannot find symbol: variable i",
+      "codigo": "for (int i = 0; i < 3; i++) { }\nSystem.out.println(i);",
+      "porque": "O i foi declarado dentro do for e deixa de existir quando o laço acaba.",
+      "correcao": "Se precisar do valor depois, declare a variável antes do for."
+    },
+    {
+      "titulo": "Laço que nunca acaba",
+      "codigo": "for (int i = 10; i >= 1; i++)",
+      "porque": "O passo anda para o lado errado: i cresce e nunca fica menor que 1.",
+      "correcao": "Contando para trás, use i--. Em Executar, o botão Parar interrompe o programa."
+    }
+  ],
+  "exemploEntrada": "5\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Contagem regressiva",
+      "comparador": "contem",
+      "enunciado": "Leia um inteiro **n** (1 ou mais) e faça a contagem regressiva, um número por linha, terminando com `Fogo!`. Para n = 3:\n\n```\n3\n2\n1\nFogo!\n```",
+      "casos": [
+        {
+          "entrada": "3\n",
+          "saida": "3\n2\n1\nFogo!"
+        },
+        {
+          "entrada": "5\n",
+          "saida": "5\n4\n3\n2\n1\nFogo!"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1\nFogo!",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Comece o contador em n, não em 1.",
+        "A condição é i >= 1 e o passo é i--.",
+        "O Fogo! vem depois do laço, fora das chaves."
+      ],
+      "solucaoComentario": "O for começa em n e desce com i--. Quando i chega a 0 a condição i >= 1 fica falsa, o laço acaba e o Fogo! é impresso uma vez só."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Tabuada",
+      "comparador": "contem",
+      "enunciado": "Leia um inteiro **n** e imprima a tabuada de 1 a 10 no formato abaixo. Para n = 7:\n\n```\n7 x 1 = 7\n7 x 2 = 14\n...\n7 x 10 = 70\n```",
+      "casos": [
+        {
+          "entrada": "7\n",
+          "saida": "7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63\n7 x 10 = 70"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "2 x 1 = 2\n2 x 2 = 4\n2 x 3 = 6\n2 x 4 = 8\n2 x 5 = 10\n2 x 6 = 12\n2 x 7 = 14\n2 x 8 = 16\n2 x 9 = 18\n2 x 10 = 20"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "0 x 1 = 0\n0 x 2 = 0\n0 x 3 = 0\n0 x 4 = 0\n0 x 5 = 0\n0 x 6 = 0\n0 x 7 = 0\n0 x 8 = 0\n0 x 9 = 0\n0 x 10 = 0",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Um for de 1 até 10, com <= 10.",
+        "Dentro do laço, a conta é n * i.",
+        "Monte a linha com concatenação: n + \" x \" + i + \" = \" + (n * i)."
+      ],
+      "solucaoComentario": "O contador i vai de 1 a 10 e cada volta imprime uma linha. Os parênteses em (n * i) garantem a conta antes de juntar com o texto."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Potência sem Math.pow",
+      "comparador": "contem",
+      "enunciado": "Leia a **base** e o **expoente** (inteiro, 0 ou mais) e calcule a potência multiplicando num laço, sem usar `Math.pow`. Use `long`, porque o resultado cresce rápido.\n\n```\n2^10 = 1024\n```",
+      "casos": [
+        {
+          "entrada": "2\n10\n",
+          "saida": "2^10 = 1024"
+        },
+        {
+          "entrada": "3\n4\n",
+          "saida": "3^4 = 81"
+        },
+        {
+          "entrada": "5\n0\n",
+          "saida": "5^0 = 1",
+          "oculto": true
+        },
+        {
+          "entrada": "2\n40\n",
+          "saida": "2^40 = 1099511627776",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Comece o resultado em 1, não em 0: 1 é o neutro da multiplicação.",
+        "Repita expoente vezes: resultado = resultado * base.",
+        "Com expoente 0 o laço não roda nenhuma vez e o resultado fica 1, como na matemática."
+      ],
+      "solucaoComentario": "O acumulador começa em 1 e é multiplicado pela base a cada volta. long aguenta 2^40; um int estouraria a partir de 2^31."
+    }
+  ]
+}

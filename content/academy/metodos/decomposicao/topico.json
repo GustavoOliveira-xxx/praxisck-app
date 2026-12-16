@@ -1,0 +1,185 @@
+{
+  "versao": 1,
+  "id": "decomposicao",
+  "titulo": "Decomposição: dividir para resolver",
+  "minutos": 17,
+  "prereq": [
+    "metodos.retorno",
+    "metodos.escopo"
+  ],
+  "resumo": "Quebrar um problema em métodos pequenos, cada um com uma tarefa, e deixar o main contar a história.",
+  "analogiaJs": {
+    "texto": "É a mesma ideia de quebrar um script em funções pequenas no JavaScript. Em Java cada método declara o que recebe e o que devolve, o que torna os pedaços ainda mais fáceis de encaixar.",
+    "js": "const preco = calcularPreco(qtd);\nconst frete = calcularFrete(preco);\nmostrar(preco + frete);",
+    "java": "double preco = calcularPreco(qtd);\ndouble frete = calcularFrete(preco);\nmostrar(preco + frete);"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "main"
+    },
+    {
+      "tipo": "acao",
+      "texto": "ler: consumo e bandeira"
+    },
+    {
+      "tipo": "acao",
+      "texto": "calcular: tarifa(consumo)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "calcular: total(consumo, tarifa, bandeira)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "mostrar o resultado"
+    },
+    {
+      "tipo": "fim",
+      "texto": "fim"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Método que faz tudo",
+      "codigo": "static void resolver() {\n    // lê, calcula, valida e imprime\n}",
+      "porque": "Fica difícil de testar e de reaproveitar: não dá para usar só o cálculo.",
+      "correcao": "Separe: um método que calcula e devolve, e o main que lê e imprime."
+    },
+    {
+      "titulo": "Calcular e imprimir no mesmo método",
+      "codigo": "static void media(double a, double b) {\n    System.out.println((a + b) / 2);\n}",
+      "porque": "Quem chama não recebe o valor e não consegue usá-lo numa decisão.",
+      "correcao": "static double media(...) { return (a + b) / 2; } e imprima no main."
+    },
+    {
+      "titulo": "Nome que não diz nada",
+      "codigo": "static double calc(double x, int y)",
+      "porque": "Quem lê o main não sabe o que calc faz sem abrir o método.",
+      "correcao": "Dê nomes com verbo e domínio: calcularTotal, tarifaPorFaixa."
+    }
+  ],
+  "exemploEntrada": "7,5\n8,0\n6,0\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Boletim em métodos",
+      "comparador": "contem",
+      "enunciado": "O main já está pronto e só chama métodos. Implemente:\n\n- `static double media(double a, double b, double c)`\n- `static String situacao(double media)`: `Aprovado` se 7 ou mais, `Recuperação` se 5 ou mais, senão `Reprovado`\n\n```\nMédia: 7,0\nSituação: Aprovado\n```",
+      "casos": [
+        {
+          "entrada": "6\n7\n8\n",
+          "saida": "Média: 7,0\nSituação: Aprovado"
+        },
+        {
+          "entrada": "5\n5\n5,5\n",
+          "saida": "Média: 5,2\nSituação: Recuperação"
+        },
+        {
+          "entrada": "2\n3\n4\n",
+          "saida": "Média: 3,0\nSituação: Reprovado",
+          "oculto": true
+        },
+        {
+          "entrada": "10\n10\n10\n",
+          "saida": "Média: 10,0\nSituação: Aprovado",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "media devolve (a + b + c) / 3.",
+        "situacao é uma sequência de if com return.",
+        "Não mexa no main: ele mostra o que seus métodos devolvem."
+      ],
+      "solucaoComentario": "Cada método tem uma responsabilidade e nenhum imprime. O main só lê, chama e mostra, como um roteiro."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Calculadora em métodos",
+      "comparador": "contem",
+      "enunciado": "Leia um número, um operador (`+`, `-`, `*` ou `/`) e outro número. Crie um método por operação (`somar`, `subtrair`, `multiplicar`, `dividir`, todos com `double`) e um método `calcular(double a, String op, double b)` que escolhe qual chamar.\n\n```\nResultado: 7,50\n```\n\nDivisão por zero: `Erro: divisão por zero`. Operador desconhecido: `Erro: operador inválido`.",
+      "casos": [
+        {
+          "entrada": "5\n+\n2,5\n",
+          "saida": "Resultado: 7,50"
+        },
+        {
+          "entrada": "10\n/\n4\n",
+          "saida": "Resultado: 2,50"
+        },
+        {
+          "entrada": "3\n/\n0\n",
+          "saida": "Erro: divisão por zero"
+        },
+        {
+          "entrada": "3\n%\n2\n",
+          "saida": "Erro: operador inválido",
+          "oculto": true
+        },
+        {
+          "entrada": "-2\n*\n4\n",
+          "saida": "Resultado: -8,00",
+          "oculto": true
+        },
+        {
+          "entrada": "1\n-\n10\n",
+          "saida": "Resultado: -9,00",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Os erros são decididos antes de calcular: no main, confira o operador e o zero.",
+        "calcular pode usar um switch (op) com return em cada case.",
+        "Mostre com printf(\"Resultado: %.2f%n\", ...)."
+      ],
+      "solucaoComentario": "Cada operação tem seu método e calcular só despacha. As validações ficam no main, antes da conta. É exatamente a estrutura que a calculadora das missões vai usar."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Conta de luz",
+      "comparador": "contem",
+      "enunciado": "Leia o **consumo** em kWh (inteiro) e a **bandeira** (`verde`, `amarela` ou `vermelha`). Regras (fictícias):\n\n| Consumo | Tarifa por kWh |\n|---|---|\n| até 100 | R$ 0,50 |\n| de 101 a 200 | R$ 0,70 |\n| acima de 200 | R$ 0,90 |\n\nA tarifa vale para o consumo todo. A bandeira acrescenta ao valor: verde 0%, amarela 5%, vermelha 10%.\n\n```\nTarifa: R$ 0,70/kWh\nEnergia: R$ 105,00\nBandeira: R$ 5,25\nTotal: R$ 110,25\n```\n\nPara 150 kWh e amarela. Separe em métodos: `tarifa(int consumo)`, `percentualBandeira(String cor)` e o que mais achar útil.",
+      "casos": [
+        {
+          "entrada": "150\namarela\n",
+          "saida": "Tarifa: R$ 0,70/kWh\nEnergia: R$ 105,00\nBandeira: R$ 5,25\nTotal: R$ 110,25"
+        },
+        {
+          "entrada": "80\nverde\n",
+          "saida": "Tarifa: R$ 0,50/kWh\nEnergia: R$ 40,00\nBandeira: R$ 0,00\nTotal: R$ 40,00"
+        },
+        {
+          "entrada": "250\nvermelha\n",
+          "saida": "Tarifa: R$ 0,90/kWh\nEnergia: R$ 225,00\nBandeira: R$ 22,50\nTotal: R$ 247,50"
+        },
+        {
+          "entrada": "100\nvermelha\n",
+          "saida": "Tarifa: R$ 0,50/kWh\nEnergia: R$ 50,00\nBandeira: R$ 5,00\nTotal: R$ 55,00",
+          "oculto": true
+        },
+        {
+          "entrada": "200\namarela\n",
+          "saida": "Tarifa: R$ 0,70/kWh\nEnergia: R$ 140,00\nBandeira: R$ 7,00\nTotal: R$ 147,00",
+          "oculto": true
+        },
+        {
+          "entrada": "201\nverde\n",
+          "saida": "Tarifa: R$ 0,90/kWh\nEnergia: R$ 180,90\nBandeira: R$ 0,00\nTotal: R$ 180,90",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "tarifa devolve 0.50, 0.70 ou 0.90 com if/else nas faixas; cuidado com os limites 100 e 200.",
+        "percentualBandeira devolve 0, 0.05 ou 0.10 (um switch com String serve).",
+        "energia = consumo * tarifa; bandeira = energia * percentual; total = energia + bandeira."
+      ],
+      "solucaoComentario": "Cada regra do enunciado virou um método com nome do domínio. O main lê, chama na ordem e mostra; se a tabela de tarifas mudar, só um método muda."
+    }
+  ]
+}

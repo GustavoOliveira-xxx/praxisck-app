@@ -1,0 +1,170 @@
+{
+  "versao": 1,
+  "id": "break-continue",
+  "titulo": "break e continue: sair ou pular",
+  "minutos": 13,
+  "prereq": [
+    "repeticao.while"
+  ],
+  "resumo": "Interromper um laço quando a resposta já apareceu e pular voltas que não interessam.",
+  "analogiaJs": {
+    "texto": "break e continue funcionam exatamente como no JavaScript.",
+    "js": "for (let i = 1; i <= 10; i++) {\n  if (i % 2 === 0) continue;\n  if (i > 7) break;\n  console.log(i);\n}",
+    "java": "for (int i = 1; i <= 10; i++) {\n    if (i % 2 == 0) continue;\n    if (i > 7) break;\n    System.out.println(i);\n}"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "i = 1, achou = false"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "i <= fim?",
+      "sim": "testa o valor",
+      "nao": "sai do laço"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "é o que procuro?",
+      "sim": "achou = true; break",
+      "nao": "i++ e volta"
+    },
+    {
+      "tipo": "fim",
+      "texto": "depois do laço: olha o achou"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "continue que trava o while",
+      "codigo": "int i = 0;\nwhile (i < 10) {\n    if (i % 2 == 0) continue;\n    i++;\n}",
+      "porque": "Quando i é par, o continue pula o i++ e o laço repete o mesmo i para sempre.",
+      "correcao": "Incremente antes do continue, ou use for, que sempre executa o passo."
+    },
+    {
+      "titulo": "break outside switch or loop",
+      "codigo": "if (x > 10) {\n    break;\n}",
+      "porque": "break só existe dentro de um laço ou switch.",
+      "correcao": "Fora de laços, use if/else para escolher o caminho."
+    },
+    {
+      "titulo": "Mensagem de 'não achei' na hora errada",
+      "codigo": "for (...) {\n    if (achou) { ...; break; }\n    else System.out.println(\"Não achei\");\n}",
+      "porque": "O else roda a cada volta que não acha, imprimindo várias vezes.",
+      "correcao": "Guarde o resultado num boolean e decida a mensagem depois do laço."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Primeiro múltiplo de 7",
+      "comparador": "contem",
+      "enunciado": "Leia **a** e **b** (a menor ou igual a b). Procure o primeiro múltiplo de 7 entre a e b, inclusive. Pare assim que encontrar.\n\n```\nPrimeiro múltiplo de 7: 14\n```\n\nSe não houver, imprima `Nenhum múltiplo de 7`.",
+      "casos": [
+        {
+          "entrada": "10\n20\n",
+          "saida": "Primeiro múltiplo de 7: 14"
+        },
+        {
+          "entrada": "15\n20\n",
+          "saida": "Nenhum múltiplo de 7"
+        },
+        {
+          "entrada": "21\n21\n",
+          "saida": "Primeiro múltiplo de 7: 21",
+          "oculto": true
+        },
+        {
+          "entrada": "-10\n-1\n",
+          "saida": "Primeiro múltiplo de 7: -7",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "for (int i = a; i <= b; i++).",
+        "Múltiplo de 7: i % 7 == 0. Guarde o valor e dê break.",
+        "Comece com boolean achou = false e decida a mensagem depois do laço."
+      ],
+      "solucaoComentario": "O break encerra a busca no primeiro múltiplo. O boolean achou diz, depois do laço, qual mensagem mostrar. Em Java, -7 % 7 é 0, então negativos funcionam."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Pulando os múltiplos de 3",
+      "comparador": "contem",
+      "enunciado": "Leia **n** e imprima, **numa linha só** e separados por espaço, os números de 1 a n que **não** são múltiplos de 3. Use `continue`. Para n = 10:\n\n```\n1 2 4 5 7 8 10\n```",
+      "casos": [
+        {
+          "entrada": "10\n",
+          "saida": "1 2 4 5 7 8 10"
+        },
+        {
+          "entrada": "5\n",
+          "saida": "1 2 4 5"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "1 2",
+          "oculto": true
+        },
+        {
+          "entrada": "13\n",
+          "saida": "1 2 4 5 7 8 10 11 13",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Use print (sem ln) dentro do laço e um println() vazio no fim.",
+        "if (i % 3 == 0) continue; pula a volta.",
+        "Espaço sobrando no fim da linha não atrapalha: o avaliador ignora espaços no fim."
+      ],
+      "solucaoComentario": "O continue abandona a volta dos múltiplos de 3 antes do print. No for o i++ continua acontecendo, então não há risco de laço infinito."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "É primo?",
+      "comparador": "contem",
+      "enunciado": "Leia **n** e diga se ele é primo. Primo tem exatamente dois divisores: 1 e ele mesmo. Procure um divisor a partir de 2 e pare no primeiro que achar.\n\n```\n97 é primo\n91 não é primo (divisível por 7)\n1 não é primo\n```\n\nPara números menores que 2, só `n não é primo`.",
+      "casos": [
+        {
+          "entrada": "97\n",
+          "saida": "97 é primo"
+        },
+        {
+          "entrada": "91\n",
+          "saida": "91 não é primo (divisível por 7)"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1 não é primo"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "2 é primo",
+          "oculto": true
+        },
+        {
+          "entrada": "1000000007\n",
+          "saida": "1000000007 é primo",
+          "oculto": true
+        },
+        {
+          "entrada": "49\n",
+          "saida": "49 não é primo (divisível por 7)",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Trate n < 2 antes de tudo.",
+        "Basta testar d enquanto d * d <= n: se houvesse divisor maior, haveria um par menor.",
+        "Ao achar n % d == 0, guarde d e dê break."
+      ],
+      "solucaoComentario": "Testar só até a raiz (d * d <= n) deixa o número 1000000007 rápido. O break para no menor divisor, que é o que a mensagem mostra. d é long para d * d não estourar."
+    }
+  ]
+}

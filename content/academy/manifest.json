@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageId": "praxisck.academy",
-  "contentVersion": "2026.12.2",
+  "contentVersion": "2026.12.3",
   "language": "pt-BR",
   "modules": [
     {
@@ -37,6 +37,31 @@
         "if-else",
         "logicos",
         "switch"
+      ]
+    },
+    {
+      "id": "repeticao",
+      "titulo": "Módulo 3: Repetição",
+      "resumo": "Repetir com for, while e do-while, controlar laços com break e continue, acumular resultados e aninhar laços.",
+      "topicos": [
+        "for",
+        "while",
+        "do-while",
+        "break-continue",
+        "acumuladores",
+        "loops-aninhados"
+      ]
+    },
+    {
+      "id": "metodos",
+      "titulo": "Módulo 4: Métodos",
+      "resumo": "Criar métodos com parâmetros e retorno, entender escopo, usar sobrecarga e decompor problemas em partes.",
+      "topicos": [
+        "parametros",
+        "retorno",
+        "escopo",
+        "sobrecarga",
+        "decomposicao"
       ]
     }
   ]

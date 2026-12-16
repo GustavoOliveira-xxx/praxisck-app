@@ -1,0 +1,158 @@
+{
+  "versao": 1,
+  "id": "while",
+  "titulo": "while: repetir enquanto for verdade",
+  "minutos": 14,
+  "prereq": [
+    "repeticao.for"
+  ],
+  "resumo": "Laços que dependem de uma condição e não de uma contagem: dobrar até passar, separar dígitos, sequências.",
+  "analogiaJs": {
+    "texto": "O while do Java é idêntico ao do JavaScript. A condição precisa ser um boolean de verdade: while (n) com n inteiro não compila em Java.",
+    "js": "let n = 1234;\nwhile (n > 0) {\n  console.log(n % 10);\n  n = Math.floor(n / 10);\n}",
+    "java": "int n = 1234;\nwhile (n > 0) {\n    System.out.println(n % 10);\n    n = n / 10;   // entre ints, já é divisão inteira\n}"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "valor = 1"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "valor <= 1000?",
+      "sim": "executa o corpo",
+      "nao": "sai do laço"
+    },
+    {
+      "tipo": "acao",
+      "texto": "println(valor)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "valor = valor * 2, volta para a condição"
+    },
+    {
+      "tipo": "fim",
+      "texto": "continua depois do while"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Laço infinito",
+      "codigo": "int i = 0;\nwhile (i < 5) {\n    System.out.println(i);\n}",
+      "porque": "Nada dentro do corpo muda o i, então i < 5 é verdade para sempre.",
+      "correcao": "Atualize a variável da condição dentro do laço (i++)."
+    },
+    {
+      "titulo": "incompatible types: int cannot be converted to boolean",
+      "codigo": "while (n) { ... }",
+      "porque": "Em Java a condição precisa ser boolean. Número não vira verdadeiro ou falso sozinho.",
+      "correcao": "Escreva a comparação inteira: while (n != 0) ou while (n > 0)."
+    },
+    {
+      "titulo": "Corpo que nunca roda",
+      "codigo": "int x = 10;\nwhile (x < 5) { ... }",
+      "porque": "A condição já começa falsa, então o while pula o corpo.",
+      "correcao": "Confira o valor inicial. Se o corpo precisa rodar pelo menos uma vez, veja o do-while."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Dobrando até o limite",
+      "comparador": "contem",
+      "enunciado": "Leia um **limite** (1 ou mais). Começando em 1, imprima o valor e dobre, **enquanto** o valor for menor ou igual ao limite. Para limite 20:\n\n```\n1\n2\n4\n8\n16\n```",
+      "casos": [
+        {
+          "entrada": "20\n",
+          "saida": "1\n2\n4\n8\n16"
+        },
+        {
+          "entrada": "100\n",
+          "saida": "1\n2\n4\n8\n16\n32\n64"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Crie int valor = 1 antes do laço.",
+        "A condição é valor <= limite.",
+        "Dentro do laço: imprima primeiro, depois dobre."
+      ],
+      "solucaoComentario": "O while testa antes de cada volta. Imprimir antes de dobrar garante que o 1 aparece e que nenhum valor acima do limite é mostrado."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Soma dos dígitos",
+      "comparador": "contem",
+      "enunciado": "Leia um inteiro **n** (0 ou mais) e mostre a soma dos seus dígitos. Para 2026: 2 + 0 + 2 + 6.\n\n```\nSoma dos dígitos: 10\n```",
+      "casos": [
+        {
+          "entrada": "2026\n",
+          "saida": "Soma dos dígitos: 10"
+        },
+        {
+          "entrada": "99999\n",
+          "saida": "Soma dos dígitos: 45"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "Soma dos dígitos: 0",
+          "oculto": true
+        },
+        {
+          "entrada": "7\n",
+          "saida": "Soma dos dígitos: 7",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "n % 10 dá o último dígito.",
+        "n / 10 tira o último dígito.",
+        "Repita enquanto n > 0, somando o último dígito a cada volta."
+      ],
+      "solucaoComentario": "Cada volta pega o último dígito com % 10 e o remove com / 10. Quando n chega a 0 não há mais dígitos. Para n = 0 o laço não roda e a soma fica 0."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Sequência de Collatz",
+      "comparador": "contem",
+      "enunciado": "Leia um inteiro **n** (1 ou mais). Enquanto n for diferente de 1: se for par, divida por 2; se for ímpar, troque por 3n + 1. Conte quantos passos leva para chegar a 1.\n\n```\nPassos: 111\n```\n\nPara n = 27. Use `long` para n, porque no meio do caminho ele sobe bastante.",
+      "casos": [
+        {
+          "entrada": "6\n",
+          "saida": "Passos: 8"
+        },
+        {
+          "entrada": "27\n",
+          "saida": "Passos: 111"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "Passos: 0",
+          "oculto": true
+        },
+        {
+          "entrada": "97\n",
+          "saida": "Passos: 118",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "A condição do laço é n != 1.",
+        "Par: n % 2 == 0. Dentro do laço, um if/else decide a conta.",
+        "Conte cada volta com passos++."
+      ],
+      "solucaoComentario": "Não dá para saber antes quantas voltas serão, por isso while. O if/else escolhe a regra e o contador registra cada passo. Com n = 1 a condição já é falsa e o resultado é 0."
+    }
+  ]
+}

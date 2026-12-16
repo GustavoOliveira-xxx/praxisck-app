@@ -494,7 +494,12 @@ mod conteudo_academy {
                 topicos.push((mid.clone(), t.as_str().unwrap().to_string(), tid));
             }
         }
-        assert!(topicos.len() >= 9);
+        assert!(topicos.len() >= 25);
+        // aceite M3: preparação + os quatro módulos da V1
+        let mods: Vec<&str> = man["modules"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap()).collect();
+        for obrigatorio in ["preparacao", "fundamentos", "entrada-decisao", "repeticao", "metodos"] {
+            assert!(mods.contains(&obrigatorio), "falta o módulo {obrigatorio}");
+        }
         let cache = tempfile::tempdir().unwrap();
         let falhas: Vec<String> = std::thread::scope(|s| {
             let hs: Vec<_> = topicos

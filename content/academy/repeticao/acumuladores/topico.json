@@ -1,0 +1,171 @@
+{
+  "versao": 1,
+  "id": "acumuladores",
+  "titulo": "Acumuladores e contadores",
+  "minutos": 15,
+  "prereq": [
+    "repeticao.for",
+    "repeticao.while"
+  ],
+  "resumo": "Somar, contar, achar maior e menor dentro de um laço, e a média que sai disso.",
+  "analogiaJs": {
+    "texto": "O padrão é o mesmo do JavaScript. A diferença está nos tipos: em JS 7 / 2 é 3.5; em Java, entre ints, é 3. E o int tem limite.",
+    "js": "let soma = 0;\nfor (const n of [7, 8, 10]) soma += n;\nconsole.log(soma / 3); // 8.333...",
+    "java": "int soma = 0;\nsoma += 7; soma += 8; soma += 10;\nSystem.out.println((double) soma / 3); // 8.333..."
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "soma = 0, conta = 0"
+    },
+    {
+      "tipo": "acao",
+      "texto": "lê um valor"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "é a sentinela (0)?",
+      "sim": "sai do laço",
+      "nao": "soma += valor; conta++"
+    },
+    {
+      "tipo": "acao",
+      "texto": "volta e lê o próximo"
+    },
+    {
+      "tipo": "fim",
+      "texto": "mostra soma e média"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Acumulador dentro do laço",
+      "codigo": "for (int i = 1; i <= 5; i++) {\n    int soma = 0;\n    soma += i;\n}",
+      "porque": "A cada volta a soma é criada de novo valendo 0, e some no fim do laço.",
+      "correcao": "Declare o acumulador antes do laço."
+    },
+    {
+      "titulo": "Média sem casas decimais",
+      "codigo": "int soma = 17, qtd = 2;\ndouble media = soma / qtd; // 8.0",
+      "porque": "soma / qtd é divisão inteira; o resultado 8 só depois vira 8.0.",
+      "correcao": "Converta antes de dividir: (double) soma / qtd."
+    },
+    {
+      "titulo": "Produto começando em 0",
+      "codigo": "int produto = 0;\nfor (...) produto *= i;",
+      "porque": "Qualquer coisa vezes 0 é 0, então o resultado é sempre 0.",
+      "correcao": "Produto começa em 1."
+    },
+    {
+      "titulo": "Estouro silencioso",
+      "codigo": "int f = 1;\nfor (int i = 1; i <= 13; i++) f *= i; // -215430144",
+      "porque": "13! passa do limite do int e o valor dá a volta.",
+      "correcao": "Use long (até 9,2 quintilhões)."
+    }
+  ],
+  "exemploEntrada": "7\n9\n4\n0\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Soma de 1 a N",
+      "comparador": "contem",
+      "enunciado": "Leia **n** (1 ou mais) e mostre a soma 1 + 2 + ... + n, calculada num laço.\n\n```\nSoma: 55\n```\n\nPara n = 10.",
+      "casos": [
+        {
+          "entrada": "10\n",
+          "saida": "Soma: 55"
+        },
+        {
+          "entrada": "100\n",
+          "saida": "Soma: 5050"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "Soma: 1",
+          "oculto": true
+        },
+        {
+          "entrada": "100000\n",
+          "saida": "Soma: 5000050000",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Crie o somador antes do laço, valendo 0.",
+        "for de 1 até n, com soma += i.",
+        "Para n = 100000 a soma passa de 2 bilhões: use long."
+      ],
+      "solucaoComentario": "O somador nasce antes do laço e recebe cada i. Com long, até n = 100000 cabe sem estourar."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Média da turma",
+      "comparador": "contem",
+      "enunciado": "Leia a **quantidade** de alunos (1 ou mais) e depois as notas (decimais, com vírgula). Mostre a média e a maior nota com uma casa, e quantos tiraram 7 ou mais:\n\n```\nMédia: 7,5\nMaior: 9,5\nAprovados: 2\n```\n\nPara as notas 6,0 / 7,0 / 9,5.",
+      "casos": [
+        {
+          "entrada": "3\n6,0\n7,0\n9,5\n",
+          "saida": "Média: 7,5\nMaior: 9,5\nAprovados: 2"
+        },
+        {
+          "entrada": "2\n10\n4,5\n",
+          "saida": "Média: 7,3\nMaior: 10,0\nAprovados: 1"
+        },
+        {
+          "entrada": "1\n3,0\n",
+          "saida": "Média: 3,0\nMaior: 3,0\nAprovados: 0",
+          "oculto": true
+        },
+        {
+          "entrada": "4\n2,5\n1,0\n2,0\n1,5\n",
+          "saida": "Média: 1,8\nMaior: 2,5\nAprovados: 0",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Use nextDouble para as notas; o avaliador digita com vírgula.",
+        "Para o maior, comece com a primeira nota (ou com -1, já que notas não são negativas).",
+        "printf(\"Média: %.1f%n\", soma / qtd) mostra uma casa."
+      ],
+      "solucaoComentario": "Três acumuladores no mesmo laço: somador, maior e contador. Começar o maior em -1 funciona porque nenhuma nota é negativa. O printf arredonda: 7,25 vira 7,3."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Fatorial sem estouro",
+      "comparador": "contem",
+      "enunciado": "O código inicial calcula o fatorial (n! = 1 × 2 × ... × n), mas tem **dois** problemas. Conserte para funcionar de 0 a 20.\n\n```\n5! = 120\n20! = 2432902008176640000\n```\n\nLembre: 0! vale 1.",
+      "casos": [
+        {
+          "entrada": "5\n",
+          "saida": "5! = 120"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "0! = 1"
+        },
+        {
+          "entrada": "13\n",
+          "saida": "13! = 6227020800",
+          "oculto": true
+        },
+        {
+          "entrada": "20\n",
+          "saida": "20! = 2432902008176640000",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Rode com 5: qual é o valor inicial do acumulador e o que ele faz com a multiplicação?",
+        "Rode com 13: o resultado fica negativo ou estranho. Qual o limite do int?",
+        "long fatorial = 1;"
+      ],
+      "solucaoComentario": "Produto começa em 1 (começando em 0 tudo vira 0) e precisa ser long: 13! já passa do limite do int. Com long, 20! ainda cabe; 21! não."
+    }
+  ]
+}

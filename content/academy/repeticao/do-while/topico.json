@@ -1,0 +1,150 @@
+{
+  "versao": 1,
+  "id": "do-while",
+  "titulo": "do-while: pelo menos uma vez",
+  "minutos": 13,
+  "prereq": [
+    "repeticao.while"
+  ],
+  "resumo": "Laço que testa no fim: perfeito para pedir de novo uma entrada inválida e para menus.",
+  "analogiaJs": {
+    "texto": "O do-while existe igualzinho no JavaScript, com o mesmo ponto e vírgula no fim.",
+    "js": "let n;\ndo {\n  n = Number(prompt(\"De 1 a 5:\"));\n} while (n < 1 || n > 5);",
+    "java": "int n;\ndo {\n    System.out.print(\"De 1 a 5: \");\n    n = sc.nextInt();\n} while (n < 1 || n > 5);"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "entra no do"
+    },
+    {
+      "tipo": "acao",
+      "texto": "pergunta e lê a nota"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "nota fora de 0..10?",
+      "sim": "volta e pergunta de novo",
+      "nao": "sai do laço"
+    },
+    {
+      "tipo": "fim",
+      "texto": "usa a nota válida"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "';' expected",
+      "codigo": "do {\n    ...\n} while (x < 0)",
+      "porque": "No do-while o ponto e vírgula depois da condição é obrigatório.",
+      "correcao": "Escreva } while (x < 0);"
+    },
+    {
+      "titulo": "cannot find symbol na condição",
+      "codigo": "do {\n    int nota = sc.nextInt();\n} while (nota < 0);",
+      "porque": "A nota foi declarada dentro do bloco e não existe na linha do while.",
+      "correcao": "Declare int nota; antes do do e só atribua dentro."
+    },
+    {
+      "titulo": "Condição invertida",
+      "codigo": "do { ... } while (nota >= 0 && nota <= 10);",
+      "porque": "Essa condição repete enquanto a nota é válida, o contrário do que você quer.",
+      "correcao": "O while descreve quando repetir: enquanto for inválida (nota < 0 || nota > 10)."
+    }
+  ],
+  "exemploEntrada": "-3\n12\n8\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Senha até acertar",
+      "comparador": "contem",
+      "enunciado": "A senha certa é `java123`. Leia senhas (uma por linha) até acertar. A cada senha errada imprima `Senha errada`; ao acertar, `Acesso liberado`.\n\n```\nSenha errada\nSenha errada\nAcesso liberado\n```",
+      "casos": [
+        {
+          "entrada": "abc\n1234\njava123\n",
+          "saida": "Senha errada\nSenha errada\nAcesso liberado"
+        },
+        {
+          "entrada": "java123\n",
+          "saida": "Acesso liberado"
+        },
+        {
+          "entrada": "Java123\njava 123\njava12\njava123\n",
+          "saida": "Senha errada\nSenha errada\nSenha errada\nAcesso liberado",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Declare String senha; antes do do.",
+        "Compare texto com equals, nunca com ==.",
+        "Repita enquanto !senha.equals(\"java123\")."
+      ],
+      "solucaoComentario": "A senha precisa ser lida antes de ser conferida, então do-while. O if dentro do laço avisa o erro, e a condição do while decide se pergunta de novo."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Nota válida",
+      "comparador": "contem",
+      "enunciado": "Leia notas inteiras até vir uma entre 0 e 10. Para cada nota fora da faixa, imprima `Nota inválida`. No fim, `Nota registrada: X`.\n\n```\nNota inválida\nNota registrada: 8\n```",
+      "casos": [
+        {
+          "entrada": "11\n8\n",
+          "saida": "Nota inválida\nNota registrada: 8"
+        },
+        {
+          "entrada": "10\n",
+          "saida": "Nota registrada: 10"
+        },
+        {
+          "entrada": "-1\n-5\n0\n",
+          "saida": "Nota inválida\nNota inválida\nNota registrada: 0",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Os limites 0 e 10 são válidos.",
+        "Inválida é nota < 0 || nota > 10.",
+        "Use a mesma condição no if (para avisar) e no while (para repetir)."
+      ],
+      "solucaoComentario": "O corpo lê e avisa; a condição repete enquanto a nota for inválida. Os extremos 0 e 10 passam porque a condição usa < e >."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Caixa eletrônico",
+      "comparador": "contem",
+      "enunciado": "O saldo começa em **100**. Mostre um menu e leia a opção até ela ser 0:\n\n- `1` depositar: leia um valor inteiro e some ao saldo\n- `2` sacar: leia um valor; se for maior que o saldo, imprima `Saldo insuficiente`, senão desconte\n- `3` imprimir `Saldo: X`\n- `0` imprimir `Até logo`\n- qualquer outra: `Opção inválida`\n\nEntrada `1 50 3 2 500 3 0` (uma por linha) gera:\n\n```\nSaldo: 150\nSaldo insuficiente\nSaldo: 150\nAté logo\n```",
+      "casos": [
+        {
+          "entrada": "1\n50\n3\n2\n500\n3\n0\n",
+          "saida": "Saldo: 150\nSaldo insuficiente\nSaldo: 150\nAté logo"
+        },
+        {
+          "entrada": "2\n30\n3\n9\n0\n",
+          "saida": "Saldo: 70\nOpção inválida\nAté logo"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "Até logo",
+          "oculto": true
+        },
+        {
+          "entrada": "2\n100\n3\n2\n1\n3\n0\n",
+          "saida": "Saldo: 0\nSaldo insuficiente\nSaldo: 0\nAté logo",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "int saldo = 100; e int opcao; ficam antes do do.",
+        "Dentro do laço, um switch (ou if/else) trata cada opção.",
+        "Sacar exatamente o saldo é permitido: insuficiente é valor > saldo."
+      ],
+      "solucaoComentario": "O menu precisa aparecer ao menos uma vez, por isso do-while. O switch com seta trata cada opção sem fall-through e o while (opcao != 0) mantém o caixa aberto."
+    }
+  ]
+}

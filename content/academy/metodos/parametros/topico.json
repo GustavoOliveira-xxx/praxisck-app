@@ -1,0 +1,151 @@
+{
+  "versao": 1,
+  "id": "parametros",
+  "titulo": "Métodos e parâmetros",
+  "minutos": 15,
+  "prereq": [
+    "repeticao.for"
+  ],
+  "resumo": "Criar seus próprios métodos, chamá-los do main e passar valores por parâmetros.",
+  "analogiaJs": {
+    "texto": "É como uma function do JavaScript, com duas diferenças: cada parâmetro declara o tipo, e o método diz o que devolve (void quando não devolve nada). E o Java confere na compilação se você passou os tipos certos.",
+    "js": "function saudar(nome) {\n  console.log(`Olá, ${nome}!`);\n}\nsaudar(\"Ada\");",
+    "java": "static void saudar(String nome) {\n    System.out.println(\"Olá, \" + nome + \"!\");\n}\n// no main:\nsaudar(\"Ada\");"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "main começa"
+    },
+    {
+      "tipo": "acao",
+      "texto": "chama saudar(\"Ada\"): nome recebe \"Ada\""
+    },
+    {
+      "tipo": "acao",
+      "texto": "executa o corpo de saudar"
+    },
+    {
+      "tipo": "acao",
+      "texto": "volta para a linha seguinte do main"
+    },
+    {
+      "tipo": "fim",
+      "texto": "main termina"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "method saudar in class Main cannot be applied to given types",
+      "codigo": "saudar();          // faltou o argumento\nsaudar(\"Ada\", 3); // sobrou um",
+      "porque": "A quantidade ou o tipo dos argumentos não bate com os parâmetros.",
+      "correcao": "Passe exatamente o que a declaração pede, na mesma ordem."
+    },
+    {
+      "titulo": "illegal start of expression",
+      "codigo": "public static void main(String[] args) {\n    static void saudar() { }\n}",
+      "porque": "Método declarado dentro do main. Em Java métodos não ficam um dentro do outro.",
+      "correcao": "Feche o main e declare o método ao lado dele, dentro da classe."
+    },
+    {
+      "titulo": "non-static method cannot be referenced from a static context",
+      "codigo": "void saudar() { }\n// no main:\nsaudar();",
+      "porque": "Sem static o método pertence a um objeto, e o main não tem nenhum.",
+      "correcao": "Por enquanto declare como static void saudar()."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Saudação",
+      "comparador": "contem",
+      "enunciado": "Complete o método `saudar(String nome)` para imprimir `Olá, NOME!`. O main lê dois nomes (um por linha) e chama o método para cada um.\n\n```\nOlá, Ada!\nOlá, Grace Hopper!\n```",
+      "casos": [
+        {
+          "entrada": "Ada\nGrace Hopper\n",
+          "saida": "Olá, Ada!\nOlá, Grace Hopper!"
+        },
+        {
+          "entrada": "Alan\nLinus\n",
+          "saida": "Olá, Alan!\nOlá, Linus!"
+        },
+        {
+          "entrada": "J.J\nMaria Clara\n",
+          "saida": "Olá, J.J!\nOlá, Maria Clara!",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "O corpo do método usa o parâmetro nome como uma variável comum.",
+        "System.out.println(\"Olá, \" + nome + \"!\");",
+        "No main, chame saudar(primeiro); e saudar(segundo);."
+      ],
+      "solucaoComentario": "O método recebe o nome pelo parâmetro e monta a frase. O main só lê e chama: a mesma lógica é reaproveitada para os dois nomes."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Linha de caracteres",
+      "comparador": "contem",
+      "enunciado": "Escreva `static void linha(char c, int vezes)` que imprime `[`, o caractere repetido `vezes` vezes e `]`. Leia o caractere e a quantidade e chame o método.\n\n```\n[=====]\n```\n\nPara `=` e 5. Com 0 vezes: `[]`.",
+      "casos": [
+        {
+          "entrada": "=\n5\n",
+          "saida": "[=====]"
+        },
+        {
+          "entrada": "*\n3\n",
+          "saida": "[***]"
+        },
+        {
+          "entrada": "#\n0\n",
+          "saida": "[]",
+          "oculto": true
+        },
+        {
+          "entrada": "-\n12\n",
+          "saida": "[------------]",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Ler um caractere: sc.next().charAt(0).",
+        "Dentro do método, um for de 0 até vezes com print(c).",
+        "Imprima [ antes do laço e ] com println depois."
+      ],
+      "solucaoComentario": "O método recebe dois parâmetros de tipos diferentes. O laço usa vezes como limite; com 0 ele não roda e sobra só []."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Cupom fiscal",
+      "comparador": "contem",
+      "enunciado": "Escreva `static void item(String nome, int qtd, double preco)` que imprime uma linha do cupom com o subtotal:\n\n```\nCafé x2 = R$ 9,00\n```\n\nLeia três itens. Cada item vem em três linhas: nome, quantidade e preço (com vírgula). Chame o método para cada um.",
+      "casos": [
+        {
+          "entrada": "Café\n2\n4,50\nPão de queijo\n3\n2,00\nSuco\n1\n7,25\n",
+          "saida": "Café x2 = R$ 9,00\nPão de queijo x3 = R$ 6,00\nSuco x1 = R$ 7,25"
+        },
+        {
+          "entrada": "Caneta\n10\n1,99\nCaderno\n1\n25\nBorracha\n2\n0,5\n",
+          "saida": "Caneta x10 = R$ 19,90\nCaderno x1 = R$ 25,00\nBorracha x2 = R$ 1,00"
+        },
+        {
+          "entrada": "Água\n0\n3,00\nBala\n7\n0,10\nChiclete\n1\n0,99\n",
+          "saida": "Água x0 = R$ 0,00\nBala x7 = R$ 0,70\nChiclete x1 = R$ 0,99",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "printf(\"%s x%d = R$ %.2f%n\", nome, qtd, qtd * preco).",
+        "O nome pode ter espaço: leia com nextLine. Depois de nextDouble, sobra um Enter; um sc.nextLine() extra limpa.",
+        "Um for de 1 a 3 no main evita repetir a leitura três vezes."
+      ],
+      "solucaoComentario": "O método concentra a formatação; o main só lê e chama. O nextLine extra depois do nextDouble consome o Enter que sobrou, para o próximo nome não vir vazio."
+    }
+  ]
+}

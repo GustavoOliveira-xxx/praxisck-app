@@ -107,7 +107,7 @@ export function Academy(p: Props) {
           );
         })}
         {soFav && !favs.size && <p className="vazio">Marque a estrela de um assunto para ele aparecer aqui.</p>}
-        <p className="cat-rodape">Trilha livre: comece por onde quiser. O progresso fica salvo no seu computador. Próximos módulos: repetição e métodos.</p>
+        <p className="cat-rodape">Trilha livre: comece por onde quiser. O progresso fica salvo no seu computador.</p>
       </aside>
 
       <main className="aula" aria-label={`Aula: ${topico.titulo}`}>

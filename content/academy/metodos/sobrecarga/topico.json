@@ -1,0 +1,159 @@
+{
+  "versao": 1,
+  "id": "sobrecarga",
+  "titulo": "Sobrecarga: mesmo nome, parâmetros diferentes",
+  "minutos": 13,
+  "prereq": [
+    "metodos.retorno"
+  ],
+  "resumo": "Vários métodos com o mesmo nome que se distinguem pela quantidade ou pelo tipo dos parâmetros.",
+  "analogiaJs": {
+    "texto": "O JavaScript não tem sobrecarga: uma segunda function com o mesmo nome substitui a primeira, e você testa os argumentos à mão. Em Java as versões convivem e o compilador escolhe pela quantidade e pelos tipos.",
+    "js": "function somar(a, b, c) {\n  if (c === undefined) return a + b;\n  return a + b + c;\n}",
+    "java": "static int somar(int a, int b) { return a + b; }\nstatic int somar(int a, int b, int c) { return a + b + c; }"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "chamada somar(2, 3, 4)"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "três argumentos int?",
+      "sim": "usa somar(int, int, int)",
+      "nao": "procura outra versão"
+    },
+    {
+      "tipo": "acao",
+      "texto": "executa e devolve 9"
+    },
+    {
+      "tipo": "fim",
+      "texto": "volta para quem chamou"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "method somar(int,int) is already defined",
+      "codigo": "static int somar(int a, int b) { ... }\nstatic double somar(int x, int y) { ... }",
+      "porque": "Mesmos tipos de parâmetros: mudar o retorno ou os nomes não cria outra assinatura.",
+      "correcao": "Mude a quantidade ou os tipos dos parâmetros, ou use outro nome."
+    },
+    {
+      "titulo": "no suitable method found",
+      "codigo": "somar(\"2\", \"3\");",
+      "porque": "Nenhuma versão recebe Strings.",
+      "correcao": "Passe os tipos de uma versão existente ou crie a versão que falta."
+    },
+    {
+      "titulo": "Versão inesperada",
+      "codigo": "static void mostrar(double x) { ... }\nmostrar(5); // usa a versão double",
+      "porque": "Sem uma versão int, o Java converte o 5 para 5.0 e usa a double.",
+      "correcao": "Se precisa de comportamento diferente para int, crie mostrar(int x)."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Somar dois ou três",
+      "comparador": "contem",
+      "enunciado": "Já existe `somar(int a, int b)`. Crie a versão `somar(int a, int b, int c)`. Leia três números e mostre:\n\n```\nSoma de dois: 5\nSoma de três: 9\n```\n\n(A soma de dois usa os dois primeiros.)",
+      "casos": [
+        {
+          "entrada": "2\n3\n4\n",
+          "saida": "Soma de dois: 5\nSoma de três: 9"
+        },
+        {
+          "entrada": "10\n-10\n7\n",
+          "saida": "Soma de dois: 0\nSoma de três: 7"
+        },
+        {
+          "entrada": "0\n0\n0\n",
+          "saida": "Soma de dois: 0\nSoma de três: 0",
+          "oculto": true
+        },
+        {
+          "entrada": "100\n200\n300\n",
+          "saida": "Soma de dois: 300\nSoma de três: 600",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "A nova versão tem o mesmo nome e três parâmetros int.",
+        "Ela pode reaproveitar a outra: return somar(a, b) + c;.",
+        "No main, chame somar(x, y) e somar(x, y, z)."
+      ],
+      "solucaoComentario": "As duas versões convivem porque as listas de parâmetros são diferentes. A de três reaproveita a de dois, então a regra da soma fica num lugar só."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Áreas sobrecarregadas",
+      "comparador": "contem",
+      "enunciado": "Crie duas versões de `area`, ambas devolvendo `double`:\n\n- `area(double lado)`: quadrado\n- `area(double base, double altura)`: triângulo (base × altura / 2)\n\nLeia o lado, a base e a altura (com vírgula) e mostre com duas casas:\n\n```\nQuadrado: 6,25\nTriângulo: 7,50\n```",
+      "casos": [
+        {
+          "entrada": "2,5\n5\n3\n",
+          "saida": "Quadrado: 6,25\nTriângulo: 7,50"
+        },
+        {
+          "entrada": "1\n1\n1\n",
+          "saida": "Quadrado: 1,00\nTriângulo: 0,50"
+        },
+        {
+          "entrada": "10\n0\n8\n",
+          "saida": "Quadrado: 100,00\nTriângulo: 0,00",
+          "oculto": true
+        },
+        {
+          "entrada": "0,1\n3\n0,5\n",
+          "saida": "Quadrado: 0,01\nTriângulo: 0,75",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "As duas se chamam area; a diferença é a quantidade de parâmetros.",
+        "Triângulo: return base * altura / 2;.",
+        "printf(\"Quadrado: %.2f%n\", area(lado))."
+      ],
+      "solucaoComentario": "Uma chamada com um argumento cai no quadrado e com dois no triângulo. printf com %.2f mostra as duas casas com vírgula no Brasil."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Três maiores",
+      "comparador": "contem",
+      "enunciado": "Crie três versões de `maior`:\n\n- `maior(int a, int b)`\n- `maior(int a, int b, int c)`, reaproveitando a de dois\n- `maior(double a, double b)`\n\nLeia três inteiros e depois dois decimais. Mostre:\n\n```\nMaior dos dois primeiros: 9\nMaior dos três: 12\nMaior decimal: 3,75\n```",
+      "casos": [
+        {
+          "entrada": "9\n4\n12\n3,75\n2,5\n",
+          "saida": "Maior dos dois primeiros: 9\nMaior dos três: 12\nMaior decimal: 3,75"
+        },
+        {
+          "entrada": "-1\n-2\n-3\n0,1\n0,2\n",
+          "saida": "Maior dos dois primeiros: -1\nMaior dos três: -1\nMaior decimal: 0,20"
+        },
+        {
+          "entrada": "5\n5\n5\n1\n1\n",
+          "saida": "Maior dos dois primeiros: 5\nMaior dos três: 5\nMaior decimal: 1,00",
+          "oculto": true
+        },
+        {
+          "entrada": "1\n20\n3\n-7,5\n-7,25\n",
+          "saida": "Maior dos dois primeiros: 20\nMaior dos três: 20\nMaior decimal: -7,25",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "A versão int de dois: if (a > b) return a; return b;.",
+        "A de três: return maior(maior(a, b), c);.",
+        "Decimal com duas casas: printf(\"Maior decimal: %.2f%n\", maior(d1, d2))."
+      ],
+      "solucaoComentario": "O javac escolhe a versão pelos tipos: ints vão para as versões int e doubles para a double. A versão de três não repete lógica, só combina a de dois."
+    }
+  ]
+}

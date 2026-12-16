@@ -1,0 +1,170 @@
+{
+  "versao": 1,
+  "id": "escopo",
+  "titulo": "Escopo: onde cada variável existe",
+  "minutos": 15,
+  "prereq": [
+    "metodos.retorno"
+  ],
+  "resumo": "Variáveis de bloco e de método, a cópia que o parâmetro recebe e os campos static da classe.",
+  "analogiaJs": {
+    "texto": "Funciona como let e const no JavaScript: o escopo é o bloco. A diferença é que no Java não existe o var com escopo de função, e números passados para métodos são sempre cópias, como os primitivos do JS.",
+    "js": "if (true) {\n  let msg = \"oi\";\n}\nconsole.log(msg); // ReferenceError",
+    "java": "if (true) {\n    String msg = \"oi\";\n}\nSystem.out.println(msg); // não compila: cannot find symbol"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "main: int n = 5"
+    },
+    {
+      "tipo": "acao",
+      "texto": "chama dobrar(n): x recebe uma cópia, 5"
+    },
+    {
+      "tipo": "acao",
+      "texto": "x = 10 (só a cópia muda)"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "quer o 10 no main?",
+      "sim": "return x e n = dobrar(n)",
+      "nao": "n continua 5"
+    },
+    {
+      "tipo": "fim",
+      "texto": "volta ao main"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "cannot find symbol",
+      "codigo": "if (ok) {\n    int total = 10;\n}\nSystem.out.println(total);",
+      "porque": "total nasceu dentro do if e morreu no } dele.",
+      "correcao": "Declare total antes do if e só atribua lá dentro."
+    },
+    {
+      "titulo": "variable x is already defined",
+      "codigo": "int x = 1;\nif (ok) {\n    int x = 2;\n}",
+      "porque": "Um bloco de dentro não pode redeclarar uma variável que ainda está viva.",
+      "correcao": "Use outro nome, ou atribua sem redeclarar: x = 2;."
+    },
+    {
+      "titulo": "Método que 'não muda' a variável",
+      "codigo": "static void zerar(int v) { v = 0; }\nzerar(saldo); // saldo continua igual",
+      "porque": "O parâmetro é uma cópia do valor.",
+      "correcao": "Devolva o novo valor com return e atribua: saldo = zerar(saldo);."
+    },
+    {
+      "titulo": "variable might not have been initialized",
+      "codigo": "String cat;\nif (idade >= 18) cat = \"adulto\";\nSystem.out.println(cat);",
+      "porque": "Se o if for falso, cat fica sem valor.",
+      "correcao": "Dê um valor em todos os caminhos (else) ou inicialize na declaração."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Conserte o escopo",
+      "comparador": "contem",
+      "inicialCompila": false,
+      "enunciado": "O código inicial **não compila**: a variável `categoria` está declarada no lugar errado. Conserte para imprimir a categoria da idade lida (18 ou mais é `adulto`, senão `menor`).\n\n```\nCategoria: adulto\n```",
+      "casos": [
+        {
+          "entrada": "20\n",
+          "saida": "Categoria: adulto"
+        },
+        {
+          "entrada": "12\n",
+          "saida": "Categoria: menor"
+        },
+        {
+          "entrada": "18\n",
+          "saida": "Categoria: adulto",
+          "oculto": true
+        },
+        {
+          "entrada": "17\n",
+          "saida": "Categoria: menor",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Rode e leia o erro: cannot find symbol, apontando para a linha do println.",
+        "A variável precisa existir na linha do println, fora do if.",
+        "Declare String categoria; antes do if e, dentro dos blocos, só atribua (sem repetir o tipo)."
+      ],
+      "solucaoComentario": "Declarar antes do if dá à variável o escopo do método inteiro. Dentro dos blocos fica só a atribuição; como if e else dão valor, o javac sabe que ela está inicializada."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "O dobro que não dobrava",
+      "comparador": "contem",
+      "enunciado": "O método `dobrar` muda o parâmetro, mas o main continua mostrando o valor antigo. Mude o método para **devolver** o dobro e o main para **guardar** o resultado.\n\n```\nDobro: 14\n```",
+      "casos": [
+        {
+          "entrada": "7\n",
+          "saida": "Dobro: 14"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "Dobro: 0"
+        },
+        {
+          "entrada": "-21\n",
+          "saida": "Dobro: -42",
+          "oculto": true
+        },
+        {
+          "entrada": "1000\n",
+          "saida": "Dobro: 2000",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "O x dentro de dobrar é uma cópia do n do main.",
+        "Troque void por int e termine com return x * 2;.",
+        "No main: n = dobrar(n);."
+      ],
+      "solucaoComentario": "O método recebe uma cópia do valor; mexer nela não afeta o main. Com return, o novo valor volta para quem chamou, que decide onde guardar."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Placar do jogo",
+      "comparador": "contem",
+      "enunciado": "Guarde o placar em dois campos `static int` da classe. Escreva:\n\n- `static void ponto(String time)`: soma 1 ao time `A` ou `B` (outro texto: imprime `Time desconhecido`)\n- `static void mostrarPlacar()`: imprime `Placar: A 2 x 1 B`\n\nO main lê palavras até vir `FIM`, chamando `ponto` para cada uma, e no fim chama `mostrarPlacar` e imprime `Vence A`, `Vence B` ou `Empate`.\n\n```\nPlacar: A 2 x 1 B\nVence A\n```",
+      "casos": [
+        {
+          "entrada": "A\nB\nA\nFIM\n",
+          "saida": "Placar: A 2 x 1 B\nVence A"
+        },
+        {
+          "entrada": "B\nC\nB\nFIM\n",
+          "saida": "Time desconhecido\nPlacar: A 0 x 2 B\nVence B"
+        },
+        {
+          "entrada": "FIM\n",
+          "saida": "Placar: A 0 x 0 B\nEmpate",
+          "oculto": true
+        },
+        {
+          "entrada": "A\nB\nB\nA\nFIM\n",
+          "saida": "Placar: A 2 x 2 B\nEmpate",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "static int pontosA = 0; e static int pontosB = 0; ficam na classe, fora dos métodos.",
+        "Leia com sc.next() num while (!palavra.equals(\"FIM\")), lendo a próxima no fim de cada volta.",
+        "Compare textos com equals."
+      ],
+      "solucaoComentario": "Os campos static são o território comum: ponto altera, mostrarPlacar e o main leem. As variáveis locais (palavra) ficam só no main. O laço com leitura antes e no fim de cada volta trata a sentinela FIM."
+    }
+  ]
+}

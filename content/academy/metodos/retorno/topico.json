@@ -1,0 +1,167 @@
+{
+  "versao": 1,
+  "id": "retorno",
+  "titulo": "Retorno: métodos que respondem",
+  "minutos": 15,
+  "prereq": [
+    "metodos.parametros"
+  ],
+  "resumo": "Métodos que calculam e devolvem um valor com return, e como usar esse valor no main.",
+  "analogiaJs": {
+    "texto": "Igual ao return do JavaScript, mas o tipo do retorno é declarado e conferido. Uma function JS sem return devolve undefined; em Java, um método int sem return em algum caminho nem compila.",
+    "js": "function ehPar(n) {\n  return n % 2 === 0;\n}",
+    "java": "static boolean ehPar(int n) {\n    return n % 2 == 0;\n}"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "main chama dobro(21)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "x recebe 21"
+    },
+    {
+      "tipo": "acao",
+      "texto": "return x * 2: devolve 42"
+    },
+    {
+      "tipo": "acao",
+      "texto": "no main, dobro(21) vira 42"
+    },
+    {
+      "tipo": "fim",
+      "texto": "int d = 42"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "missing return statement",
+      "codigo": "static int sinal(int n) {\n    if (n >= 0) {\n        return 1;\n    }\n}",
+      "porque": "Se n for negativo, o método chega ao fim sem devolver nada.",
+      "correcao": "Garanta um return em todos os caminhos, por exemplo com else return -1;."
+    },
+    {
+      "titulo": "incompatible types: unexpected return value",
+      "codigo": "static void dobro(int x) {\n    return x * 2;\n}",
+      "porque": "Método void não devolve valor.",
+      "correcao": "Troque void pelo tipo do resultado: static int dobro(int x)."
+    },
+    {
+      "titulo": "Resultado ignorado",
+      "codigo": "dobro(5);   // compila, mas o 10 se perde",
+      "porque": "O valor devolvido não foi guardado nem usado.",
+      "correcao": "Guarde (int d = dobro(5);) ou use direto (println(dobro(5)))."
+    },
+    {
+      "titulo": "unreachable statement",
+      "codigo": "return total;\nSystem.out.println(\"fim\");",
+      "porque": "Nada depois de um return roda, e o javac avisa.",
+      "correcao": "Coloque o que precisa rodar antes do return."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Área do retângulo",
+      "comparador": "contem",
+      "enunciado": "Complete `static int area(int largura, int altura)` para **devolver** a área. O main já lê os valores e imprime o que o método devolve.\n\n```\nÁrea: 12\n```",
+      "casos": [
+        {
+          "entrada": "3\n4\n",
+          "saida": "Área: 12"
+        },
+        {
+          "entrada": "10\n10\n",
+          "saida": "Área: 100"
+        },
+        {
+          "entrada": "0\n9\n",
+          "saida": "Área: 0",
+          "oculto": true
+        },
+        {
+          "entrada": "7\n1\n",
+          "saida": "Área: 7",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Área é largura vezes altura.",
+        "Troque o return 0 por return largura * altura;.",
+        "Não imprima dentro do método: o main já faz isso."
+      ],
+      "solucaoComentario": "O método calcula e devolve; o main decide como mostrar. Assim area pode ser usado em outras contas sem imprimir nada."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "O maior de três, com um método de dois",
+      "comparador": "contem",
+      "enunciado": "Escreva `static int maior(int a, int b)` que devolve o maior dos dois. No main, leia **três** números e descubra o maior usando **só** esse método (chamando-o mais de uma vez).\n\n```\nMaior: 9\n```",
+      "casos": [
+        {
+          "entrada": "4\n9\n2\n",
+          "saida": "Maior: 9"
+        },
+        {
+          "entrada": "1\n2\n3\n",
+          "saida": "Maior: 3"
+        },
+        {
+          "entrada": "-5\n-1\n-9\n",
+          "saida": "Maior: -1",
+          "oculto": true
+        },
+        {
+          "entrada": "7\n7\n7\n",
+          "saida": "Maior: 7",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Dentro de maior: if (a > b) return a; senão return b.",
+        "O resultado de um método pode ser argumento de outro.",
+        "maior(maior(x, y), z)."
+      ],
+      "solucaoComentario": "Como maior devolve um int, a chamada maior(x, y) pode ser passada direto como argumento. Compor métodos pequenos resolve problemas maiores."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Primos num intervalo",
+      "comparador": "contem",
+      "enunciado": "Escreva `static boolean ehPrimo(int n)` e use-o para contar quantos primos existem entre **a** e **b**, inclusive.\n\n```\nPrimos entre 1 e 20: 8\n```\n\n(2, 3, 5, 7, 11, 13, 17 e 19.)",
+      "casos": [
+        {
+          "entrada": "1\n20\n",
+          "saida": "Primos entre 1 e 20: 8"
+        },
+        {
+          "entrada": "10\n30\n",
+          "saida": "Primos entre 10 e 30: 6"
+        },
+        {
+          "entrada": "24\n28\n",
+          "saida": "Primos entre 24 e 28: 0",
+          "oculto": true
+        },
+        {
+          "entrada": "1\n100000\n",
+          "saida": "Primos entre 1 e 100000: 9592",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Em ehPrimo: menores que 2 devolvem false logo de cara.",
+        "Teste divisores d enquanto d * d <= n; achou um, return false.",
+        "No main, um for de a até b com if (ehPrimo(i)) conta++."
+      ],
+      "solucaoComentario": "O return false sai do método no primeiro divisor, sem precisar de break. O main fica curto e legível: ele só pergunta 'é primo?' para cada número."
+    }
+  ]
+}

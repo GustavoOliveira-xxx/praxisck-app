@@ -1,0 +1,168 @@
+{
+  "versao": 1,
+  "id": "loops-aninhados",
+  "titulo": "Laços aninhados",
+  "minutos": 16,
+  "prereq": [
+    "repeticao.for"
+  ],
+  "resumo": "Um laço dentro do outro: linhas e colunas, desenhos com caracteres e todas as combinações.",
+  "analogiaJs": {
+    "texto": "Igual ao JavaScript. Em Java use System.out.print (sem ln) para ficar na mesma linha; em JS você costuma montar a string e dar um console.log por linha.",
+    "js": "for (let l = 1; l <= 3; l++) {\n  let s = \"\";\n  for (let c = 1; c <= l; c++) s += \"*\";\n  console.log(s);\n}",
+    "java": "for (int l = 1; l <= 3; l++) {\n    for (int c = 1; c <= l; c++) {\n        System.out.print(\"*\");\n    }\n    System.out.println();\n}"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "linha = 1"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "linha <= altura?",
+      "sim": "entra na linha",
+      "nao": "fim do desenho"
+    },
+    {
+      "tipo": "acao",
+      "texto": "laço de dentro: imprime os * da linha"
+    },
+    {
+      "tipo": "acao",
+      "texto": "println(); linha++"
+    },
+    {
+      "tipo": "fim",
+      "texto": "desenho pronto"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Tudo numa linha só",
+      "codigo": "for (...) {\n    for (...) System.out.print(\"*\");\n}",
+      "porque": "Faltou o println() que quebra a linha depois do laço de dentro.",
+      "correcao": "Coloque System.out.println(); no fim do corpo do laço de fora."
+    },
+    {
+      "titulo": "Uma coluna só",
+      "codigo": "for (...) {\n    for (...) System.out.println(\"*\");\n}",
+      "porque": "println dentro do laço de dentro quebra a linha a cada asterisco.",
+      "correcao": "Dentro, use print; quebre a linha só no laço de fora."
+    },
+    {
+      "titulo": "Reusar a mesma variável",
+      "codigo": "for (int i = 0; i < 3; i++) {\n    for (int i = 0; i < 3; i++) { }\n}",
+      "porque": "O javac reclama: variable i is already defined. Cada laço precisa da sua variável.",
+      "correcao": "Use nomes diferentes: linha e col, ou i e j."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Retângulo de asteriscos",
+      "comparador": "exato",
+      "enunciado": "Leia o número de **linhas** e de **colunas** e desenhe um retângulo de `*`. Aqui a saída é comparada **exatamente**: não imprima perguntas, só o desenho. Para 2 e 5:\n\n```\n*****\n*****\n```",
+      "casos": [
+        {
+          "entrada": "2\n5\n",
+          "saida": "*****\n*****"
+        },
+        {
+          "entrada": "3\n3\n",
+          "saida": "***\n***\n***"
+        },
+        {
+          "entrada": "1\n7\n",
+          "saida": "*******",
+          "oculto": true
+        },
+        {
+          "entrada": "4\n1\n",
+          "saida": "*\n*\n*\n*",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Laço de fora para as linhas, de dentro para as colunas.",
+        "Dentro: System.out.print(\"*\");",
+        "Depois do laço de dentro, System.out.println(); quebra a linha."
+      ],
+      "solucaoComentario": "Para cada linha, o laço de dentro imprime colunas asteriscos com print. O println fora do laço de dentro termina a linha."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Triângulo de números",
+      "comparador": "exato",
+      "enunciado": "Leia a **altura** e desenhe um triângulo em que a linha k mostra os números de 1 a k, separados por espaço. Comparação **exata**: só o desenho. Para 4:\n\n```\n1\n1 2\n1 2 3\n1 2 3 4\n```",
+      "casos": [
+        {
+          "entrada": "4\n",
+          "saida": "1\n1 2\n1 2 3\n1 2 3 4"
+        },
+        {
+          "entrada": "2\n",
+          "saida": "1\n1 2"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "1",
+          "oculto": true
+        },
+        {
+          "entrada": "6\n",
+          "saida": "1\n1 2\n1 2 3\n1 2 3 4\n1 2 3 4 5\n1 2 3 4 5 6",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "O laço de dentro vai de 1 até a linha atual.",
+        "Imprima o número seguido de um espaço; o espaço no fim da linha é ignorado.",
+        "println() depois do laço de dentro."
+      ],
+      "solucaoComentario": "O limite do laço de dentro depende do de fora (col <= linha), por isso cada linha cresce um número. O espaço sobrando no fim é ignorado pelo avaliador."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Quadrado vazado",
+      "comparador": "exato",
+      "enunciado": "Leia o **lado** (1 ou mais) e desenhe um quadrado só com a borda de `*` e espaços por dentro. Comparação **exata**. Para 4:\n\n```\n****\n*  *\n*  *\n****\n```",
+      "casos": [
+        {
+          "entrada": "4\n",
+          "saida": "****\n*  *\n*  *\n****"
+        },
+        {
+          "entrada": "3\n",
+          "saida": "***\n* *\n***"
+        },
+        {
+          "entrada": "1\n",
+          "saida": "*",
+          "oculto": true
+        },
+        {
+          "entrada": "2\n",
+          "saida": "**\n**",
+          "oculto": true
+        },
+        {
+          "entrada": "6\n",
+          "saida": "******\n*    *\n*    *\n*    *\n*    *\n******",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Cada posição tem uma linha e uma coluna, de 1 até lado.",
+        "É borda se a linha ou a coluna for 1 ou lado.",
+        "Na borda imprima *, senão um espaço."
+      ],
+      "solucaoComentario": "Os dois laços passam por todas as posições, e um if com || decide se a posição é borda. Assim o mesmo código cobre o lado 1 e o lado 2, que não têm miolo."
+    }
+  ]
+}

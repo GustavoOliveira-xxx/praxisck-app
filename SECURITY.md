@@ -30,16 +30,22 @@ Pastas abertas começam como **não confiáveis**: dá para ler e editar, mas n�
 | Ícone do J.J nos atalhos (Windows): `.ico` gerado na pasta de dados e aplicado por um script PowerShell fixo, sem interpolar texto (o caminho vai por variável de ambiente); só atalhos "Praxis CK*.lnk" do usuário; roda só quando o ícone muda | `atalhos.rs` |
 | Academy: "Testar" compila o código do exercício numa pasta temporária do app (apagada no fim), com ambiente mínimo, sem shell, 15 s e 64 KB de saída por caso, `-Xmx256m`, no máximo 20 casos e 200 KB de código; "Abrir no editor" copia o exemplo só para Documentos/Praxis CK/Academy, com caminhos validados. Nos desafios e missões, a classe de teste (harness) vem só do pacote de conteúdo do app, nunca do aluno ou da rede. O código avaliado é o que você digitou: tem os mesmos poderes do Executar, não é caixa de areia | `academy.rs` |
 | Análise avançada (jdtls) só é baixada com clique do usuário, de um endereço fixo, e instalada apenas se o SHA-256 bater; extração não sai da pasta de destino | `lsp.rs` |
+| Mentor Gemini: a chave fica só no cofre do sistema (Windows: Gerenciador de Credenciais, serviço `praxisck.gemini`), nunca no SQLite, em arquivo, nos logs, na tela ou nos processos Java (que seguem com ambiente mínimo). A interface só sabe se há chave. Ela vai no cabeçalho `x-goog-api-key`, nunca na URL, e só para `generativelanguage.googleapis.com` por HTTPS | `gemini.rs` |
+| Gemini: nada sai sem consentimento, chave, modelo válido e confirmação de acesso gratuito; o núcleo confere tudo de novo antes de cada envio (a interface não decide sozinha). Prévia editável de cada pergunta; caminhos, nome de usuário, e-mails e textos com cara de chave ou token são trocados antes de sair; tamanho máximo do pedido; só os arquivos marcados pelo aluno, nunca o projeto inteiro; o que vem do aluno é marcado como dado, não instrução | `gemini.rs`, `MentorIA.tsx` |
+| Gemini: um pedido por vez, limites por minuto e por dia (com teto), 30 s sem resposta cancela, sem repetir sozinho, sem faturamento ligado pelo app, sem chamada de rede pela interface (a CSP não foi afrouxada) | `gemini.rs` |
+| Resposta da IA nunca altera arquivo sozinha: código só entra pelo botão "Inserir no editor", com desfazer | `ponte.ts` |
+| Ganchos de teste (servidor falso em 127.0.0.1 e cofre em memória) só existem em build de depuração; o instalador não os tem | `gemini.rs` |
 | O analisador roda com ambiente mínimo, sem importar Maven/Gradle (não executa scripts do projeto nem baixa dependências) e recebe o PID do app para encerrar junto | `lsp.rs`, `lsp.ts` |
 
 ## Risco residual
 
 - Um programa pode criar processos fora do Job Object no intervalo entre iniciar e ser associado a ele (milissegundos). O app tenta encerrar a árvore de novo ao final.
 - Não há limite de memória ou de CPU por enquanto (previsto para o M6, via limites do Job Object).
+- A redação automática do Mentor pega padrões comuns, não tudo: um segredo sem formato conhecido escrito no código pode sair se o aluno não apagar na prévia.
 - Código confiável continua podendo fazer tudo o que você pode fazer no Windows.
 
 ## Ainda não implementado
 
-- Mentor Gemini (M5): a chave ficará no Gerenciador de Credenciais do Windows, nunca no SQLite, nos logs ou nos processos Java.
+- Visualizador passo a passo: desligado até o rastreio (depurador do Java) rodar com as mesmas proteções do executor.
 
 Para relatar um problema de segurança, abra uma issue sem incluir dados pessoais.

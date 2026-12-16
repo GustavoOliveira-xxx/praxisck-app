@@ -27,6 +27,7 @@ ureq = { version = "2", default-features = false, features = ["tls", "native-cer
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
 sha2 = "0.10"
+keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

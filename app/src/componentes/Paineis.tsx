@@ -4,7 +4,11 @@ import { api, erroTexto, type Jdk, type Mascote, type Nota, type Snippet } from 
 import { Icone } from "./base";
 
 /* ---------------- Ajustes (RF-070) ---------------- */
-export interface Config { fonte: number; autosave: boolean; mascote: boolean; boasVindas: boolean; timeout: number; jdk: string; analise: boolean }
+export interface Config {
+  fonte: number; autosave: boolean; mascote: boolean; boasVindas: boolean; timeout: number; jdk: string; analise: boolean;
+  /** Mentor com IA (M5); o núcleo relê estes campos antes de qualquer envio */
+  mentorIa: "" | "permitir" | "copiar" | "nao"; mentorModelo: string; mentorGratis: string; mentorPorMinuto: number; mentorPorDia: number; mentorFantasma: boolean;
+}
 
 export function Ajustes({ cfg, mudar, jdks, detectando, aoDetectar, aoManual, mascote, aoMascote, pastaDados, versao, avisar, extra }: {
   cfg: Config; mudar: (c: Partial<Config>) => void; jdks: Jdk[]; detectando: boolean; aoDetectar: () => void; aoManual: (j: Jdk) => void;

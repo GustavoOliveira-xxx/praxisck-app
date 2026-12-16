@@ -154,7 +154,8 @@ function Aula({ t, lida, aoLida, aoAbrirNoEditor, avisar, proximo, aoProximo }: 
   t: Topico; lida: boolean; aoLida: () => void; aoAbrirNoEditor: () => void; avisar: Props["avisar"]; proximo: Topico | null; aoProximo: (id: string) => void;
 }) {
   const corpo = useRef<HTMLDivElement>(null);
-  useEffect(() => { corpo.current?.scrollTo({ top: 0 }); }, [t.id]);
+  const [passoAPasso, setPassoAPasso] = useState(false);
+  useEffect(() => { corpo.current?.scrollTo({ top: 0 }); setPassoAPasso(false); }, [t.id]);
   return (
     <div className="aula__corpo" ref={corpo}>
       <section className="aula__secao">
@@ -180,10 +181,12 @@ function Aula({ t, lida, aoLida, aoAbrirNoEditor, avisar, proximo, aoProximo }: 
         <div className="aula__h-linha">
           <h2 className="aula__h"><Icone nome="play" /> Exemplo completo</h2>
           <span className="aula__acoes">
+            <button className="botao" aria-expanded={passoAPasso} onClick={() => setPassoAPasso((v) => !v)}><Icone nome="radar" /> Passo a passo</button>
             <button className="botao" onClick={() => copiar(t.exemplo, avisar)}><Icone nome="copiar" /> Copiar</button>
             <button className="botao botao--verde" onClick={aoAbrirNoEditor} title="Cria uma cópia em Documentos/Praxis CK/Academy; o exemplo original não muda"><Icone nome="pasta" /> Abrir no editor</button>
           </span>
         </div>
+        {passoAPasso && <p className="aula__nota aula__nota--aviso" role="status"><b>Visualizador passo a passo: desligado nesta versão.</b> Ele só vai aparecer quando mostrar linha e variáveis coletadas de uma execução real, sem valores inventados. Coletar esse rastro (via depurador do Java) exige um segundo processo que ainda não roda com as mesmas proteções do executor, então ficou para depois. Por enquanto: abra no editor, execute e use <code>System.out.println</code> para ver os valores.</p>}
         <Codigo texto={t.exemplo} className="cod--grande" />
         {t.exemploEntrada && <p className="aula__nota">Este exemplo lê do teclado: ao executar, digite no campo stdin do terminal (por exemplo: <code>{t.exemploEntrada.trim()}</code>).</p>}
       </section>

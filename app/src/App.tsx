@@ -18,6 +18,8 @@ import { aoEditarNoDisco, aoMudarLsp, apiLsp, iniciarLsp, lspArquivos, lspSalvou
 import { Analise } from "./componentes/Analise";
 import { Academy } from "./componentes/Academy";
 import { Desafios } from "./componentes/Desafios";
+import { AjustesMentor, ConversaMentor, ObjetivoProjeto, useMentorIA, type Contexto } from "./componentes/MentorIA";
+import { ponte } from "./ponte";
 import { Progresso } from "./componentes/Progresso";
 import type { Topico } from "./academy";
 import { aplicarIconeJJ } from "./icone";
@@ -42,7 +44,10 @@ const MODELOS: Opcao[] = [
   { valor: "cpf", titulo: "Validador de CPF", desc: "Dígitos verificadores, sem internet" },
 ];
 type Secao = "explorador" | "aprender" | "desafios" | "notas" | "progresso" | "ajustes";
-const PADRAO: Config = { fonte: 14, autosave: true, mascote: true, boasVindas: true, timeout: 0, jdk: "", analise: true };
+const PADRAO: Config = {
+  fonte: 14, autosave: true, mascote: true, boasVindas: true, timeout: 0, jdk: "", analise: true,
+  mentorIa: "", mentorModelo: "", mentorGratis: "", mentorPorMinuto: 4, mentorPorDia: 80, mentorFantasma: false,
+};
 const CUTUCOES = [
   "Opa! Tô aqui. Bora compilar alguma coisa?",
   "Psiu: F5 executa, Ctrl+S salva. O resto a gente descobre junto.",
@@ -408,6 +413,32 @@ export default function App() {
   };
 
   // "Abrir no editor" da Academy: cópia do exemplo num projeto novo (o original não muda)
+  // ---------- Mentor com IA (M5): contexto só do que o aluno marcar ----------
+  const ativaRef = useRef(ativa); ativaRef.current = ativa;
+  const cursorRef = useRef(cursor); cursorRef.current = cursor;
+  const ctxMentor: Contexto = {
+    raiz: ws?.raiz ?? null,
+    projeto: ws?.nome ?? null,
+    atual: () => { const a = abasRef.current.find((x) => x.rel === ativaRef.current); return a ? { rel: a.rel, texto: a.texto, linha: cursorRef.current[0] } : null; },
+    texto: async (rel) => {
+      const a = abasRef.current.find((x) => x.rel === rel);
+      if (a) return a.texto;
+      if (!ws) return null;
+      try { return (await api.ler(ws.raiz, rel)).texto; } catch { return null; }
+    },
+    outras: () => abasRef.current.map((a) => a.rel),
+  };
+  const [focarMentor, setFocarMentor] = useState(0);
+  const ia = useMentorIA({ cfg, mudar: mudarCfg, avisar, aoJJ: (h, f, ms) => { humorPor(h, ms ?? 0); setFala(f); }, ctx: ctxMentor, aoMostrar: () => setFocarMentor((n) => n + 1) });
+  useEffect(() => { ponte.explicarErro = cfg.mentorIa === "nao" ? null : (d) => ia.explicarErro(d); });
+  const criarObjetivo = async () => {
+    if (!ws) return;
+    try {
+      await api.escrever(ws.raiz, "objetivos.md", "# Objetivo do projeto\n\nO que este programa deve fazer:\n\n- \n", null);
+      await recarregarArvore(); abrirArquivo("objetivos.md");
+    } catch (e) { avisar("erro", erroTexto(e)); }
+  };
+
   // "Salvar como projeto" da calculadora: o código vira um projeto de verdade no editor
   const salvarComoProjeto = async (nome: string, codigo: string) => {
     try {
@@ -485,7 +516,10 @@ export default function App() {
         {secao === "ajustes" && (
           <Ajustes cfg={cfg} mudar={mudarCfg} jdks={jdks} detectando={detectando} aoDetectar={() => detectar()} aoManual={(j) => { setJdks((l) => (l.some((x) => x.home === j.home) ? l : [...l, j])); mudarCfg({ jdk: j.home }); }}
             mascote={mascote} aoMascote={(m) => { setMascote(m); aplicarIconeJJ(m?.cabeca ?? null); }} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)}
-            extra={<Analise ligada={cfg.analise} aoLigar={(v) => mudarCfg({ analise: v })} situacao={lspSit} estado={lspEstado} aoMudou={consultarLsp} avisar={(t, s) => avisar(t, s)} />} />
+            extra={<>
+              <Analise ligada={cfg.analise} aoLigar={(v) => mudarCfg({ analise: v })} situacao={lspSit} estado={lspEstado} aoMudou={consultarLsp} avisar={(t, s) => avisar(t, s)} />
+              <AjustesMentor cfg={cfg} mudar={mudarCfg} avisar={(t, s) => avisar(t, s)} />
+            </>} />
         )}
         {secao === "aprender" && (
           <Academy jdk={cfg.jdk} fonte={cfg.fonte} avisar={avisar} aoAjustes={() => setSecao("ajustes")} aoAbrirNoEditor={abrirExemplo}
@@ -503,7 +537,8 @@ export default function App() {
             aoCursor={(l, c) => setCursor([l, c])} aoExecutar={executar} aoCancelar={cancelar} />
           <Terminal linhas={linhas} diagnosticos={diags} estado={estadoTerm} rodando={fase !== "parado"} aceitaEntrada={fase === "executando"} servidor={ehServidor}
             aoEnviar={(t) => { setLinhas((l) => [...l, { canal: "eco", texto: t + "\n" }]); api.stdin(t).catch((e) => avisar("erro", erroTexto(e))); }}
-            aoFecharEntrada={() => api.stdinFechar()} aoCancelar={cancelar} aoLimpar={() => setLinhas([])} aoIrPara={irParaDiag} />
+            aoFecharEntrada={() => api.stdinFechar()} aoCancelar={cancelar} aoLimpar={() => setLinhas([])} aoIrPara={irParaDiag}
+            aoExplicar={cfg.mentorIa === "nao" ? undefined : (d) => ia.explicarErro(d)} />
         </main>
 
         <Mentor mascote={mascote} ativo={cfg.mascote} estado={humor} fala={fala} recentes={recentes} raiz={ws?.raiz ?? null}
@@ -515,7 +550,10 @@ export default function App() {
             catch (e) { avisar("erro", erroTexto(e)); }
           }}
           aoCutucar={(n, r) => { humorPor(r, 1800); setFala(n >= 5 ? CUTUCOES_DEMAIS[Math.floor(Math.random() * CUTUCOES_DEMAIS.length)] : CUTUCOES[Math.floor(Math.random() * CUTUCOES.length)]); }}
-          aoAbrirRecente={async (r) => { if (r.raiz !== ws?.raiz) await abrirWorkspace(r.raiz).catch((e) => avisar("erro", erroTexto(e))); abrirArquivo(r.rel, r.raiz); }} />
+          aoAbrirRecente={async (r) => { if (r.raiz !== ws?.raiz) await abrirWorkspace(r.raiz).catch((e) => avisar("erro", erroTexto(e))); abrirArquivo(r.rel, r.raiz); }}
+          focar={focarMentor}
+          conversa={<ConversaMentor ia={ia} ctx={ctxMentor} cfg={cfg} avisar={avisar} aoAjustes={() => setSecao("ajustes")} />}
+          objetivo={<ObjetivoProjeto ia={ia} ctx={ctxMentor} versao={abas.find((a) => a.rel === "objetivos.md")?.texto ?? ""} aoAbrir={() => { setSecao("explorador"); setModo("construir"); abrirArquivo("objetivos.md"); }} aoCriar={() => { setSecao("explorador"); setModo("construir"); criarObjetivo(); }} />} />
 
         <footer className="status">
           <button className="status__item status__item--verde" onClick={() => setSecao("explorador")}><Icone nome="pasta" /> {ws?.nome ?? "sem projeto"}</button>
@@ -579,6 +617,7 @@ export default function App() {
       )}
 
       {busca && <Busca arquivos={todosArquivos} aoEscolher={(r) => { setBusca(false); abrirArquivo(r); }} aoFechar={() => setBusca(false)} />}
+      {ia.modais}
       {pergunta && <Pergunta {...pergunta} aoConfirmar={pergunta.ok} aoFechar={() => setPergunta(null)} />}
       <Avisos lista={avisos} fechar={(id) => setAvisos((a) => a.filter((x) => x.id !== id))} />
     </>

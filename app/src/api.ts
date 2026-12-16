@@ -38,7 +38,28 @@ export interface RespostaHttp { status: number; textoStatus: string; tipo: strin
 export const erroTexto = (e: unknown) => (typeof e === "object" && e && "mensagem" in e ? (e as ErroNucleo).mensagem : String(e));
 export const erroCodigo = (e: unknown) => (typeof e === "object" && e && "codigo" in e ? (e as ErroNucleo).codigo : "");
 
+// ---------- Mentor J.J com Gemini (M5) ----------
+export interface SituacaoMentor { chave: boolean; usoHoje: number; porMinuto: number; porDia: number; tetoMinuto: number; tetoDia: number }
+export interface ModeloGemini { id: string; nome: string; flash: boolean }
+export interface TrechoMentor { rotulo: string; arquivo: string; linha: number; texto: string }
+export interface PedidoMentor { tipo: "pergunta" | "erro" | "passo"; pergunta: string; nivel?: number; raiz?: string | null; projeto?: string | null; trechos: TrechoMentor[]; conversa: { quem: "aluno" | "jj"; texto: string }[] }
+export interface Preparado { texto: string; redacoes: number; caracteres: number }
+export type EventoMentor = { tipo: "parte"; texto: string } | { tipo: "fim"; motivo: string } | { tipo: "erro"; erro: ErroNucleo };
+
 export const api = {
+  mentorSituacao: () => invoke<SituacaoMentor>("mentor_situacao"),
+  mentorChaveSalvar: (chave: string) => invoke<void>("mentor_chave_salvar", { chave }),
+  mentorChaveApagar: () => invoke<void>("mentor_chave_apagar"),
+  mentorModelos: () => invoke<ModeloGemini[]>("mentor_modelos"),
+  mentorPreparar: (pedido: PedidoMentor) => invoke<Preparado>("mentor_preparar", { pedido }),
+  mentorCopiavel: (texto: string) => invoke<string>("mentor_copiavel", { texto }),
+  mentorEnviar: (texto: string, aoEvento: (e: EventoMentor) => void) => {
+    const canal = new Channel<EventoMentor>();
+    canal.onmessage = aoEvento;
+    return invoke<number>("mentor_enviar", { texto, canal });
+  },
+  mentorCancelar: (id: number) => invoke<void>("mentor_cancelar", { id }),
+  mentorCompletar: (antes: string, depois: string) => invoke<string>("mentor_completar", { antes, depois }),
   inicio: () => invoke<Inicio>("inicio"),
   configGravar: (chave: string, valor: string) => invoke<void>("config_gravar", { chave, valor }),
   jdkDetectar: () => invoke<Jdk[]>("jdk_detectar"),

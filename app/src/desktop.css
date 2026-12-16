@@ -5,6 +5,7 @@ body { display: block; user-select: none; }
 .app { height: 100vh; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:disabled { cursor: default; }
+.botao:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 :focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; border-radius: 6px; }
 input, textarea, select { user-select: text; }
 .ic-host { display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -352,3 +353,57 @@ kbd { padding: 1px 6px; border-radius: 5px; font: 500 11px var(--f-mono); backgr
 .opcao small { font: 400 11.5px/1.4 var(--f-texto); color: var(--texto-3); }
 .opcao:hover { box-shadow: 0 0 0 1px var(--texto-3) inset; }
 .opcao--on { background: rgba(139,234,72,.07); box-shadow: 0 0 0 1.5px var(--verde) inset; }
+
+/* ---------- Mentor com IA (M5) ---------- */
+.problemas li { display: flex; align-items: flex-start; gap: 6px; }
+.prob__jj { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 9px; border-radius: 8px; font: 600 11.5px var(--f-titulo); color: var(--verde); box-shadow: 0 0 0 1px rgba(139,234,72,.35) inset; transition: background .2s; }
+.prob__jj:hover { background: rgba(139,234,72,.1); }
+
+.conversa { display: grid; gap: 10px; }
+.conversa__lista { display: grid; gap: 8px; }
+.conversa__msg { padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.55; user-select: text; }
+.conversa__msg p { margin: 0; }
+.conversa__msg--aluno { justify-self: end; max-width: 88%; color: var(--texto); background: rgba(139,234,72,.1); box-shadow: 0 0 0 1px rgba(139,234,72,.3) inset; }
+.conversa__msg--jj { background: var(--superficie-2); box-shadow: 0 0 0 1px var(--linha) inset; }
+.conversa__msg--jj .md { font-size: 13px; }
+.conversa__msg--jj .md p { margin: 0 0 8px; }
+.conversa__msg--jj .md pre { margin: 6px 0 8px; padding: 8px 10px; border-radius: 8px; overflow: auto; font: 500 12px/1.5 var(--f-mono); background: #0e1116; white-space: pre; }
+.conversa__pensando { display: inline-flex; align-items: center; gap: 8px; color: var(--texto-3); }
+.conversa__erro { display: flex; gap: 6px; margin-top: 6px !important; font-size: 12.5px; color: var(--ambar); }
+.conversa__acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.conversa__acoes .botao, .objetivo .botao, .conversa__caixa .botao { padding: 5px 10px; font-size: 12px; }
+.conversa__caixa { display: grid; gap: 6px; }
+.conversa__caixa textarea { resize: vertical; min-height: 54px; font: 500 13px/1.45 var(--f-texto); }
+.conversa__inc { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--texto-3); }
+.conversa__inc label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.conversa__inc input { accent-color: var(--verde); }
+.conversa__caixa .linha-botoes { margin-top: 0; }
+
+.objetivo { display: grid; gap: 10px; }
+.objetivo__texto .md { font-size: 13px; }
+
+.mentor-aj { display: grid; gap: 4px; }
+.mentor-aj__chave { display: grid; gap: 6px; padding: 8px 2px; font-size: 13px; color: var(--texto-2); }
+.mentor-aj__chave > span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--verde); }
+.mentor-aj__chave form { display: flex; gap: 6px; }
+.mentor-aj__chave small { font-size: 11.5px; line-height: 1.5; color: var(--texto-3); }
+.mentor-aj__chave .botao, .mentor-aj__modelo .botao { padding: 5px 10px; font-size: 12px; }
+.mentor-aj__modelo { display: flex; gap: 6px; }
+.mentor-aj__modelo select { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 8px; border: 0; font: 500 12px var(--f-mono); color: var(--texto); background: var(--breu); box-shadow: 0 0 0 1px var(--linha-forte) inset; }
+.ajuste.mentor-aj__gratis { justify-content: flex-start; align-items: flex-start; font-size: 12.5px; line-height: 1.45; cursor: pointer; }
+.mentor-aj__gratis input { margin-top: 3px; accent-color: var(--verde); }
+.mentor-aj__gratis span { display: block; }
+.campo--num { width: 80px; text-align: right; }
+.mentor-aj__aviso { display: flex; gap: 8px; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.5; color: var(--texto-2); background: rgba(245,184,77,.07); box-shadow: 0 0 0 1px rgba(245,184,77,.3) inset; }
+.mentor-aj__aviso .ic-host { color: var(--ambar); flex: none; }
+
+.mentor-consent { display: grid; gap: 10px; font-size: 13.5px; line-height: 1.55; color: var(--texto-2); }
+.mentor-consent p, .mentor-consent ul { margin: 0; }
+.linha-botoes--fim { justify-content: flex-end; margin-top: 16px; }
+.mentor-previa__info { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; color: var(--texto-3); }
+textarea.mentor-previa__texto, textarea.campo--codigo { font-family: var(--f-mono); }
+.mentor-previa__texto { min-height: 260px; max-height: 50vh; font: 500 12px/1.5 var(--f-mono); resize: vertical; white-space: pre-wrap; }
+.mentor-previa__persona { margin: 8px 0; font-size: 12px; color: var(--texto-3); }
+.mentor-previa__persona summary { cursor: pointer; }
+.mentor-previa__persona pre { max-height: 180px; overflow: auto; margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; font: 500 11.5px/1.5 var(--f-mono); white-space: pre-wrap; background: #0e1116; }
+.mentor-consent ul { padding-left: 20px; list-style: disc; } .mentor-consent li + li { margin-top: 2px; }

@@ -8,6 +8,8 @@ export interface Linha { canal: "out" | "err" | "javac" | "eco" | "sis" | "ok" |
 interface Props {
   linhas: Linha[];
   diagnosticos: Diagnostico[];
+  /** Mentor com IA: explicar o erro em dicas */
+  aoExplicar?: (d: Diagnostico) => void;
   estado: string;
   rodando: boolean;
   aceitaEntrada: boolean;
@@ -83,6 +85,7 @@ export function Terminal(p: Props) {
                   {d.explicacao && <p>{d.explicacao}</p>}
                 </div>
               </button>
+              {p.aoExplicar && d.gravidade === "erro" && <button className="prob__jj" onClick={() => p.aoExplicar!(d)} title="O J.J explica em dicas (Mentor com IA; você vê o que sai antes)"><Icone nome="falar" /> Explicar</button>}
             </li>
           ))}
         </ul>

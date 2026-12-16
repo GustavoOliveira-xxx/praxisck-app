@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { Mascote, Recente } from "../api";
 import { Icone } from "./base";
@@ -19,6 +19,12 @@ interface Props {
   aoTrocarEstado: (e: string) => void;
   aoCutucar: (vezes: number, reacao: string) => void;
   aoImportar: () => void;
+  /** conversa com o Mentor com IA (M5) */
+  conversa?: ReactNode;
+  /** painel "Objetivo do projeto" */
+  objetivo?: ReactNode;
+  /** muda a cada pedido do Mentor: traz a aba Mentor para a frente */
+  focar?: number;
 }
 
 // J.J em 2D (a cabeça importada), para quando o 3D não pode rodar: flutua,
@@ -58,7 +64,8 @@ function useDigitando(texto: string) {
 }
 
 export function Mentor(p: Props) {
-  const [aba, setAba] = useState<"mentor" | "retomada">("mentor");
+  const [aba, setAba] = useState<"mentor" | "objetivo" | "retomada">("mentor");
+  useEffect(() => { if (p.focar) setAba("mentor"); }, [p.focar]);
   const host = useRef<HTMLDivElement>(null);
   const ctrl = useRef<ControlePersonagem | null>(null);
   const [pausado, setPausado] = useState(false);
@@ -122,6 +129,7 @@ export function Mentor(p: Props) {
     <aside className="contexto" aria-label="Painel de contexto">
       <div className="contexto__abas" role="tablist">
         <button role="tab" aria-selected={aba === "mentor"} onClick={() => setAba("mentor")}>Mentor</button>
+        <button role="tab" aria-selected={aba === "objetivo"} onClick={() => setAba("objetivo")}>Objetivo</button>
         <button role="tab" aria-selected={aba === "retomada"} onClick={() => setAba("retomada")}>Retomada</button>
       </div>
 
@@ -161,8 +169,10 @@ export function Mentor(p: Props) {
             ))}
           </div>
           <div className={`fala fala--jj ${tom}`} key={p.fala}><b className="fala__quem">J.J</b><span aria-hidden="true">{falaVisivel}<i className="fala__cursor" /></span><span className="sr-only">{p.fala}</span></div>
-          <p className="mentor__nota">O Mentor com IA (Gemini, com sua chave e consentimento) chega no marco M5. Por enquanto ele explica erros com textos prontos, sem rede.</p>
+          {p.conversa}
       </div>
+
+      {aba === "objetivo" && <div className="retomada">{p.objetivo}</div>}
 
       {aba === "retomada" && (
         <div className="retomada">

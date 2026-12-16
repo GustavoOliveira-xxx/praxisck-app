@@ -1,3 +1,4 @@
+import { ponte } from "../ponte";
 import { useEffect, useRef } from "react";
 import { monaco, linguagemDe } from "../monaco";
 import { Icone } from "./base";
@@ -58,6 +59,7 @@ export function Editor(p: Props) {
     e.addCommand(monaco.KeyCode.F5, () => cb.current.aoExecutar());
     e.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => cb.current.aoExecutar());
     ed.current = e;
+    ponte.editor = e;
     return () => { e.dispose(); };
   }, []);
 

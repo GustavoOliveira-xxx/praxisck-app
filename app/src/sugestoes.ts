@@ -5,6 +5,7 @@
 // - "J.J sugere": texto fantasma com a próxima linha provável (ler entrada, cases do menu, construtor)
 // - correções rápidas (import que falta, ponto e vírgula) e geradores (construtor, getters/setters, toString)
 import { lspCobre } from "./lsp";
+import { fantasmaComIA, ponte } from "./ponte";
 import { acoesDasDicas } from "./dicas";
 import { monaco } from "./monaco";
 
@@ -522,10 +523,14 @@ export function registrarSugestoes() {
     },
   });
 
+  monaco.editor.registerCommand("praxis.explicarErro", (_a, d: { arquivo: string; linha: number; mensagem: string }) => ponte.explicarErro?.(d));
+
   L.registerInlineCompletionsProvider("java", {
-    provideInlineCompletions(model, pos) {
-      const t = sugestaoFantasma(model, pos);
-      return { items: t ? [{ insertText: t, range: new monaco.Range(pos.lineNumber, pos.column, pos.lineNumber, pos.column) }] : [] };
+    async provideInlineCompletions(model, pos, _ctx, token) {
+      const aqui = new monaco.Range(pos.lineNumber, pos.column, pos.lineNumber, pos.column);
+      // as regras offline têm prioridade; a IA só entra quando elas não acham nada
+      const t = sugestaoFantasma(model, pos) ?? (await fantasmaComIA(model, pos, () => token.isCancellationRequested));
+      return { items: t ? [{ insertText: t, range: aqui }] : [] };
     },
     freeInlineCompletions() {},
   });
@@ -571,6 +576,12 @@ export function registrarSugestoes() {
         if (/';' expected/.test(mk.message)) {
           acoes.push({ title: "Colocar ; aqui", kind: "quickfix", diagnostics: [mk], isPreferred: true, edit: { edits: [{ resource: model.uri, versionId: undefined, textEdit: { range: new monaco.Range(mk.startLineNumber, mk.startColumn, mk.startLineNumber, mk.startColumn), text: ";" } }] } });
         }
+      }
+      // Mentor com IA: explicar o erro em dicas graduais (abre a prévia; nada sai sem o aluno ver)
+      const erroJ = ctx.markers.find((mk) => mk.severity === monaco.MarkerSeverity.Error);
+      if (erroJ && ponte.explicarErro) {
+        const rel = (model as unknown as { praxisRel?: string }).praxisRel ?? "";
+        acoes.push({ title: "J.J: explicar este erro (Mentor com IA)", kind: "quickfix", diagnostics: [erroJ], command: { id: "praxis.explicarErro", title: "Explicar este erro", arguments: [{ arquivo: rel, linha: erroJ.startLineNumber, mensagem: erroJ.message }] } });
       }
       return { actions: acoes, dispose() {} };
     },

@@ -7,6 +7,7 @@ mod atalhos;
 mod db;
 mod didatica;
 mod erro;
+mod gemini;
 mod indice;
 mod jdk;
 mod lsp;
@@ -30,6 +31,7 @@ struct Estado {
     cache: PathBuf,
     dados: PathBuf,
     lsp: std::sync::Mutex<Option<lsp::Servidor>>,
+    mentor: Arc<gemini::Mentor>,
 }
 
 // ---------- configuração e ambiente ----------
@@ -563,6 +565,123 @@ fn icone_janela(janela: tauri::WebviewWindow, png: Vec<u8>, e: State<Estado>) ->
     Ok(())
 }
 
+// ---------- Mentor J.J com Gemini (M5) ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SituacaoMentor {
+    chave: bool,
+    uso_hoje: u32,
+    por_minuto: u32,
+    por_dia: u32,
+    teto_minuto: u32,
+    teto_dia: u32,
+}
+
+#[tauri::command]
+async fn mentor_situacao(e: State<'_, Estado>) -> Res<SituacaoMentor> {
+    let db = e.db.clone();
+    // o cofre pode demorar um pouco: fora da thread principal
+    tauri::async_runtime::spawn_blocking(move || {
+        let (por_minuto, por_dia) = gemini::Ajustes::ler(&db).limites();
+        Ok(SituacaoMentor { chave: gemini::chave_ler().is_some(), uso_hoje: gemini::uso_hoje(&db), por_minuto, por_dia, teto_minuto: gemini::TETO_MINUTO, teto_dia: gemini::TETO_DIA })
+    })
+    .await
+    .map_err(|_| Erro::novo("mentor", "falha interna"))?
+}
+
+#[tauri::command]
+async fn mentor_chave_salvar(chave: String) -> Res<()> {
+    tauri::async_runtime::spawn_blocking(move || gemini::chave_salvar(&chave)).await.map_err(|_| Erro::novo("mentor", "falha interna"))?
+}
+
+#[tauri::command]
+async fn mentor_chave_apagar() -> Res<()> {
+    tauri::async_runtime::spawn_blocking(gemini::chave_apagar).await.map_err(|_| Erro::novo("mentor", "falha interna"))?
+}
+
+/// Lista os modelos que a chave enxerga (só quando o aluno pede, em Ajustes).
+#[tauri::command]
+async fn mentor_modelos() -> Res<Vec<gemini::Modelo>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let chave = gemini::chave_ler().ok_or_else(|| Erro::novo("mentor_chave", "Cole a chave primeiro."))?;
+        gemini::modelos(&gemini::base(), &chave)
+    })
+    .await
+    .map_err(|_| Erro::novo("mentor", "falha interna"))?
+}
+
+#[tauri::command]
+fn mentor_preparar(pedido: gemini::Pedido) -> gemini::Preparado {
+    gemini::montar(&pedido)
+}
+
+#[tauri::command]
+fn mentor_copiavel(texto: String) -> String {
+    gemini::copiavel(&texto)
+}
+
+/// Envia o texto que o aluno viu na prévia. Confere consentimento, acesso
+/// gratuito confirmado, chave e limites aqui, não na interface.
+#[tauri::command]
+async fn mentor_enviar(e: State<'_, Estado>, texto: String, canal: Channel<gemini::Evento>) -> Res<u64> {
+    let db = e.db.clone();
+    let mentor = e.mentor.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let aj = gemini::Ajustes::ler(&db);
+        let chave = gemini::chave_ler();
+        let modelo = aj.liberado(chave.is_some())?.to_string();
+        let (pm, pd) = aj.limites();
+        let vaga = gemini::reservar(&mentor.limitador, &db, pm, pd)?;
+        let id = mentor.seq.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        let cancelado = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        mentor.envios.lock().unwrap().insert(id, cancelado.clone());
+        let (texto, _) = gemini::redigir(&texto, None, None);
+        let chave = chave.unwrap();
+        std::thread::spawn(move || {
+            let _vaga = vaga;
+            let r = gemini::transmitir(&gemini::base(), &chave, &modelo, &texto, std::time::Duration::from_secs(30), &cancelado, |t| {
+                let _ = canal.send(gemini::Evento::Parte { texto: t.to_string() });
+            });
+            let _ = canal.send(match r {
+                Ok(motivo) => gemini::Evento::Fim { motivo },
+                Err(erro) => gemini::Evento::Erro { erro },
+            });
+            mentor.envios.lock().unwrap().remove(&id);
+        });
+        Ok(id)
+    })
+    .await
+    .map_err(|_| Erro::novo("mentor", "falha interna"))?
+}
+
+#[tauri::command]
+fn mentor_cancelar(e: State<Estado>, id: u64) {
+    if let Some(c) = e.mentor.envios.lock().unwrap().get(&id) {
+        c.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Sugestão fantasma com IA (desligada por padrão; só com a chave em Ajustes).
+#[tauri::command]
+async fn mentor_completar(e: State<'_, Estado>, antes: String, depois: String) -> Res<String> {
+    let db = e.db.clone();
+    let mentor = e.mentor.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let aj = gemini::Ajustes::ler(&db);
+        if !aj.mentor_fantasma {
+            return Err(Erro::novo("mentor_consentimento", "Sugestão fantasma com IA desligada."));
+        }
+        let chave = gemini::chave_ler();
+        let modelo = aj.liberado(chave.is_some())?.to_string();
+        let (pm, pd) = aj.limites();
+        let _vaga = gemini::reservar(&mentor.limitador, &db, pm, pd)?;
+        gemini::completar(&gemini::base(), &chave.unwrap(), &modelo, &antes, &depois, std::time::Duration::from_secs(15))
+    })
+    .await
+    .map_err(|_| Erro::novo("mentor", "falha interna"))?
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -574,7 +693,7 @@ pub fn run() {
             let db = Db::abrir(&dados.join("praxis.db")).map_err(|e| e.to_string())?;
             // o personagem é servido só a partir da pasta de dados do app
             let _ = app.asset_protocol_scope().allow_directory(dados.join("mascote"), false);
-            app.manage(Estado { db: Arc::new(db), runner: Arc::new(Runner::default()), cache, dados, lsp: Default::default() });
+            app.manage(Estado { db: Arc::new(db), runner: Arc::new(Runner::default()), cache, dados, lsp: Default::default(), mentor: Default::default() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -628,6 +747,15 @@ pub fn run() {
             lsp_iniciar,
             lsp_enviar,
             lsp_parar,
+            mentor_situacao,
+            mentor_chave_salvar,
+            mentor_chave_apagar,
+            mentor_modelos,
+            mentor_preparar,
+            mentor_copiavel,
+            mentor_enviar,
+            mentor_cancelar,
+            mentor_completar,
         ])
         .build(tauri::generate_context!())
         .expect("falha ao iniciar o Praxis CK")

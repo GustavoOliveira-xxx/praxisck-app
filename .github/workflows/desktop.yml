@@ -51,6 +51,10 @@ jobs:
         working-directory: app/src-tauri
         run: cargo test --locked
 
+      - name: Chave da Gemini no Gerenciador de Credenciais (conta de teste)
+        working-directory: app/src-tauri
+        run: cargo test --locked --lib cofre_do_sistema -- --ignored
+
       - name: Instalador
         run: npx tauri build
 

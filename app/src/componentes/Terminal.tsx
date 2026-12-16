@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Diagnostico } from "./Editor";
 import { Icone } from "./base";
+import { Requisicoes } from "./Requisicoes";
 
 export interface Linha { canal: "out" | "err" | "javac" | "eco" | "sis" | "ok" | "falha"; texto: string }
 
@@ -10,6 +11,7 @@ interface Props {
   estado: string;
   rodando: boolean;
   aceitaEntrada: boolean;
+  servidor?: boolean;
   aoEnviar: (t: string) => void;
   aoFecharEntrada: () => void;
   aoCancelar: () => void;
@@ -18,7 +20,7 @@ interface Props {
 }
 
 export function Terminal(p: Props) {
-  const [aba, setAba] = useState<"terminal" | "problemas">("terminal");
+  const [aba, setAba] = useState<"terminal" | "problemas" | "requisicoes">("terminal");
   const [texto, setTexto] = useState("");
   const [historico, setHistorico] = useState<string[]>([]);
   const [pos, setPos] = useState(-1);
@@ -42,11 +44,14 @@ export function Terminal(p: Props) {
       <div className="terminal__abas" role="tablist">
         <button role="tab" aria-selected={aba === "terminal"} className={`t-aba ${aba === "terminal" ? "t-aba--ativa" : ""}`} onClick={() => setAba("terminal")}>Terminal</button>
         <button role="tab" aria-selected={aba === "problemas"} className={`t-aba ${aba === "problemas" ? "t-aba--ativa" : ""}`} onClick={() => setAba("problemas")}>Problemas <i className={erros ? "tem" : ""}>{p.diagnosticos.length}</i></button>
+        <button role="tab" aria-selected={aba === "requisicoes"} className={`t-aba ${aba === "requisicoes" ? "t-aba--ativa" : ""}`} onClick={() => setAba("requisicoes")} title="Teste a API que está rodando no seu PC">Requisições</button>
         <span className={`terminal__estado estado--${p.estado.replace(/\s.*/, "")}`}>{p.estado}</span>
         <button className="t-limpar" onClick={p.aoLimpar} title="Limpar terminal" aria-label="Limpar terminal"><Icone nome="xis" /></button>
         <button className="t-cancelar" onClick={p.aoCancelar} disabled={!p.rodando}><Icone nome="parar" /> Cancelar</button>
       </div>
-      {aba === "terminal" ? (
+      {/* fica montada (escondida) para não perder o que foi digitado */}
+      <div className="terminal__req" hidden={aba !== "requisicoes"}><Requisicoes /></div>
+      {aba === "requisicoes" ? null : aba === "terminal" ? (
         <pre className={`terminal__saida ${p.aceitaEntrada ? "aguardando" : ""}`} ref={saida} aria-live="polite" onMouseUp={() => { if (p.aceitaEntrada && !getSelection()?.toString()) entrada.current?.focus(); }}>
           {p.linhas.length === 0 && <span className="t-sis">Pronto. Escreva seu código e aperte Executar (F5).{"\n"}</span>}
           {p.linhas.map((l, i) => <span key={i} className={`t-${l.canal}`}>{l.texto}</span>)}
@@ -84,7 +89,7 @@ export function Terminal(p: Props) {
       )}
       <div className={`terminal__entrada ${p.aceitaEntrada ? "on" : ""}`}>
         <span>stdin ›</span>
-        <em>{p.aceitaEntrada ? "o programa está esperando você: digite no terminal e aperte Enter" : p.rodando ? "rodando…" : "quando o programa pedir algo (Scanner), é só digitar no terminal"}</em>
+        <em>{p.servidor && p.rodando ? "a API está no ar: teste na aba Requisições (Cancelar desliga)" : p.aceitaEntrada ? "o programa está esperando você: digite no terminal e aperte Enter" : p.rodando ? "rodando…" : "quando o programa pedir algo (Scanner), é só digitar no terminal"}</em>
         {p.aceitaEntrada && <button type="button" className="t-eof" title="Fechar a entrada (Ctrl+D)" onClick={p.aoFecharEntrada}>EOF</button>}
       </div>
     </section>

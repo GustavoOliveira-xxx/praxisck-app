@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask, open } from "@tauri-apps/plugin-dialog";
-import { api, erroCodigo, erroTexto, type Evento, type Jdk, type Mascote, type No, type Recente, type Workspace } from "./api";
+import { api, erroCodigo, erroTexto, type Evento, type Jdk, type Mascote, type No, type Recente, type Workspace, type Modelo } from "./api";
 import { montarFundo } from "../../shared/fundo.js";
-import { Avisos, Icone, Modal, Pergunta, type Aviso } from "./componentes/base";
+import { Avisos, Icone, Modal, Pergunta, type Aviso, type Opcao } from "./componentes/base";
 import { Titulo, type Modo } from "./componentes/Titulo";
 import { Explorador } from "./componentes/Explorador";
 import { Editor, type Aba, type Diagnostico } from "./componentes/Editor";
@@ -11,6 +11,7 @@ import { Mentor } from "./componentes/Mentor";
 import { Ajustes, EmBreve, Notas, type Config } from "./componentes/Paineis";
 import { Onboarding } from "./componentes/Onboarding";
 import { Cena } from "./componentes/Cena";
+import { Comemoracao } from "./componentes/Comemoracao";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { carregarIndice, definirProjeto, lerClassesDoFonte, type ClasseIdx } from "./sugestoes";
 import { aoEditarNoDisco, aoMudarLsp, apiLsp, iniciarLsp, lspArquivos, lspSalvou, pararLsp, type EstadoLsp, type SituacaoLsp } from "./lsp";
@@ -30,6 +31,12 @@ function traduzir(m: string) {
   return m;
 }
 
+const MODELOS: Opcao[] = [
+  { valor: "console", titulo: "Console", desc: "Scanner: pergunta e responde no terminal" },
+  { valor: "api-cliente", titulo: "Cliente de API", desc: "Consulta CEP no ViaCEP com HttpClient e JSON" },
+  { valor: "api-servidor", titulo: "Minha primeira API", desc: "Servidor HTTP do Java: GET e POST em localhost:8080" },
+  { valor: "cpf", titulo: "Validador de CPF", desc: "Dígitos verificadores, sem internet" },
+];
 type Secao = "explorador" | "aprender" | "desafios" | "notas" | "progresso" | "ajustes";
 const PADRAO: Config = { fonte: 14, autosave: true, mascote: true, boasVindas: true, timeout: 0, jdk: "", analise: true };
 const CUTUCOES = [
@@ -46,6 +53,7 @@ const FALAS = {
   inicio: "Oi! Abra um arquivo e aperte Executar quando quiser. Eu reajo ao que acontecer.",
   compilando: "Compilando com o javac do seu JDK…",
   executando: "Rodando! Se o programa pedir entrada, digite no campo stdin do terminal.",
+  servidor: "API no ar! Teste na aba Requisições, lá embaixo. Ela fica rodando até você clicar em Cancelar.",
   sucesso: "Rodou até o fim sem erro. Boa!",
   cancelado: "Execução cancelada. O processo e os filhos foram encerrados.",
 };
@@ -62,16 +70,20 @@ export default function App() {
   const [arvore, setArvore] = useState<No | null>(null);
   const todosArquivosRef = useRef<string[]>([]);
   const [abas, setAbas] = useState<Aba[]>([]);
+  // projeto que sobe um servidor (API): o terminal e o J.J apontam para a aba Requisições
+  const ehServidor = useMemo(() => abas.some((a) => /HttpServer\.create|new ServerSocket|SpringApplication\.run/.test(a.texto)), [abas]);
   const [ativa, setAtiva] = useState<string | null>(null);
   const [cursor, setCursor] = useState([1, 1]);
   const [secao, setSecao] = useState<Secao>("explorador");
   const [modo, setModo] = useState<Modo>("construir");
   const [onboarding, setOnboarding] = useState(false);
   const [cena, setCena] = useState(false);
+  const [comemora, setComemora] = useState<string | null>(null);
+  const comemorou = useRef(0), ultimoFalhou = useRef(false);
   const [mascote, setMascote] = useState<Mascote | null>(null);
   const [recentes, setRecentes] = useState<Recente[]>([]);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
-  const [pergunta, setPergunta] = useState<null | { titulo: string; rotulo?: string; inicial?: string; dica?: string; confirmar?: string; ok: (v: string) => void }>(null);
+  const [pergunta, setPergunta] = useState<null | { titulo: string; rotulo?: string; inicial?: string; dica?: string; confirmar?: string; opcoes?: Opcao[]; ok: (v: string, opcao: string) => void }>(null);
   const [confianca, setConfianca] = useState(false);
   const [conflito, setConflito] = useState<string | null>(null);
   const [busca, setBusca] = useState(false);
@@ -234,6 +246,7 @@ export default function App() {
   // ---------- J.J verifica enquanto você digita (compila sem executar) ----------
   const [verificando, setVerificando] = useState(false);
   const errosAntes = useRef(0);
+  const erroExecucao = useRef<{ assinatura: string; diags: Diagnostico[] } | null>(null);
   const [revisao, setRevisao] = useState(0); // arquivos fechados alterados por correções do J.J
   const assinatura = useMemo(() => revisao + "#" + abas.map((a) => a.rel + ":" + a.salvo.length + ":" + a.mtime).join("|"), [abas, revisao]);
   useEffect(() => {
@@ -245,7 +258,10 @@ export default function App() {
       try {
         const ds = await api.verificar(ws.raiz, cfg.jdk);
         if (!vivo) return;
-        setDiags(ds);
+        // o erro de execução continua no painel até o código mudar
+        const ex = erroExecucao.current;
+        setDiags(ex && ex.assinatura === assinatura ? [...ds, ...ex.diags] : ds);
+        if (ex && ex.assinatura !== assinatura) erroExecucao.current = null;
         const erros = ds.filter((d) => d.gravidade === "erro");
         if (erros.length && (errosAntes.current === 0 || erros[0].mensagem !== diagsRef.current.find((d) => d.gravidade === "erro")?.mensagem)) {
           const d = erros[0];
@@ -262,6 +278,7 @@ export default function App() {
     return () => { vivo = false; clearTimeout(t); };
   }, [assinatura, ws, cfg.jdk, fase]);
   const diagsRef = useRef(diags); diagsRef.current = diags;
+  const assinaturaRef = useRef(assinatura); assinaturaRef.current = assinatura;
 
   // ---------- análise avançada (Eclipse JDT LS): só se instalada e ligada ----------
   const [lspEstado, setLspEstado] = useState<EstadoLsp>("desligado");
@@ -297,7 +314,7 @@ export default function App() {
       await api.executar({ raiz: ws.raiz, jdkHome: cfg.jdk, classe: null, timeoutS: cfg.timeout }, (ev: Evento) => {
         switch (ev.tipo) {
           case "fase":
-            if (ev.fase === "executando") { setFase("executando"); setEstadoTerm("executando"); humorPor("explicando"); setFala(FALAS.executando); setLinhas((l) => [...l, { canal: "sis", texto: "▸ executando\n" }]); }
+            if (ev.fase === "executando") { setFase("executando"); setEstadoTerm("executando"); humorPor("explicando"); setFala(ehServidor ? FALAS.servidor : FALAS.executando); setLinhas((l) => [...l, { canal: "sis", texto: "▸ executando\n" }]); }
             break;
           case "diagnostico": novos.push(ev); setDiags([...novos]); break;
           case "saida": setLinhas((l) => [...l.slice(-4000), { canal: ev.canal, texto: ev.texto }]); break;
@@ -313,16 +330,23 @@ export default function App() {
 
   const terminar = (ev: Extract<Evento, { tipo: "fim" }>, novos: Diagnostico[]) => {
     setFase("parado");
+    const tinhaErro = ultimoFalhou.current; ultimoFalhou.current = ev.resultado !== "sucesso" && ev.resultado !== "cancelado";
     const s = (ev.duracaoMs / 1000).toFixed(2).replace(".", ",");
     const rot: Record<string, string> = { sucesso: "concluído", erro_compilacao: "erro de compilação", erro_execucao: "erro em execução", cancelado: "cancelado", tempo_esgotado: "tempo esgotado", erro_config: "configuração" };
     setEstadoTerm(`${rot[ev.resultado]} · ${s} s`);
     const ok = ev.resultado === "sucesso";
     setLinhas((l) => [...l, { canal: ok ? "ok" : ev.resultado === "cancelado" ? "sis" : "falha", texto: `\n▸ ${rot[ev.resultado]}${ev.codigo !== null ? ` (código ${ev.codigo})` : ""} em ${s} s\n` }, ...(ev.explicacao ? [{ canal: "sis" as const, texto: `  ${ev.explicacao}\n` }] : [])]);
-    if (ok) { humorPor("acerto", 2600); setFala(FALAS.sucesso); fundo.current?.pulso(); }
+    if (ok) {
+      humorPor("acerto", 2600); setFala(FALAS.sucesso); fundo.current?.pulso();
+      // corpo inteiro comemorando: na 1ª vitória da sessão ou quando corrigiu um erro (no máximo 1 a cada 90 s)
+      const agora = Date.now();
+      if ((tinhaErro || !comemorou.current) && agora - comemorou.current > 90_000) { comemorou.current = agora; setComemora(tinhaErro ? "Corrigiu e rodou! Mandou bem." : "Rodou! Bora pro próximo."); }
+    }
     else if (ev.resultado === "cancelado") { humorPor("concorda", 1600); setFala(FALAS.cancelado); }
     else {
       humorPor("erro"); setTimeout(() => setHumor("incentivo"), 2400);
       const primeiro = novos.find((d) => d.gravidade === "erro");
+      if (ev.resultado === "erro_execucao" && novos.length) erroExecucao.current = { assinatura: assinaturaRef.current, diags: novos };
       setFala(primeiro ? `${primeiro.arquivo.split("/").pop()}, linha ${primeiro.linha}: ${primeiro.explicacao ?? primeiro.mensagem}` : ev.explicacao ?? "Algo deu errado. Leia a mensagem no terminal: ela diz o tipo do erro e a linha.");
       if (primeiro) irParaDiag(primeiro);
     }
@@ -372,9 +396,9 @@ export default function App() {
   const novoProjeto = async () => {
     const pai = await open({ directory: true, title: "Onde criar o projeto?" });
     if (typeof pai !== "string") return;
-    setPergunta({ titulo: "Novo projeto", rotulo: "MODELO CONSOLE (SCANNER)", inicial: "meu-projeto", confirmar: "Criar", ok: async (nome) => {
+    setPergunta({ titulo: "Novo projeto", rotulo: "NOME E MODELO", inicial: "meu-projeto", confirmar: "Criar", opcoes: MODELOS, ok: async (nome, modelo) => {
       setPergunta(null);
-      try { const raiz = await api.projetoNovo(pai, nome, "console"); const w = await abrirWorkspace(raiz); await api.workspaceConfiar(w.raiz, true); setWs({ ...w, confiavel: true }); avisar("ok", "Projeto criado."); }
+      try { const raiz = await api.projetoNovo(pai, nome, modelo as Modelo); const w = await abrirWorkspace(raiz); await api.workspaceConfiar(w.raiz, true); setWs({ ...w, confiavel: true }); avisar("ok", "Projeto criado."); }
       catch (e) { avisar("erro", erroTexto(e)); }
     } });
   };
@@ -437,7 +461,7 @@ export default function App() {
           <Editor cabeca={cabecaUrl} raiz={ws?.raiz ?? ""} abas={abas} ativa={ativa} diagnosticos={diags} fonte={cfg.fonte} rodando={fase !== "parado"} irPara={irPara}
             aoAtivar={setAtiva} aoFecharAba={fecharAba} aoMudar={(rel, t) => setAbas((l) => l.map((a) => (a.rel === rel ? { ...a, texto: t } : a)))}
             aoCursor={(l, c) => setCursor([l, c])} aoExecutar={executar} aoCancelar={cancelar} />
-          <Terminal linhas={linhas} diagnosticos={diags} estado={estadoTerm} rodando={fase !== "parado"} aceitaEntrada={fase === "executando"}
+          <Terminal linhas={linhas} diagnosticos={diags} estado={estadoTerm} rodando={fase !== "parado"} aceitaEntrada={fase === "executando"} servidor={ehServidor}
             aoEnviar={(t) => { setLinhas((l) => [...l, { canal: "eco", texto: t + "\n" }]); api.stdin(t).catch((e) => avisar("erro", erroTexto(e))); }}
             aoFecharEntrada={() => api.stdinFechar()} aoCancelar={cancelar} aoLimpar={() => setLinhas([])} aoIrPara={irParaDiag} />
         </main>
@@ -489,6 +513,7 @@ export default function App() {
           }} />
       )}
 
+      {comemora && mascote?.corpo && cfg.mascote && <Comemoracao corpo={mascote.corpo} frase={comemora} aoFechar={() => setComemora(null)} />}
       {cena && mascote?.corpo && cfg.mascote && <Cena corpo={mascote.corpo} projeto={ws?.nome ?? ""} arquivo={ativa?.split("/").pop() ?? null} aoFechar={() => setCena(false)} />}
 
       {confianca && ws && (

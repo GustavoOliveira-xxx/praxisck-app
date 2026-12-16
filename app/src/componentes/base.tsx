@@ -36,12 +36,23 @@ export function Modal({ titulo, rotulo, children, aoFechar, largura = 520 }: { t
 }
 
 /** Pergunta um texto (nome de arquivo, pasta etc.). */
-export function Pergunta({ titulo, rotulo, inicial = "", dica, confirmar = "Confirmar", aoConfirmar, aoFechar }: { titulo: string; rotulo?: string; inicial?: string; dica?: string; confirmar?: string; aoConfirmar: (v: string) => void; aoFechar: () => void }) {
+export interface Opcao { valor: string; titulo: string; desc: string }
+export function Pergunta({ titulo, rotulo, inicial = "", dica, confirmar = "Confirmar", opcoes, aoConfirmar, aoFechar }: { titulo: string; rotulo?: string; inicial?: string; dica?: string; confirmar?: string; opcoes?: Opcao[]; aoConfirmar: (v: string, opcao: string) => void; aoFechar: () => void }) {
   const [v, setV] = useState(inicial);
+  const [op, setOp] = useState(opcoes?.[0]?.valor ?? "");
   return (
-    <Modal titulo={titulo} rotulo={rotulo} aoFechar={aoFechar} largura={440}>
-      <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) aoConfirmar(v.trim()); }}>
+    <Modal titulo={titulo} rotulo={rotulo} aoFechar={aoFechar} largura={opcoes ? 560 : 440}>
+      <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) aoConfirmar(v.trim(), op); }}>
         <input className="campo" value={v} onChange={(e) => setV(e.target.value)} autoFocus spellCheck={false} aria-label={titulo} />
+        {opcoes && (
+          <div className="opcoes" role="radiogroup" aria-label="Modelo">
+            {opcoes.map((o) => (
+              <button type="button" role="radio" aria-checked={op === o.valor} key={o.valor} className={`opcao ${op === o.valor ? "opcao--on" : ""}`} onClick={() => setOp(o.valor)}>
+                <b>{o.titulo}</b><small>{o.desc}</small>
+              </button>
+            ))}
+          </div>
+        )}
         {dica && <p className="modal__dica">{dica}</p>}
         <div className="modal__acoes">
           <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>

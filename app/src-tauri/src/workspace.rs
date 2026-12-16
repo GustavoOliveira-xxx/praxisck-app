@@ -213,10 +213,19 @@ pub fn novo_projeto(pai: &str, nome: &str, modelo: &str) -> Res<String> {
     std::fs::create_dir_all(raiz.join("src"))?;
     let main = match modelo {
         "console" => "import java.util.Scanner;\n\npublic class Main {\n\n    public static void main(String[] args) {\n        Scanner entrada = new Scanner(System.in);\n        System.out.print(\"Qual é o seu nome? \");\n        String nome = entrada.nextLine();\n        System.out.println(\"Olá, \" + nome + \"! Bem-vindo ao Praxis CK.\");\n    }\n}\n",
+        "api-cliente" => include_str!("modelos/ApiCliente.java"),
+        "api-servidor" => include_str!("modelos/ApiServidor.java"),
+        "cpf" => include_str!("modelos/Cpf.java"),
         _ => "public class Main {\n\n    public static void main(String[] args) {\n        System.out.println(\"Olá, Praxis CK!\");\n    }\n}\n",
     };
+    let objetivos = match modelo {
+        "api-cliente" => "- [ ] Rodar e consultar o CEP 01001000\n- [ ] Mostrar também o campo \"ddd\"\n- [ ] Tratar CEP inexistente (99999999) com uma mensagem amigável\n- [ ] Desafio: perguntar vários CEPs até a pessoa digitar \"sair\"\n",
+        "api-servidor" => "- [ ] Rodar e fazer GET /ola na aba Requisições\n- [ ] Criar 2 tarefas com POST /tarefas e listar com GET\n- [ ] Ver o 405 mandando DELETE em /tarefas\n- [ ] Desafio: criar a rota GET /hora que devolve a hora atual em JSON\n",
+        "cpf" => "- [ ] Testar 529.982.247-25 (válido) e 111.111.111-11 (inválido)\n- [ ] Entender os pesos 10, 9, 8... do primeiro dígito\n- [ ] Desafio: gerar os 2 dígitos de um CPF a partir de 9 números\n",
+        _ => "- [ ] Primeiro objetivo\n",
+    };
     std::fs::write(raiz.join("src").join("Main.java"), main)?;
-    std::fs::write(raiz.join("objetivos.md"), format!("# {nome}\n\n- [ ] Primeiro objetivo\n"))?;
+    std::fs::write(raiz.join("objetivos.md"), format!("# {nome}\n\n{objetivos}"))?;
     Ok(limpar(&raiz))
 }
 
@@ -260,6 +269,17 @@ mod testes {
         // forçando, grava
         assert!(escrever(r, &rel, "minha versão", Some(m2), true).is_ok());
         assert_eq!(ler(r, &rel).unwrap().texto, "minha versão");
+    }
+
+    #[test]
+    fn modelos_de_api_criam_main() {
+        let d = tempfile::tempdir().unwrap();
+        let pai = d.path().to_str().unwrap();
+        for (m, trecho) in [("api-cliente", "HttpClient"), ("api-servidor", "HttpServer"), ("cpf", "digito(")] {
+            let raiz = novo_projeto(pai, m, m).unwrap();
+            let main = std::fs::read_to_string(std::path::Path::new(&raiz).join("src/Main.java")).unwrap();
+            assert!(main.contains(trecho) && main.contains("public class Main"), "{m}");
+        }
     }
 
     #[test]

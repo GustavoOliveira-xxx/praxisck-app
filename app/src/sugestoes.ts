@@ -5,6 +5,7 @@
 // - "J.J sugere": texto fantasma com a próxima linha provável (ler entrada, cases do menu, construtor)
 // - correções rápidas (import que falta, ponto e vírgula) e geradores (construtor, getters/setters, toString)
 import { lspCobre } from "./lsp";
+import { acoesDasDicas } from "./dicas";
 import { monaco } from "./monaco";
 
 type Metodo = [string, string, string, number]; // nome, retorno, parâmetros, estático
@@ -230,16 +231,85 @@ const SNIPPETS: { k: string; d: string; t: string; imp?: string[] }[] = [
 ];
 
 function importsDoTexto(texto: string) { return new Set([...texto.matchAll(/^\s*import\s+([\w.]+(?:\.\*)?);/gm)].map((m) => m[1])); }
-function editImport(model: monaco.editor.ITextModel, qualificado: string): monaco.languages.TextEdit[] {
+/** Cria um gerador de "import" que lê o arquivo uma vez só (chamado para milhares de classes). */
+function importador(model: monaco.editor.ITextModel) {
   const texto = model.getValue();
   const imps = importsDoTexto(texto);
-  const pacote = qualificado.slice(0, qualificado.lastIndexOf("."));
-  if (pacote === "java.lang" || imps.has(qualificado) || imps.has(pacote + ".*")) return [];
   const linhas = texto.split("\n");
   let alvo = 0;
   linhas.forEach((l, i) => { if (/^\s*(package|import)\s/.test(l)) alvo = i + 1; });
   const extra = alvo > 0 && /^\s*package\s/.test(linhas[alvo - 1]) ? "\n" : "";
-  return [{ range: new monaco.Range(alvo + 1, 1, alvo + 1, 1), text: `${extra}import ${qualificado};\n${alvo === 0 ? "\n" : ""}` }];
+  return (qualificado: string): monaco.languages.TextEdit[] => {
+    const pacote = qualificado.slice(0, qualificado.lastIndexOf("."));
+    if (pacote === "java.lang" || imps.has(qualificado) || imps.has(pacote + ".*")) return [];
+    return [{ range: new monaco.Range(alvo + 1, 1, alvo + 1, 1), text: `${extra}import ${qualificado};\n${alvo === 0 ? "\n" : ""}` }];
+  };
+}
+function editImport(model: monaco.editor.ITextModel, qualificado: string) { return importador(model)(qualificado); }
+
+/** Tipo esperado no ponto do cursor: `int x = sc.` → int; `nome = sc.` → tipo de nome. */
+function tipoEsperado(linha: string, vars: Map<string, string>): string | null {
+  const decl = /\b([A-Z]\w*(?:<[^=]*>)?|int|long|double|float|boolean|char|byte|short)(?:\[\])?\s+\w+\s*=\s*[^=;]*$/.exec(linha);
+  if (decl) return decl[1];
+  const atr = /\b([a-z_]\w*)\s*[+\-*/]?=\s*[^=;]*$/.exec(linha);
+  if (atr && vars.has(atr[1])) return vars.get(atr[1])!;
+  if (/\b(if|while)\s*\([^)]*$/.test(linha) || /(&&|\|\||!)\s*[\w.()]*$/.test(linha)) return "boolean";
+  return null;
+}
+const NUMERICOS = new Set(["int", "long", "double", "float", "short", "byte"]);
+function combina(ret: string, esperado: string) {
+  const r = base(ret), e = base(esperado);
+  if (r === e) return 2;
+  if (NUMERICOS.has(e) && NUMERICOS.has(r)) return 1;
+  return 0;
+}
+
+// ---------- atalhos depois do ponto (postfix), como no IntelliJ ----------
+
+function ehColecao(tipo: string) { return /^(List|ArrayList|LinkedList|Set|HashSet|TreeSet|LinkedHashSet|Collection|Iterable|Queue|Deque|ArrayDeque)\b/.test(tipo); }
+function elemento(tipo: string) {
+  if (/\[\]$/.test(tipo)) return tipo.slice(0, -2);
+  const a = argsGenericos(tipo); return a[0] || "Object";
+}
+function nomeSugerido(tipo: string, expr: string) {
+  const b = base(tipo);
+  if (/^(String)$/.test(b)) return "texto";
+  if (NUMERICOS.has(b)) return "valor";
+  if (b === "boolean") return "ok";
+  const ultimo = expr.replace(/\(.*$/s, "").split(".").pop() || "";
+  const deGet = /^get([A-Z]\w*)/.exec(ultimo);
+  if (deGet) return deGet[1][0].toLowerCase() + deGet[1].slice(1);
+  return b ? b[0].toLowerCase() + b.slice(1) : "valor";
+}
+function singular(n: string) { return n.endsWith("s") && n.length > 3 ? n.slice(0, -1) : "item"; }
+
+/** range: a palavra depois do ponto; apaga: a expressão e o ponto (somem ao aceitar). */
+function postfix(expr: string, tipo: string | null, range: monaco.IRange, apaga: monaco.IRange): monaco.languages.CompletionItem[] {
+  const K = monaco.languages.CompletionItemKind.Snippet, R = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
+  const e = expr.replace(/[$}\\]/g, (c) => "\\" + c);
+  const t = tipo || "var";
+  const itens: [string, string, string, boolean?][] = [
+    ["sout", "imprime a expressão", `System.out.println(${e});`],
+    ["var", "guarda numa variável", `${tipo ? t : "var"} \${1:${nomeSugerido(t, expr)}} = ${e};`],
+    ["return", "devolve a expressão", `return ${e};`],
+  ];
+  if (!tipo || base(t) === "boolean" || t === "Boolean") {
+    itens.push(["if", "if (expressão)", `if (${e}) {\n\t$0\n}`], ["not", "nega: !expressão", `!${e}`], ["while", "while (expressão)", `while (${e}) {\n\t$0\n}`]);
+  }
+  if (!tipo || !NUMERICOS.has(base(t))) itens.push(["null", "if (expressão == null)", `if (${e} == null) {\n\t$0\n}`], ["nn", "if (expressão != null)", `if (${e} != null) {\n\t$0\n}`]);
+  if (tipo && (ehColecao(t) || /\[\]$/.test(t))) {
+    const nome = singular(expr.split(".").pop() || "");
+    itens.push(["for", "para cada item", `for (${elemento(t)} \${1:${nome}} : ${e}) {\n\t$0\n}`],
+      ["fori", "for com índice", `for (int \${1:i} = 0; \${1:i} < ${e}${/\[\]$/.test(t) ? ".length" : ".size()"}; \${1:i}++) {\n\t$0\n}`]);
+  }
+  if (tipo && NUMERICOS.has(base(t)) && base(t) !== "double") itens.push(["fori", "repete expressão vezes", `for (int \${1:i} = 0; \${1:i} < ${e}; \${1:i}++) {\n\t$0\n}`]);
+  return itens.map(([k, d, txt]) => ({
+    label: { label: "." + k, description: d }, filterText: k, kind: K, insertText: txt, insertTextRules: R, range,
+    // a expressão antes do ponto sai depois de inserir (additionalTextEdits encostado no cursor esconde a lista)
+    command: { id: "praxis.postfixApaga", title: "", arguments: [apaga] },
+    detail: "atalho do J.J · " + d, documentation: { value: "```java\n" + txt.replace(/\$\{\d+:([^}]*)\}/g, "$1").replace(/\$\d/g, "").replace(/\\(.)/g, "$1") + "\n```" },
+    sortText: "~" + k, // depois dos métodos do objeto
+  }));
 }
 
 // ---------- "J.J sugere": próxima linha provável ----------
@@ -346,6 +416,10 @@ let registrado = false;
 export function registrarSugestoes() {
   if (registrado) return; registrado = true;
   const L = monaco.languages;
+  monaco.editor.registerCommand("praxis.postfixApaga", (_a, r: monaco.IRange) => {
+    const ed = monaco.editor.getEditors().find((e) => e.hasTextFocus()) || monaco.editor.getEditors()[0];
+    ed?.executeEdits("jj-postfix", [{ range: monaco.Range.lift(r), text: "" }]);
+  });
 
   L.registerCompletionItemProvider("java", {
     triggerCharacters: ["."],
@@ -365,25 +439,42 @@ export function registrarSugestoes() {
       const ponto = /\.\s*(\w*)$/.exec(linha);
       if (ponto && avancada) return { suggestions: [] };
       if (ponto) {
-        const expr = expressaoAntes(linha.slice(0, linha.length - ponto[0].length));
+        const antesPonto = linha.slice(0, linha.length - ponto[0].length);
+        const expr = expressaoAntes(antesPonto);
         const t = tipoDaExpressao(expr, vars, atual);
-        if (!t) return { suggestions: [] };
-        return { suggestions: membros(t.tipo, t.estatico).map((s) => ({ ...s, range })) };
+        // o que se espera aqui (int x = sc. → métodos que devolvem int primeiro)
+        const esperado = tipoEsperado(antesPonto.slice(0, antesPonto.length - expr.length), vars);
+        const lista: monaco.languages.CompletionItem[] = t ? membros(t.tipo, t.estatico).map((s) => {
+          const ret = typeof s.label === "string" ? "" : s.label.description || "";
+          const nota = esperado ? combina(ret, esperado) : 0;
+          return { ...s, range, sortText: (nota === 2 ? "0" : nota === 1 ? "05" : "") + s.sortText, preselect: nota === 2 };
+        }) : [];
+        // .sout, .var, .for, .if ... trocam a expressão inteira
+        if (expr && !/^\d/.test(expr) && !t?.estatico && !/^new\s/.test(expr)) {
+          const ini = pos.column - ponto[0].length - expr.length;
+          const fimPonto = pos.column - ponto[1].length;
+          lista.push(...postfix(expr, t?.tipo ?? null, range, new monaco.Range(pos.lineNumber, ini, pos.lineNumber, fimPonto)));
+        }
+        return { suggestions: lista };
       }
       const s: monaco.languages.CompletionItem[] = [];
+      const imp = importador(model);
       const depoisDeNew = /\bnew\s+\w*$/.test(linha);
       if (!depoisDeNew) {
         for (const sn of SNIPPETS) s.push({
           label: { label: sn.k, description: sn.d }, kind: L.CompletionItemKind.Snippet, insertText: sn.t, insertTextRules: L.CompletionItemInsertTextRule.InsertAsSnippet,
           detail: "atalho do J.J · " + sn.d, documentation: { value: "```java\n" + sn.t.replace(/\$\{\d+:([^}]*)\}/g, "$1").replace(/\$\d/g, "") + "\n```" }, sortText: "0" + sn.k, range,
-          additionalTextEdits: (sn.imp || []).flatMap((q) => editImport(model, q)),
+          additionalTextEdits: (sn.imp || []).flatMap((q) => imp(q)),
         });
         if (!avancada) for (const [nome, tipo] of vars) s.push({ label: { label: nome, description: tipo }, kind: L.CompletionItemKind.Variable, insertText: nome, sortText: "00" + nome, range });
         if (!avancada) for (const k of KEYWORDS) s.push({ label: k, kind: L.CompletionItemKind.Keyword, insertText: k, sortText: "3" + k, range });
       }
       if (avancada) return { suggestions: s };
       const doProjeto = new Set(projeto.map((c) => c.n));
-      const listaClasses = [...projeto, ...[...classes.values()].filter((c) => !doProjeto.has(c.n))];
+      // só as classes que começam com a letra digitada: o Monaco filtra o resto sem nos chamar de novo
+      const ini = palavra.word.slice(0, 1).toLowerCase();
+      const comeca = (c: ClasseIdx) => !ini || c.n[0].toLowerCase() === ini;
+      const listaClasses = [...projeto.filter(comeca), ...[...classes.values()].filter((c) => !doProjeto.has(c.n) && comeca(c))];
       for (const c of listaClasses) {
         const generico = !!c.g;
         const ctor = depoisDeNew && c.k2.length ? (generico ? `${c.n}<>($0)` : `${c.n}($0)`) : c.n;
@@ -392,7 +483,7 @@ export function registrarSugestoes() {
           label: { label: c.n, description: c.p || "seu projeto" }, kind: c.k === "i" ? L.CompletionItemKind.Interface : c.k === "e" ? L.CompletionItemKind.Enum : L.CompletionItemKind.Class,
           insertText: ctor, insertTextRules: L.CompletionItemInsertTextRule.InsertAsSnippet,
           detail: c.p ? `${c.p}.${c.n}` : `${c.n} (seu projeto)`, sortText: (c.p === "" ? "1" : PRIORIDADE.includes(c.p) ? "2" : "4") + c.n, range,
-          additionalTextEdits: c.p ? editImport(model, `${c.p}.${c.n}`) : [],
+          additionalTextEdits: c.p ? imp(`${c.p}.${c.n}`) : [],
         });
       }
       return { suggestions: s };
@@ -442,12 +533,40 @@ export function registrarSugestoes() {
   // correções rápidas a partir dos erros do javac
   L.registerCodeActionProvider("java", {
     provideCodeActions(model, _range, ctx) {
-      const acoes: monaco.languages.CodeAction[] = [];
+      const acoes: monaco.languages.CodeAction[] = acoesDasDicas(model, ctx.markers);
       for (const mk of ctx.markers) {
         const palavra = model.getWordAtPosition({ lineNumber: mk.startLineNumber, column: mk.startColumn });
         if (/cannot find symbol/.test(mk.message) && palavra) {
           const c = classes.get(palavra.word);
           if (c) acoes.push({ title: `Importar ${c.p}.${c.n}`, kind: "quickfix", diagnostics: [mk], isPreferred: true, edit: { edits: editImport(model, `${c.p}.${c.n}`).map((e) => ({ resource: model.uri, textEdit: e, versionId: undefined })) } });
+        }
+        const editar = (titulo: string, r: monaco.IRange, text: string) => acoes.push({ title: "J.J: " + titulo, kind: "quickfix", diagnostics: [mk], isPreferred: true, edit: { edits: [{ resource: model.uri, versionId: undefined, textEdit: { range: r, text } }] } });
+        const l = model.getLineContent(mk.startLineNumber);
+        // String no lugar de número vindo do Scanner: ler já como número
+        const tipo = /(String|int|double) cannot be converted to (int|double|long|String)/.exec(mk.message);
+        if (tipo && tipo[1] === "String" && /\.nextLine\(\)/.test(l)) {
+          const i = l.indexOf(".nextLine()") + 2, novo = tipo[2] === "double" ? "nextDouble" : tipo[2] === "long" ? "nextLong" : "nextInt";
+          editar(`Ler como número: ${novo}()`, new monaco.Range(mk.startLineNumber, i, mk.startLineNumber, i + 8), novo);
+        }
+        if (tipo && tipo[1] === "String" && !/\.nextLine\(\)/.test(l) && (tipo[2] === "int" || tipo[2] === "double")) {
+          const m = /=\s*([^;]+);/.exec(l);
+          if (m) { const ini = l.indexOf(m[1], m.index) + 1; editar(`Converter com ${tipo[2] === "int" ? "Integer.parseInt" : "Double.parseDouble"}(...)`, new monaco.Range(mk.startLineNumber, ini, mk.startLineNumber, ini + m[1].length), `${tipo[2] === "int" ? "Integer.parseInt" : "Double.parseDouble"}(${m[1].trim()})`); }
+        }
+        if (/possible lossy conversion from (double|long|float) to int/.test(mk.message)) {
+          const m = /=\s*([^;]+);/.exec(l);
+          if (m) { const ini = l.indexOf(m[1], m.index) + 1; editar("Converter com (int) (as casas decimais somem)", new monaco.Range(mk.startLineNumber, ini, mk.startLineNumber, ini + m[1].length), `(int) (${m[1].trim()})`); }
+        }
+        // método chamado do main sem static
+        const st = /non-static method (\w+)\(/.exec(mk.message);
+        if (st) {
+          const linhas = model.getLinesContent();
+          const i = linhas.findIndex((x) => new RegExp(`^\\s*(public|private|protected)?\\s*(?!static)[\\w<>\\[\\],\\s]+\\s+${st[1]}\\s*\\(`).test(x) && !/\bstatic\b/.test(x) && !/;\s*$/.test(x));
+          if (i >= 0) { const col = (linhas[i].match(/^\s*(public\s+|private\s+|protected\s+)?/) || [""])[0].length + 1; editar(`Marcar ${st[1]}() como static`, new monaco.Range(i + 1, col, i + 1, col), "static "); }
+        }
+        // arquivo terminou sem fechar uma chave
+        if (/reached end of file while parsing/.test(mk.message)) {
+          const n = model.getLineCount(), fim = model.getLineMaxColumn(n);
+          editar("Fechar a chave } que falta no fim", new monaco.Range(n, fim, n, fim), (model.getLineContent(n).trim() ? "\n" : "") + "}\n");
         }
         if (/';' expected/.test(mk.message)) {
           acoes.push({ title: "Colocar ; aqui", kind: "quickfix", diagnostics: [mk], isPreferred: true, edit: { edits: [{ resource: model.uri, versionId: undefined, textEdit: { range: new monaco.Range(mk.startLineNumber, mk.startColumn, mk.startLineNumber, mk.startColumn), text: ";" } }] } });
@@ -459,7 +578,35 @@ export function registrarSugestoes() {
 }
 
 /** Ações no editor (botão direito e Ctrl+Shift+P): geradores do J.J. */
+/**
+ * Ponto e vírgula esperto (como no IntelliJ): com o cursor dentro de `println(|)`,
+ * digitar ; pula os parênteses e põe o ; no fim da linha. Dentro de texto entre
+ * aspas e no cabeçalho do for, o ; fica onde está.
+ */
+export function pontoEVirgula(linha: string, coluna: number): { coluna: number; inserir: boolean } | null {
+  const antes = linha.slice(0, coluna - 1), depois = linha.slice(coluna - 1);
+  if (!/^[)\]]+\s*;?\s*$/.test(depois)) return null;
+  const semStr = antes.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/'(?:[^'\\]|\\.)*'/g, "''");
+  if ((semStr.match(/"/g) || []).length % 2 === 1) return null; // dentro de uma string
+  if (/\bfor\s*\(/.test(semStr)) return null; // for (int i = 0; ...)
+  const fim = linha.replace(/\s+$/, "");
+  if (fim.endsWith(";")) return { coluna: fim.length + 1, inserir: false };
+  return { coluna: fim.length + 1, inserir: true };
+}
+
 export function registrarAcoes(ed: monaco.editor.IStandaloneCodeEditor) {
+  ed.onKeyDown((ev) => {
+    if (ev.browserEvent.key !== ";" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const m = ed.getModel(), sel = ed.getSelection();
+    if (!m || !sel || !sel.isEmpty() || ed.getSelections()!.length > 1) return;
+    const r = pontoEVirgula(m.getLineContent(sel.startLineNumber), sel.startColumn);
+    if (!r) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const l = sel.startLineNumber;
+    if (r.inserir) ed.executeEdits("jj-ponto-virgula", [{ range: new monaco.Range(l, r.coluna, l, r.coluna), text: ";" }]);
+    ed.setPosition({ lineNumber: l, column: r.coluna + 1 });
+    ed.pushUndoStop();
+  });
   const grupo = "1_jj";
   ed.addAction({ id: "jj.ctor", label: "J.J: Gerar construtor com os campos", contextMenuGroupId: grupo, contextMenuOrder: 1, keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.Insert], run: (e) => gerar(e, "ctor") });
   ed.addAction({ id: "jj.getset", label: "J.J: Gerar getters e setters", contextMenuGroupId: grupo, contextMenuOrder: 2, run: (e) => gerar(e, "getset") });
@@ -467,4 +614,4 @@ export function registrarAcoes(ed: monaco.editor.IStandaloneCodeEditor) {
 }
 
 // exportado para testes
-export const _interno = { variaveis, tipoDaExpressao, expressaoAntes, sugestaoFantasma, lerClassesDoFonte, nomeDaPergunta, tipoDaPergunta };
+export const _interno = { tipoEsperado, postfix, variaveis, tipoDaExpressao, expressaoAntes, sugestaoFantasma, lerClassesDoFonte, nomeDaPergunta, tipoDaPergunta };

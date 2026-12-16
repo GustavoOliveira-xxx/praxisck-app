@@ -31,3 +31,24 @@ if (fixo === undefined) {
   };
   requestAnimationFrame(medir);
 }
+
+/**
+ * Resolução do canvas 3D: telas pequenas (painel do Mentor) ganham
+ * supersampling para o personagem não ficar serrilhado; telas grandes
+ * respeitam um teto de pixels por nível de qualidade.
+ */
+export function nitidez(largura, altura, n = nivel) {
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const alvo = dpr * [1, 1.5, 2][n];
+  const orcamento = [0.9e6, 1.8e6, 3.2e6][n];
+  const px = Math.max(1, largura * altura);
+  return Math.max(Math.min(dpr, 1.25), Math.min(alvo, Math.sqrt(orcamento / px), 3));
+}
+
+/** Texturas mais nítidas em ângulo (filtro anisotrópico) e mipmaps. */
+export function texturasNitidas(raiz, renderer) {
+  const max = renderer.capabilities.getMaxAnisotropy?.() || 1;
+  raiz.traverse((o) => [].concat(o.material || []).forEach((m) => {
+    for (const k of ["map", "normalMap", "emissiveMap", "roughnessMap", "metalnessMap"]) if (m[k]) { m[k].anisotropy = Math.min(8, max); m[k].needsUpdate = true; }
+  }));
+}

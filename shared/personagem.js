@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { emblemaSVG } from "./emblema.js";
-import { aoMudarQualidade } from "./desempenho.js";
+import { aoMudarQualidade, nitidez, texturasNitidas } from "./desempenho.js";
 
 const ARTIC = ["TORSO", "HEAD", "SHOULDER_L", "ELBOW_L", "WRIST_L", "SHOULDER_R", "ELBOW_R", "WRIST_R", "HIP_L", "KNEE_L", "ANKLE_L", "HIP_R", "KNEE_R", "ANKLE_R",
   ...[0, 1, 2, 3].flatMap((i) => [`FINGER_L_${i}`, `TIP_L_${i}`, `FINGER_R_${i}`, `TIP_R_${i}`]), "THUMB_L", "THUMB_R"];
@@ -286,7 +286,8 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
 
   const pivo = new THREE.Group(); cena.add(pivo);
   const raiz = new THREE.Group(); pivo.add(raiz);
-  const modelo = gltf.scene; raiz.add(modelo);
+  const modelo = gltf.scene; raiz.add(modelo); texturasNitidas(modelo, r);
+  let nivelQ = 2;
   modelo.updateMatrixWorld(true);
   const caixa = new THREE.Box3().setFromObject(modelo); const tam = caixa.getSize(new THREE.Vector3()); const centro = caixa.getCenter(new THREE.Vector3());
   const H = tam.y;
@@ -337,7 +338,7 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
   // enquadramento: palco inclui espaço para voo
   const alturaVoo = enquadre.alturaVoo ?? 0.5, margem = enquadre.margem ?? 1.08;
   function ajusta() {
-    const w = host.clientWidth || 300, h = host.clientHeight || 300; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const w = host.clientWidth || 300, h = host.clientHeight || 300; r.setPixelRatio(nitidez(w, h, nivelQ)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     const altura = H * (1 + alturaVoo) * margem, largura = Math.max(tam.x * 1.25, H * 0.92) * margem, k = 2 * Math.tan((cam.fov * PI) / 360);
     const dist = Math.max(altura / k, largura / (k * cam.aspect));
     const alvoY = H * (1 + alturaVoo) * 0.5 - H * 0.04;
@@ -345,7 +346,7 @@ export async function montarPersonagem(host, { glb, fps = 60, aoMudar, enquadre 
     fogo.pts.material.uniforms.uEscala.value = h * 1.15 / k / H * 2.2;
   }
   ajusta(); const ro = new ResizeObserver(ajusta); ro.observe(host);
-  const soltaQ = aoMudarQualidade((n) => { r.setPixelRatio(Math.min(devicePixelRatio, [0.8, 1.1, 1.5][n])); densidade = [0.45, 0.7, 1][n]; ajusta(); });
+  const soltaQ = aoMudarQualidade((n) => { nivelQ = n; densidade = [0.45, 0.7, 1][n]; ajusta(); });
 
   // molas por junta
   const est = {}; ARTIC.forEach((n) => (est[n] = { x: [0, 0, 0], v: [0, 0, 0] }));

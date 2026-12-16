@@ -5,7 +5,7 @@
 // Um único loop, FPS limitado, pausa fora da tela e respeita a qualidade global.
 
 import { emblemaSVG } from "./emblema.js";
-import { aoMudarQualidade } from "./desempenho.js";
+import { aoMudarQualidade, nitidez, texturasNitidas } from "./desempenho.js";
 import { ESTADOS_TOTEM } from "./mascote.js";
 
 const BASE = ["Base bevel", "Base steel plinth", "Green indicator ring", "Upper bevel", "Neck socket", "Amber socket seam"];
@@ -45,6 +45,7 @@ export async function montarJJ(host, { glb, manifesto, fps = 30, inicial = "inic
 
   // ---------- cabeça ----------
   const modelo = gltf.scene;
+  texturasNitidas(modelo, r);
   modelo.traverse((o) => { if (BASE.includes(o.name.replace(/_/g, " "))) o.visible = false; });
   const pivoCabeca = modelo.getObjectByName("HEAD_PIVOT") || modelo;
   modelo.updateMatrixWorld(true);
@@ -191,12 +192,13 @@ export async function montarJJ(host, { glb, manifesto, fps = 30, inicial = "inic
   let qualidadeAtual = 2;
   const enquadrar = () => {
     const w = host.clientWidth || 300, h = host.clientHeight || 300;
+    r.setPixelRatio(nitidez(w, h, qualidadeAtual));
     r.setSize(w, h, false); cam.aspect = w / h;
     const alvo = R * 3.05; const t = Math.tan((cam.fov * Math.PI) / 360);
     cam.position.set(0, 0, Math.max(alvo / (2 * t), alvo / (2 * t * cam.aspect)));
     cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
   };
-  const soltaQ = aoMudarQualidade((n) => { qualidadeAtual = n; r.setPixelRatio(Math.min(devicePixelRatio, [0.85, 1.1, 1.4][n])); enquadrar(); });
+  const soltaQ = aoMudarQualidade((n) => { qualidadeAtual = n; enquadrar(); });
   enquadrar(); const ro = new ResizeObserver(enquadrar); ro.observe(host);
 
   // ---------- loop ----------

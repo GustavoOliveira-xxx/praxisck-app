@@ -39,9 +39,28 @@ pub fn ler_diagnosticos(texto: &str, raiz: &Path) -> Vec<Diag> {
         let rel = caminho.strip_prefix(raiz).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| c[1].replace('\\', "/"));
         let grav = if &c[3] == "error" || &c[3] == "erro" { "erro" } else { "aviso" };
         let coluna = linhas.iter().skip(i + 1).take(4).find(|x| x.trim() == "^").and_then(|x| x.find('^')).map(|p| p as u32 + 1);
-        out.push(Diag { arquivo: rel, linha: c[2].parse().unwrap_or(1), coluna, gravidade: grav.into(), mensagem: c[4].to_string(), explicacao: didatica::compilacao(&c[4]) });
+        let ctx = didatica::Contexto::das_linhas(linhas.iter().skip(i + 1).take(8).copied());
+        out.push(Diag { arquivo: rel, linha: c[2].parse().unwrap_or(1), coluna, gravidade: grav.into(), mensagem: c[4].to_string(), explicacao: didatica::compilacao_com(&c[4], &ctx) });
     }
     out
+}
+
+/// Primeira linha da pilha (`at pacote.Classe.metodo(Classe.java:12)`) que é de
+/// um arquivo do projeto: devolve o caminho relativo e a linha.
+pub fn linha_do_erro(stderr: &str, raiz: &Path, fontes: &[PathBuf]) -> Option<(String, u32)> {
+    let re = Regex::new(r"^\s*at\s+([\w$.]+)\.[\w$<>]+\(([\w$]+\.java):(\d+)\)").unwrap();
+    for l in stderr.lines() {
+        let Some(c) = re.captures(l) else { continue };
+        // pacote.Classe(+$Interna) → pacote/  ;  arquivo vem do próprio quadro
+        let qual = c[1].split('$').next().unwrap_or(&c[1]);
+        let pacote = qual.rsplit_once('.').map(|(p, _)| p.replace('.', "/")).unwrap_or_default();
+        let fim = if pacote.is_empty() { c[2].to_string() } else { format!("{pacote}/{}", &c[2]) };
+        if let Some(f) = fontes.iter().find(|f| f.to_string_lossy().replace('\\', "/").ends_with(&format!("/{fim}"))) {
+            let rel = f.strip_prefix(raiz).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| fim.clone());
+            return Some((rel, c[3].parse().ok()?));
+        }
+    }
+    None
 }
 
 /// Bibliotecas do projeto: todo .jar em `lib/` ou `libs/` entra no classpath.
@@ -527,7 +546,17 @@ impl Runner {
         let err = erros.lock().unwrap().clone();
         match codigo {
             Some(0) => fim("sucesso", Some(0), None, Some(classe)),
-            c => fim("erro_execucao", c, didatica::execucao(&err), Some(classe)),
+            c => {
+                let mut explicacao = didatica::execucao(&err);
+                // aponta a linha do SEU código onde a exceção estourou
+                if let Some((rel, linha)) = linha_do_erro(&err, &raiz, fontes) {
+                    let titulo = err.lines().find(|l| l.contains("Exception") || l.contains("Error")).unwrap_or("erro em execução").trim().to_string();
+                    emitir(Evento::Diagnostico { arquivo: rel.clone(), linha, coluna: None, gravidade: "erro".into(), mensagem: titulo, explicacao: explicacao.clone() });
+                    let nome = rel.rsplit('/').next().unwrap_or(&rel).to_string();
+                    explicacao = Some(format!("{nome}, linha {linha}. {}", explicacao.unwrap_or_else(|| "O programa parou com uma exceção.".into())));
+                }
+                fim("erro_execucao", c, explicacao, Some(classe))
+            }
         }
     }
 
@@ -641,8 +670,10 @@ mod testes {
         let (_evs, fim) = rodar(&[("Main.java", "public class Main { public static void main(String[] a){ int z = 0; System.out.println(10 / z); } }")], None, 20, |_| {});
         assert_eq!(resultado(&fim), "erro_execucao");
         if let Evento::Fim { explicacao, .. } = fim {
-            assert!(explicacao.unwrap().contains("zero"));
+            let e = explicacao.unwrap();
+            assert!(e.contains("zero") && e.contains("Main.java, linha 1"), "{e}");
         }
+        assert!(_evs.iter().any(|e| matches!(e, Evento::Diagnostico { arquivo, linha: 1, .. } if arquivo == "Main.java")), "{_evs:?}");
     }
 
     #[test]

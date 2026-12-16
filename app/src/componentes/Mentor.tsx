@@ -62,6 +62,10 @@ export function Mentor(p: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ctrl = useRef<ControlePersonagem | null>(null);
   const [pausado, setPausado] = useState(false);
+  // corpo inteiro no painel (quando a arte do corpo foi importada); lembra a escolha
+  const [corpo, setCorpo] = useState(() => localStorage.getItem("praxis.jj.corpo") === "1");
+  const usaCorpo = corpo && !!p.mascote?.corpo;
+  const trocarCorpo = () => { const n = !corpo; setCorpo(n); localStorage.setItem("praxis.jj.corpo", n ? "1" : "0"); };
   const [carga, setCarga] = useState<"carregando" | "3d" | "2d" | "emblema">("carregando");
   const cabeca = p.mascote?.cabecaSvg ? convertFileSrc(p.mascote.cabecaSvg) : p.mascote?.cabeca ? convertFileSrc(p.mascote.cabeca) : null;
   const estadoRef = useRef(p.estado); estadoRef.current = p.estado;
@@ -80,11 +84,17 @@ export function Mentor(p: Props) {
       if (p.mascote?.totemAnimacoes) {
         try { manifesto = await (await fetch(convertFileSrc(p.mascote.totemAnimacoes))).json(); } catch { /* segue sem manifesto */ }
       }
-      const { montarJJ } = await import("../../../shared/jj.js");
       if (!vivo || !host.current) return;
       // cada montagem tem o próprio contêiner: uma instância descartada nunca apaga a outra
       const caixa = document.createElement("div"); caixa.className = "jj-caixa"; host.current.appendChild(caixa);
-      const c = await montarJJ(caixa, { glb: p.mascote?.totem ? convertFileSrc(p.mascote.totem) : null, manifesto, fps: 30, inicial: "inicializacao", aoCutucar: (n: number, r: string) => cutucar.current(n, r) });
+      let c: ControlePersonagem;
+      if (usaCorpo) {
+        const { montarPersonagem } = await import("../../../shared/personagem.js");
+        c = await montarPersonagem(caixa, { glb: convertFileSrc(p.mascote!.corpo!), enquadre: { margem: 1.04, alturaVoo: 0.28 }, inicial: "pousoHeroico", fps: 45, segueMouse: false });
+      } else {
+        const { montarJJ } = await import("../../../shared/jj.js");
+        c = await montarJJ(caixa, { glb: p.mascote?.totem ? convertFileSrc(p.mascote.totem) : null, manifesto, fps: 30, inicial: "inicializacao", aoCutucar: (n: number, r: string) => cutucar.current(n, r) });
+      }
       if (!vivo) { c.destruir(); caixa.remove(); return; }
       host.current?.querySelectorAll(".jj-caixa").forEach((d) => { if (d !== caixa) d.remove(); });
       ctrl.current = c; c.estado(estadoRef.current);
@@ -96,7 +106,7 @@ export function Mentor(p: Props) {
      }
     })();
     return () => { vivo = false; ctrl.current?.destruir(); ctrl.current = null; host.current?.replaceChildren(); };
-  }, [p.mascote?.totem, p.ativo]);
+  }, [p.mascote?.totem, p.mascote?.corpo, p.ativo, usaCorpo]);
 
   useEffect(() => { ctrl.current?.estado(p.estado); }, [p.estado]);
   useEffect(() => { ctrl.current?.falar?.(p.fala); }, [p.fala]);
@@ -118,7 +128,7 @@ export function Mentor(p: Props) {
       {/* o Mentor fica montado (só escondido e pausado) para o J.J 3D não sumir ao trocar de aba */}
       <div className="contexto__mentor" style={{ display: aba === "mentor" ? "contents" : "none" }}>
           {p.ativo ? (
-            <div className="palco-mascote">
+            <div className={`palco-mascote${usaCorpo ? " palco-mascote--corpo" : ""}`}>
               <div className="palco-mascote__fundo" /><div className="palco-mascote__grade" />
               <div className="palco-mascote__alvo" ref={host} />
               {carga === "carregando" && <span className="jj-carregando"><span className="giro" /> chamando o J.J…</span>}
@@ -128,7 +138,13 @@ export function Mentor(p: Props) {
               )}
               <div className="palco-mascote__base" />
               <span className={`palco-mascote__estado ${tom}`}><b className="jj-nome">J.J</b>{NOMES[p.estado] ?? p.estado}</span>
-              {p.mascote?.totem && <span className="jj-dica">clique para cutucar · arraste para girar</span>}
+              {p.mascote?.totem && !usaCorpo && <span className="jj-dica">clique para cutucar · arraste para girar</span>}
+              {p.mascote?.corpo && (
+                <button className="palco-mascote__pausa palco-mascote__corpo" onClick={trocarCorpo} aria-pressed={usaCorpo}
+                  aria-label={usaCorpo ? "Mostrar só a cabeça do J.J" : "Mostrar o J.J de corpo inteiro"} title={usaCorpo ? "Só a cabeça" : "Corpo inteiro"}>
+                  <Icone nome={usaCorpo ? "pouso" : "foguete"} />
+                </button>
+              )}
               <button className="palco-mascote__pausa" onClick={() => setPausado(!pausado)} aria-label={pausado ? "Retomar animação" : "Pausar animação"} title={pausado ? "Retomar animação" : "Pausar animação"}>
                 <Icone nome={pausado ? "play" : "pausa"} />
               </button>

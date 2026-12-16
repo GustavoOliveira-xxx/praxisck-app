@@ -21,6 +21,9 @@ export type Evento =
   | { tipo: "fim"; resultado: Resultado; codigo: number | null; duracaoMs: number; explicacao: string | null; classePrincipal: string | null };
 export type Resultado = "sucesso" | "erro_compilacao" | "erro_execucao" | "cancelado" | "tempo_esgotado" | "erro_config";
 
+export type Modelo = "console" | "livre" | "api-cliente" | "api-servidor" | "cpf";
+export interface RespostaHttp { status: number; textoStatus: string; tipo: string; corpo: string; truncado: boolean; ms: number }
+
 export const erroTexto = (e: unknown) => (typeof e === "object" && e && "mensagem" in e ? (e as ErroNucleo).mensagem : String(e));
 export const erroCodigo = (e: unknown) => (typeof e === "object" && e && "codigo" in e ? (e as ErroNucleo).codigo : "");
 
@@ -38,7 +41,7 @@ export const api = {
   renomear: (raiz: string, de: string, para: string) => invoke<string>("item_renomear", { raiz, de, para }),
   excluir: (raiz: string, rel: string) => invoke<void>("item_excluir", { raiz, rel }),
   pastaProjetos: () => invoke<string>("pasta_projetos"),
-  projetoNovo: (pai: string, nome: string, modelo: "console" | "livre") => invoke<string>("projeto_novo", { pai, nome, modelo }),
+  projetoNovo: (pai: string, nome: string, modelo: Modelo) => invoke<string>("projeto_novo", { pai, nome, modelo }),
   recentes: (raiz?: string) => invoke<Recente[]>("recentes", { raiz }),
   executar: (pedido: { raiz: string; jdkHome: string; classe?: string | null; timeoutS: number; entrada?: string | null }, aoEvento: (e: Evento) => void) => {
     const canal = new Channel<Evento>();
@@ -48,6 +51,7 @@ export const api = {
   stdin: (texto: string) => invoke<void>("stdin_enviar", { texto }),
   stdinFechar: () => invoke<void>("stdin_fechar"),
   cancelar: () => invoke<boolean>("cancelar"),
+  httpTestar: (pedido: { metodo: string; url: string; corpo: string | null; tipo: string | null }) => invoke<RespostaHttp>("http_testar", { pedido }),
   notas: () => invoke<Nota[]>("notas"),
   notaSalvar: (id: number | null, titulo: string, corpo: string, alvo: string | null) => invoke<number>("nota_salvar", { id, titulo, corpo, alvo }),
   notaExcluir: (id: number) => invoke<void>("nota_excluir", { id }),

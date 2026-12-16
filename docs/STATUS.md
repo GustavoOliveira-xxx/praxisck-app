@@ -1,6 +1,6 @@
 # Status do Praxis CK
 
-Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do responsável ainda.
+Atualizado em 15/12/2026. Só fatos observados; nada aqui foi medido no PC do responsável ainda.
 
 ## Marcos
 
@@ -12,12 +12,12 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 | M3 Academy | não iniciado | Painel informa o marco. |
 | M4 Desafios e missões | não iniciado | Painel informa o marco. Execuções já são registradas no banco. |
 | M5 Mentor Gemini e visualizador | não iniciado | O J.J (cabeça 3D dentro da engrenagem do emblema, com 2D de reserva) reage às execuções e à verificação, dá dicas de erro com textos prontos, offline, aparece no título, no onboarding e no ícone da janela (gerado na hora a partir dos arquivos privados). Importação automática a partir de Documentos/Downloads/Área de Trabalho. **Falta**: sugestões "inteligentes" de lógica com IA (Gemini). |
-| M6 UX, desempenho, segurança | contínuo | Landing com regulador automático de qualidade. Benchmarks no PC alvo pendentes. |
+| M6 UX, desempenho, segurança | contínuo | Landing com regulador automático de qualidade; laboratório com 4 propostas de landing em `site/lab/` publicado pelo GitHub Pages (`.github/workflows/pages.yml`, só `site/` e `shared/`, nunca arte privada). Nitidez do 3D adaptada à tela e ao nível de qualidade. Benchmarks no PC alvo pendentes. |
 | M7 Instalador e release | não iniciado | Instalador NSIS é gerado pelo CI como artefato; não há release publicado. |
 
 ## Testes que rodaram de fato
 
-`cargo test` no núcleo, em Linux com OpenJDK 21 (28 testes, todos passando; os 2 do analisador rodam quando o pacote do jdtls e um JDK 25 são indicados por variável de ambiente):
+`cargo test` no núcleo, em Linux com OpenJDK 21 (34 testes passando em 4 rodadas seguidas; numa rodada anterior 1 falhou sem identificação, possível instabilidade; os 2 do analisador rodam quando o pacote do jdtls e um JDK 25 são indicados por variável de ambiente):
 
 - compila e executa projeto com packages e várias classes, lendo inteiro pelo Scanner;
 - erro de compilação gera diagnóstico com linha e não executa nada;
@@ -35,11 +35,17 @@ Atualizado em 14/12/2026. Só fatos observados; nada aqui foi medido no PC do re
 - entrada com acentos ("José Ação") chega inteira ao Scanner;
 - Executar reaproveita as classes da verificação quando os fontes, as libs e o JDK são os mesmos; qualquer edição depois da verificação, ou verificação com erro, força nova compilação (nunca roda classe velha). Medido com 7 classes no JDK 25 (Linux, 4 núcleos): Executar caiu de 0,47 a 0,57 s para 0,054 a 0,058 s;
 - índice de sugestões gerado do JDK e reaproveitado do cache;
+- explicações do J.J usam o contexto do javac (símbolo, local, tipo exigido e recebido) e erros de rede/API (porta em uso, conexão recusada, host desconhecido);
+- exceção em execução aponta arquivo e linha do próprio projeto e vira item em Problemas;
+- testador de requisições só aceita localhost (127.0.0.1, ::1) e lê status, tipo e corpo de um servidor local;
+- modelos "Cliente de API", "Minha primeira API" e "Validador de CPF" criam projeto com `Main.java` e objetivos;
 - análise avançada: mensagens LSP separadas corretamente, pacote com SHA-256 errado recusado sem instalar nada, download real de download.eclipse.org instalado, e sugestão de `preco` dentro de `itens.forEach(it -> it.)`.
 
 Também testado no app real (Linux, tela virtual): entrada no terminal com Scanner, sugestão `sout`, membros de `String`, "J.J sugere" para pergunta de preço, cases do menu e construtor, verificação ao abrir e ao corrigir, importação automática do J.J.
 Análise avançada no app real: instalar pelo botão em Ajustes (download, conferência e início em poucos segundos), status "J.J entende seu código", erro ao vivo traduzido ("J.J: Item não tem um método getNome()..."), membros após `porNome.get("Pastel").get(0).` e dentro de lambda, ajuda de parâmetros `forEach(Consumer<? super Item> action)`, correção rápida "Criar método 'getNome()'" gravada no `Item.java` fechado. Memória medida do analisador com esse projeto: 261 MB. Ao fechar o app ele encerra junto (Linux: pelo evento de saída e, em último caso, sozinho em ~10 s; Windows: Job Object). Nada é criado na pasta do projeto.
 
+Nesta rodada (Linux, tela virtual, app real): J.J de corpo inteiro na tela de boas-vindas e no Mentor (botão alterna totem/corpo), comemoração no canto ao rodar certo pela 1ª vez ou depois de corrigir, erro em execução com "Main.java, linha 7" no J.J e em Problemas, Executar reaproveitando a verificação (0,06 s). Modelo "Minha primeira API" rodando sem tempo limite; aba Requisições: GET /ola → 200 com JSON formatado, POST /tarefas → 201, API desligada → explicação de conexão recusada, porta ocupada → BindException explicada na linha 25.
+Editor (Playwright, mesmo Monaco do app): `sout`+Enter+`"oi"`+`;` termina em `System.out.println("oi");` com o cursor depois do `;`; `int n = in.` traz `nextInt` primeiro; `nomes.for` vira `for (String nome : nomes) {`; `;` dentro de string ou no cabeçalho do `for` não pula. Tempo de tecla até a lista de sugestões num arquivo de 500 linhas: de 180 a 194 ms para 116 a 126 ms (arquivo pequeno: ~120 ms nos dois). Dicas de lógica do J.J (sublinhado amarelo com correção): `==` entre Strings, divisão inteira guardada em double, `;` logo após if/for/while, `nextLine()` depois de `nextInt()`, laço que nunca termina.
 No Windows, os mesmos testes rodam no GitHub Actions (`.github/workflows/desktop.yml`), incluindo o Job Object.
 
 ## Limitações conhecidas

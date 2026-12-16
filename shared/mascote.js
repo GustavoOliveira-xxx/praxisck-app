@@ -3,6 +3,7 @@
 // Pausa fora da tela/janela oculta; limita DPR e FPS; libera GPU ao destruir.
 
 import { emblemaSVG } from "./emblema.js";
+import { qualidade, nitidez, texturasNitidas } from "./desempenho.js";
 
 // mapeamentos do ASSET_INTEGRATION.md
 export const ESTADOS_TOTEM = {
@@ -45,7 +46,6 @@ export async function montarMascote(host, { glb, manifesto, estados = ESTADOS_TO
   let r;
   try { r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" }); }
   catch { return usarSubstituto(); }
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
 
   const cena = new THREE.Scene();
@@ -57,7 +57,7 @@ export async function montarMascote(host, { glb, manifesto, estados = ESTADOS_TO
   const ambar = new THREE.PointLight("#f5b84d", 4, 8); ambar.position.set(1.6, -0.4, 1.4); cena.add(ambar);
 
   const pivo = new THREE.Group(); cena.add(pivo);
-  const modelo = gltf.scene; pivo.add(modelo);
+  const modelo = gltf.scene; pivo.add(modelo); texturasNitidas(modelo, r);
   modelo.rotation.y = enquadre.rotacao || 0;
 
   const caixa = new THREE.Box3().setFromObject(modelo); const centro = caixa.getCenter(new THREE.Vector3()); const tam = caixa.getSize(new THREE.Vector3());
@@ -92,7 +92,7 @@ export async function montarMascote(host, { glb, manifesto, estados = ESTADOS_TO
     tocar(repouso); estadoAtual = "repouso"; aoMudar?.("repouso");
   });
 
-  function ajusta() { const w = host.clientWidth || 300, h = host.clientHeight || 300; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); enquadrar(); }
+  function ajusta() { const w = host.clientWidth || 300, h = host.clientHeight || 300; r.setPixelRatio(nitidez(w, h, qualidade())); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); enquadrar(); }
   ajusta(); const ro = new ResizeObserver(ajusta); ro.observe(host);
 
   let visivel = true, ativo = true, ultimo = 0, rodando = false; const relogio = new THREE.Clock();

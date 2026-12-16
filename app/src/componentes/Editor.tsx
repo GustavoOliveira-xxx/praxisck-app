@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { monaco, linguagemDe } from "../monaco";
 import { Icone } from "./base";
 import { registrarAcoes, registrarSugestoes } from "../sugestoes";
+import { aplicarDicas } from "../dicas";
 import { lspCobre, registrarLsp } from "../lsp";
 
 export interface Aba { rel: string; texto: string; salvo: string; mtime: number | null }
@@ -40,12 +41,16 @@ export function Editor(p: Props) {
       "semanticHighlighting.enabled": false, guides: { indentation: true, bracketPairs: true },
       inlineSuggest: { enabled: true, mode: "subwordSmart" }, quickSuggestions: { other: true, comments: false, strings: false }, suggestOnTriggerCharacters: true,
       suggest: { showWords: false, preview: true, selectionMode: "always", localityBonus: true }, parameterHints: { enabled: true }, lightbulb: { enabled: "on" },
-      snippetSuggestions: "top", tabCompletion: "on", acceptSuggestionOnEnter: "on",
+      snippetSuggestions: "inline", quickSuggestionsDelay: 0, tabCompletion: "on", acceptSuggestionOnEnter: "on",
     } as monaco.editor.IStandaloneEditorConstructionOptions);
     registrarSugestoes();
     registrarLsp();
     registrarAcoes(e);
+    let tDicas = 0;
+    const dicas = () => { clearTimeout(tDicas); tDicas = window.setTimeout(() => { const m = e.getModel(); if (m) aplicarDicas(m); }, 350); };
+    e.onDidChangeModel(dicas);
     e.onDidChangeModelContent(() => {
+      dicas();
       const m = e.getModel(); if (!m) return;
       const rel = (m as unknown as { praxisRel?: string }).praxisRel; if (rel) cb.current.aoMudar(rel, m.getValue());
     });

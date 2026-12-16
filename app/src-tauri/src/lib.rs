@@ -10,6 +10,7 @@ mod indice;
 mod jdk;
 mod lsp;
 mod processo;
+mod requisicao;
 mod runner;
 mod workspace;
 
@@ -115,6 +116,12 @@ fn item_renomear(raiz: String, de: String, para: String) -> Res<String> {
 #[tauri::command]
 fn item_excluir(raiz: String, rel: String) -> Res<()> {
     workspace::excluir(&raiz, &rel)
+}
+
+/// Testador de requisições da aba "Requisições": só localhost (ver requisicao.rs).
+#[tauri::command]
+async fn http_testar(pedido: requisicao::Pedido) -> Res<requisicao::Resposta> {
+    tauri::async_runtime::spawn_blocking(move || requisicao::enviar(pedido)).await.map_err(|_| Erro::novo("interno", "falha na requisição"))?
 }
 
 #[tauri::command]
@@ -489,6 +496,7 @@ pub fn run() {
             item_criar,
             item_renomear,
             item_excluir,
+            http_testar,
             projeto_novo,
             pasta_projetos,
             recentes,

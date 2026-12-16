@@ -30,6 +30,9 @@ pub struct Caso {
     pub saida: String,
     #[serde(default)]
     pub oculto: bool,
+    /// roda a classe de teste do pacote (harness) em vez do main do aluno
+    #[serde(default)]
+    pub harness: bool,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -47,6 +50,10 @@ pub struct Pedido {
     /// o código é diferente do inicial (só então conta como tentativa real)
     #[serde(default)]
     pub alterado: bool,
+    /// classe de teste do próprio pacote de conteúdo (nunca de pacote externo):
+    /// chama os métodos do aluno direto, para avaliar métodos além da saída
+    #[serde(default)]
+    pub harness: Option<String>,
 }
 fn comparador_padrao() -> String {
     "exato".into()
@@ -242,8 +249,28 @@ pub fn avaliar(p: &Pedido, staging_base: &Path) -> Res<Avaliacao> {
     let (arquivo, completo) = nomes(&p.codigo);
     let fonte = src.join(format!("{arquivo}.java"));
     std::fs::write(&fonte, &p.codigo)?;
+    let mut lista = format!("\"{}\"\n", fonte.to_string_lossy().replace('\\', "/"));
+    let teste = match &p.harness {
+        Some(h) => {
+            if h.len() > LIMITE_CODIGO {
+                return Err(Erro::novo("grande", "Teste grande demais."));
+            }
+            let (arq, classe) = nomes(h);
+            if arq == arquivo {
+                return Err(Erro::novo("harness", "A classe de teste tem o mesmo nome da sua classe."));
+            }
+            let f = src.join(format!("{arq}.java"));
+            std::fs::write(&f, h)?;
+            lista.push_str(&format!("\"{}\"\n", f.to_string_lossy().replace('\\', "/")));
+            Some((format!("{arq}.java"), classe))
+        }
+        None => None,
+    };
+    if p.casos.iter().any(|c| c.harness) && teste.is_none() {
+        return Err(Erro::novo("harness", "Caso pede a classe de teste, mas ela não veio."));
+    }
     let argfile = pasta.0.join("fontes.txt");
-    std::fs::write(&argfile, format!("\"{}\"\n", fonte.to_string_lossy().replace('\\', "/")))?;
+    std::fs::write(&argfile, lista)?;
 
     // ---------- compilação ----------
     let filho = runner::comando_javac(&javac, &home, &src, &classes, &argfile).spawn()?;
@@ -264,7 +291,17 @@ pub fn avaliar(p: &Pedido, staging_base: &Path) -> Res<Avaliacao> {
     };
     let texto = format!("{}{}", String::from_utf8_lossy(&saida.stdout), String::from_utf8_lossy(&saida.stderr));
     if !saida.status.success() {
-        let diags: Vec<Diag> = runner::ler_diagnosticos(&texto, &src).into_iter().filter(|d| d.gravidade == "erro").collect();
+        let todos: Vec<Diag> = runner::ler_diagnosticos(&texto, &src).into_iter().filter(|d| d.gravidade == "erro").collect();
+        // erro dentro da classe de teste: o aluno não vê esse arquivo, então
+        // vira uma mensagem sobre o método esperado, sem marca no editor
+        let (no_teste, diags): (Vec<Diag>, Vec<Diag>) = todos.into_iter().partition(|d| teste.as_ref().is_some_and(|(a, _)| d.arquivo.ends_with(a.as_str())));
+        if diags.is_empty() {
+            if let Some(d) = no_teste.first() {
+                let msg = format!("O teste chama os seus métodos e não encontrou o que esperava: {}", d.mensagem);
+                let exp = Some("Confira no enunciado o nome, os tipos dos parâmetros e o tipo de retorno de cada método, e se ele é static. O teste chama, por exemplo, Main.somar(2.0, 3.0).".to_string());
+                return Ok(pronto("compilacao", msg, exp, vec![], vec![]));
+            }
+        }
         let explicacao = diags.iter().find_map(|d| d.explicacao.clone());
         let msg = match diags.first() {
             Some(d) => format!("Não compilou: linha {}: {}", d.linha, d.mensagem),
@@ -277,7 +314,13 @@ pub fn avaliar(p: &Pedido, staging_base: &Path) -> Res<Avaliacao> {
     let resultados: Vec<(usize, std::io::Result<Rodada>)> = std::thread::scope(|s| {
         let mut feitos = Vec::new();
         for lote in p.casos.iter().enumerate().collect::<Vec<_>>().chunks(4) {
-            let hs: Vec<_> = lote.iter().map(|(i, c)| (*i, s.spawn(|| rodar_caso(&java, &classes, &completo, &c.entrada, &pasta.0)))).collect();
+            let hs: Vec<_> = lote.iter().map(|(i, c)| (*i, s.spawn(|| {
+                let classe = match (&teste, c.harness) {
+                    (Some((_, t)), true) => t.as_str(),
+                    _ => completo.as_str(),
+                };
+                rodar_caso(&java, &classes, classe, &c.entrada, &pasta.0)
+            }))).collect();
             for (i, h) in hs {
                 feitos.push((i, h.join().unwrap_or_else(|_| Err(std::io::Error::other("falha")))));
             }
@@ -419,10 +462,10 @@ mod testes {
         crate::jdk::detectar().into_iter().next().map(|j| j.home).expect("os testes da Academy precisam de um JDK")
     }
     fn pedido(codigo: &str, casos: Vec<Caso>) -> Pedido {
-        Pedido { exercicio: "t".into(), versao: 1, codigo: codigo.into(), jdk_home: jdk(), casos, comparador: "contem".into(), alterado: true }
+        Pedido { exercicio: "t".into(), versao: 1, codigo: codigo.into(), jdk_home: jdk(), casos, comparador: "contem".into(), alterado: true, harness: None }
     }
     fn caso(e: &str, s: &str, oculto: bool) -> Caso {
-        Caso { entrada: e.into(), saida: s.into(), oculto }
+        Caso { entrada: e.into(), saida: s.into(), oculto, harness: false }
     }
     const DOBRO: &str = "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] a) {\n    Scanner sc = new Scanner(System.in);\n    int n = sc.nextInt();\n    System.out.println(\"Dobro: \" + (n * 2));\n  }\n}\n";
 
@@ -455,6 +498,32 @@ mod testes {
     }
 
     #[test]
+    fn harness_chama_os_metodos() {
+        let cache = tempfile::tempdir().unwrap();
+        let aluno = "public class Main {\n  static int dobro(int x) { return x * 2; }\n  public static void main(String[] a) { System.out.println(\"oi\"); }\n}\n";
+        let teste = "public class TesteMissao {\n  public static void main(String[] a) { System.out.println(\"dobro(4) = \" + Main.dobro(4)); }\n}\n";
+        let p = |codigo: &str| Pedido {
+            harness: Some(teste.into()),
+            ..pedido(codigo, vec![Caso { entrada: String::new(), saida: "dobro(4) = 8".into(), oculto: false, harness: true }, caso("", "oi", false)])
+        };
+        let ok = avaliar(&p(aluno), cache.path()).unwrap();
+        assert_eq!(ok.categoria, "aprovado", "{ok:?}");
+
+        let errado = avaliar(&p(&aluno.replace("x * 2", "x + 2")), cache.path()).unwrap();
+        assert_eq!(errado.categoria, "saida");
+        assert!(!errado.casos[0].passou && errado.casos[1].passou);
+
+        // método ausente: o erro é no arquivo de teste, e vira mensagem sem marca no editor
+        let falta = avaliar(&p(&aluno.replace("dobro", "dobrar")), cache.path()).unwrap();
+        assert_eq!(falta.categoria, "compilacao");
+        assert!(falta.diagnosticos.is_empty() && falta.mensagem.contains("teste chama"), "{falta:?}");
+
+        // caso que pede harness sem harness é recusado
+        let sem = Pedido { harness: None, ..p(aluno) };
+        assert!(avaliar(&sem, cache.path()).is_err());
+    }
+
+    #[test]
     #[ignore = "leva 15 s; rode com --ignored"]
     fn tempo_esgotado() {
         let cache = tempfile::tempdir().unwrap();
@@ -479,9 +548,135 @@ mod conteudo_academy {
         v[k].as_str().unwrap_or_else(|| panic!("campo {k} ausente em {v}")).to_string()
     }
 
+    /// Um exercício (de assunto, desafio ou missão): campos mínimos, a solução
+    /// passa em todos os casos e o código inicial ainda não passa.
+    fn checar(rotulo: &str, e: &Value, inicial: &str, solucao: &str, harness: Option<String>, home: &str, cache: &Path) -> Vec<String> {
+        let mut f = Vec::new();
+        assert!(e["dicas"].as_array().unwrap().len() >= 3, "{rotulo}: dicas");
+        assert!(!texto(e, "enunciado").is_empty() && !texto(e, "solucaoComentario").is_empty(), "{rotulo}: enunciado e comentário");
+        assert!(matches!(texto(e, "comparador").as_str(), "exato" | "contem"), "{rotulo}: comparador");
+        let casos: Vec<Caso> = serde_json::from_value(e["casos"].clone()).unwrap();
+        assert!(casos.iter().any(|c| !c.oculto), "{rotulo}: precisa de caso público");
+        assert!(casos.len() <= MAX_CASOS, "{rotulo}: casos demais");
+        assert_eq!(casos.iter().any(|c| c.harness), harness.is_some(), "{rotulo}: harness e casos com harness andam juntos");
+        let pedido = |codigo: &str| Pedido {
+            exercicio: rotulo.into(),
+            versao: e["versao"].as_u64().unwrap() as u32,
+            codigo: codigo.into(),
+            jdk_home: home.into(),
+            casos: casos.clone(),
+            comparador: texto(e, "comparador"),
+            alterado: true,
+            harness: harness.clone(),
+        };
+        let sol = avaliar(&pedido(solucao), cache).unwrap();
+        if sol.categoria != "aprovado" {
+            f.push(format!("{rotulo}: solução {} {} {:?}", sol.categoria, sol.mensagem, sol.casos.iter().filter(|c| !c.passou).map(|c| (&c.esperado, &c.obtido)).collect::<Vec<_>>()));
+        }
+        let ini = avaliar(&pedido(inicial), cache).unwrap();
+        let compila = e["inicialCompila"].as_bool().unwrap_or(true);
+        if ini.categoria == "aprovado" || (compila && ini.categoria == "compilacao") || (!compila && ini.categoria != "compilacao") {
+            f.push(format!("{rotulo}: código inicial deu {} {} (inicialCompila={compila})", ini.categoria, ini.mensagem));
+        }
+        f
+    }
+
+    fn jdk_home() -> String {
+        crate::jdk::detectar().into_iter().next().map(|j| j.home).expect("precisa de um JDK")
+    }
+
+    /// Roda as checagens em paralelo, uma thread por item.
+    fn em_paralelo(itens: Vec<Box<dyn FnOnce() -> Vec<String> + Send + '_>>) -> Vec<String> {
+        std::thread::scope(|s| {
+            let hs: Vec<_> = itens.into_iter().map(|t| s.spawn(t)).collect();
+            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        })
+    }
+
+    #[test]
+    fn conteudo_desafios() {
+        let home = jdk_home();
+        let academy = raiz();
+        let raiz = academy.join("../desafios");
+        let man: Value = serde_json::from_str(&std::fs::read_to_string(raiz.join("manifest.json")).unwrap()).unwrap();
+        assert_eq!(man["schemaVersion"], 1);
+        let comps = man["competencias"].as_object().unwrap();
+        let mods: HashSet<String> = {
+            let m: Value = serde_json::from_str(&std::fs::read_to_string(academy.join("manifest.json")).unwrap()).unwrap();
+            m["modules"].as_array().unwrap().iter().map(|x| texto(x, "id")).collect()
+        };
+        let ids: Vec<String> = man["desafios"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+        assert!(ids.len() >= 12 && ids.iter().collect::<HashSet<_>>().len() == ids.len(), "ids únicos");
+        let cache = tempfile::tempdir().unwrap();
+        let (home, cache_p, raiz) = (&home, cache.path(), &raiz);
+        let mut por_modulo = std::collections::HashMap::new();
+        let mut tarefas: Vec<Box<dyn FnOnce() -> Vec<String> + Send>> = Vec::new();
+        for id in &ids {
+            let pasta = raiz.join(id);
+            let ler = |n: &str| std::fs::read_to_string(pasta.join(n)).unwrap_or_else(|_| panic!("desafio {id}: falta {n}"));
+            let j: Value = serde_json::from_str(&ler("desafio.json")).unwrap();
+            assert_eq!(&texto(&j, "id"), id);
+            let m = texto(&j, "modulo");
+            assert!(mods.contains(&m), "desafio {id}: módulo {m} não existe");
+            *por_modulo.entry(m).or_insert(0) += 1;
+            assert!(matches!(texto(&j, "dificuldade").as_str(), "facil" | "medio" | "desafio"));
+            for c in j["competencias"].as_array().unwrap() {
+                assert!(comps.contains_key(c.as_str().unwrap()), "desafio {id}: competência {c} sem nome");
+            }
+            assert!(!j["restricoes"].as_array().unwrap().is_empty(), "desafio {id}: restrições");
+            let harness = j["harness"].as_str().map(|h| ler(h));
+            let (ini, sol) = (ler("inicial.java"), ler("solucao.java"));
+            let rot = format!("desafio.{id}");
+            tarefas.push(Box::new(move || checar(&rot, &j, &ini, &sol, harness, home, cache_p)));
+        }
+        for m in ["fundamentos", "entrada-decisao", "repeticao", "metodos"] {
+            assert!(por_modulo.get(m).copied().unwrap_or(0) >= 3, "poucos desafios em {m}");
+        }
+        let falhas = em_paralelo(tarefas);
+        assert!(falhas.is_empty(), "\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn conteudo_projetos() {
+        let home = jdk_home();
+        let raiz = raiz().join("../projetos");
+        let man: Value = serde_json::from_str(&std::fs::read_to_string(raiz.join("manifest.json")).unwrap()).unwrap();
+        assert_eq!(man["schemaVersion"], 1);
+        let cache = tempfile::tempdir().unwrap();
+        let (home, cache_p) = (&home, cache.path());
+        let mut tarefas: Vec<Box<dyn FnOnce() -> Vec<String> + Send>> = Vec::new();
+        for pid in man["projetos"].as_array().unwrap() {
+            let pid = pid.as_str().unwrap();
+            let pasta = raiz.join(pid);
+            let p: Value = serde_json::from_str(&std::fs::read_to_string(pasta.join("projeto.json")).unwrap()).unwrap();
+            assert_eq!(texto(&p, "id"), pid);
+            assert!(!texto(&p, "conclusao").is_empty());
+            let missoes = p["missoes"].as_array().unwrap();
+            if pid == "calculadora" {
+                assert_eq!(missoes.len(), 5, "a calculadora tem 5 missões");
+            }
+            for m in missoes {
+                let mid = m.as_str().unwrap();
+                let pm = pasta.join(mid);
+                let ler = |n: &str| std::fs::read_to_string(pm.join(n)).unwrap_or_else(|_| panic!("{pid}.{mid}: falta {n}"));
+                let j: Value = serde_json::from_str(&ler("missao.json")).unwrap();
+                assert_eq!(texto(&j, "id"), mid);
+                assert!(ler("introducao.md").len() > 400, "{pid}.{mid}: introdução curta");
+                assert!(j["fluxograma"].as_array().unwrap().len() >= 3, "{pid}.{mid}: fluxograma");
+                assert!(j["checklist"].as_array().unwrap().len() >= 3, "{pid}.{mid}: checklist");
+                let harness = j["harness"].as_str().map(|h| ler(h));
+                let (ini, sol) = (ler("inicial.java"), ler("solucao.java"));
+                let rot = format!("projeto.{pid}.{mid}");
+                tarefas.push(Box::new(move || checar(&rot, &j, &ini, &sol, harness, home, cache_p)));
+            }
+        }
+        let falhas = em_paralelo(tarefas);
+        assert!(falhas.is_empty(), "\n{}", falhas.join("\n"));
+    }
+
     #[test]
     fn conteudo_academy() {
-        let home = crate::jdk::detectar().into_iter().next().map(|j| j.home).expect("precisa de um JDK");
+        let home = jdk_home();
         let man: Value = serde_json::from_str(&std::fs::read_to_string(raiz().join("manifest.json")).unwrap()).unwrap();
         assert_eq!(man["schemaVersion"], 1);
         let mut ids = HashSet::new();
@@ -528,9 +723,10 @@ mod conteudo_academy {
                             versao: 1,
                             codigo: ler("exemplo.java"),
                             jdk_home: home.clone(),
-                            casos: vec![Caso { entrada: j["exemploEntrada"].as_str().unwrap_or("").into(), saida: String::new(), oculto: false }],
+                            casos: vec![Caso { entrada: j["exemploEntrada"].as_str().unwrap_or("").into(), saida: String::new(), oculto: false, harness: false }],
                             comparador: "contem".into(),
                             alterado: false,
+                            harness: None,
                         };
                         let r = avaliar(&ex, cache).unwrap();
                         if r.categoria != "aprovado" {
@@ -541,28 +737,7 @@ mod conteudo_academy {
                         assert_eq!(difs, ["facil", "medio", "desafio"], "{tid}: três exercícios fácil, médio e desafio");
                         for e in exs {
                             let eid = texto(e, "id");
-                            assert!(e["dicas"].as_array().unwrap().len() >= 3, "{tid}.{eid}: dicas");
-                            assert!(!texto(e, "enunciado").is_empty() && !texto(e, "solucaoComentario").is_empty());
-                            let casos: Vec<Caso> = serde_json::from_value(e["casos"].clone()).unwrap();
-                            assert!(casos.iter().any(|c| !c.oculto), "{tid}.{eid}: precisa de caso público");
-                            let pedido = |codigo: String| Pedido {
-                                exercicio: format!("{tid}.{eid}"),
-                                versao: e["versao"].as_u64().unwrap() as u32,
-                                codigo,
-                                jdk_home: home.clone(),
-                                casos: casos.clone(),
-                                comparador: texto(e, "comparador"),
-                                alterado: true,
-                            };
-                            let sol = avaliar(&pedido(ler(&format!("{eid}.solucao.java"))), cache).unwrap();
-                            if sol.categoria != "aprovado" {
-                                f.push(format!("{tid}.{eid}: solução {} {} {:?}", sol.categoria, sol.mensagem, sol.casos.iter().filter(|c| !c.passou).map(|c| (&c.esperado, &c.obtido)).collect::<Vec<_>>()));
-                            }
-                            let ini = avaliar(&pedido(ler(&format!("{eid}.inicial.java"))), cache).unwrap();
-                            let compila = e["inicialCompila"].as_bool().unwrap_or(true);
-                            if ini.categoria == "aprovado" || (compila && ini.categoria == "compilacao") || (!compila && ini.categoria != "compilacao") {
-                                f.push(format!("{tid}.{eid}: código inicial deu {} (inicialCompila={compila})", ini.categoria));
-                            }
+                            f.extend(checar(&format!("{tid}.{eid}"), e, &ler(&format!("{eid}.inicial.java")), &ler(&format!("{eid}.solucao.java")), None, home, cache));
                         }
                         f
                     })

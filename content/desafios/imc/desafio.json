@@ -1,0 +1,48 @@
+{
+  "id": "imc",
+  "versao": 1,
+  "titulo": "IMC com classificação",
+  "modulo": "entrada-decisao",
+  "dificuldade": "medio",
+  "competencias": [
+    "entrada",
+    "decisao"
+  ],
+  "resumo": "Calcular o IMC e classificar pela faixa.",
+  "enunciado": "Leia o **peso** (kg) e a **altura** (m), com vírgula. Calcule IMC = peso / altura² e mostre com uma casa, seguido da faixa:\n\n| IMC | Faixa |\n|---|---|\n| menor que 18,5 | Abaixo do peso |\n| de 18,5 até menor que 25 | Peso normal |\n| de 25 até menor que 30 | Sobrepeso |\n| 30 ou mais | Obesidade |\n\n```\nIMC: 22,9\nFaixa: Peso normal\n```",
+  "restricoes": [
+    "Use if/else if em ordem, sem repetir a comparação de baixo."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "70\n1,75\n",
+      "saida": "IMC: 22,9\nFaixa: Peso normal"
+    },
+    {
+      "entrada": "50\n1,70\n",
+      "saida": "IMC: 17,3\nFaixa: Abaixo do peso"
+    },
+    {
+      "entrada": "90\n1,80\n",
+      "saida": "IMC: 27,8\nFaixa: Sobrepeso",
+      "oculto": true
+    },
+    {
+      "entrada": "120\n1,70\n",
+      "saida": "IMC: 41,5\nFaixa: Obesidade",
+      "oculto": true
+    },
+    {
+      "entrada": "100\n2\n",
+      "saida": "IMC: 25,0\nFaixa: Sobrepeso",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "nextDouble lê com vírgula (o avaliador usa o formato brasileiro).",
+    "altura * altura é o quadrado.",
+    "Teste do menor para o maior: if (imc < 18.5) ... else if (imc < 25) ..."
+  ],
+  "solucaoComentario": "Numa cadeia de else if, cada teste só roda se os de cima falharam, então basta comparar o limite superior. O 25 exato cai em Sobrepeso porque a faixa normal é menor que 25."
+}

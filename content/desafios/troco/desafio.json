@@ -1,0 +1,43 @@
+{
+  "id": "troco",
+  "versao": 1,
+  "titulo": "Troco com o mínimo de moedas",
+  "modulo": "fundamentos",
+  "dificuldade": "medio",
+  "competencias": [
+    "operadores"
+  ],
+  "resumo": "Dividir um troco em moedas de 1 real, 50, 25, 10, 5 e 1 centavo.",
+  "enunciado": "Leia o troco em **centavos** e mostre quantas moedas de cada valor entregar, usando sempre a maior moeda possível. Mostre todas as linhas, mesmo com zero.\n\n```\n1 real: 2\n50 centavos: 1\n25 centavos: 1\n10 centavos: 1\n5 centavos: 0\n1 centavo: 3\n```\n\nPara 288 centavos.",
+  "restricoes": [
+    "Sem laços: só / e %.",
+    "Os textos de cada linha precisam ser exatamente esses."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "288\n",
+      "saida": "1 real: 2\n50 centavos: 1\n25 centavos: 1\n10 centavos: 1\n5 centavos: 0\n1 centavo: 3"
+    },
+    {
+      "entrada": "0\n",
+      "saida": "1 real: 0\n50 centavos: 0\n25 centavos: 0\n10 centavos: 0\n5 centavos: 0\n1 centavo: 0"
+    },
+    {
+      "entrada": "99\n",
+      "saida": "1 real: 0\n50 centavos: 1\n25 centavos: 1\n10 centavos: 2\n5 centavos: 0\n1 centavo: 4",
+      "oculto": true
+    },
+    {
+      "entrada": "1005\n",
+      "saida": "1 real: 10\n50 centavos: 0\n25 centavos: 0\n10 centavos: 0\n5 centavos: 1\n1 centavo: 0",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Comece pela maior moeda: reais = troco / 100.",
+    "Depois atualize o troco para o que sobrou: troco = troco % 100.",
+    "Repita o par / e % para 50, 25, 10 e 5; o resto final são as moedas de 1."
+  ],
+  "solucaoComentario": "O par divisão/resto aparece em cada moeda: a divisão diz quantas cabem, o resto vira o troco que ainda falta. Trabalhar em centavos (int) evita os arredondamentos do double."
+}

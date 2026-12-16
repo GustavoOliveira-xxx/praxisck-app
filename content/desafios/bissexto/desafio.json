@@ -1,0 +1,52 @@
+{
+  "id": "bissexto",
+  "versao": 1,
+  "titulo": "Ano bissexto",
+  "modulo": "entrada-decisao",
+  "dificuldade": "facil",
+  "competencias": [
+    "decisao",
+    "logicos"
+  ],
+  "resumo": "A regra completa do ano bissexto com operadores lógicos.",
+  "enunciado": "Leia um **ano** e diga se ele é bissexto. A regra: divisível por 4, **exceto** os divisíveis por 100, **a não ser** que também sejam divisíveis por 400.\n\n```\n2024 é bissexto\n1900 não é bissexto\n```",
+  "restricoes": [
+    "Resolva com uma única condição usando && e ||."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "2024\n",
+      "saida": "2024 é bissexto"
+    },
+    {
+      "entrada": "1900\n",
+      "saida": "1900 não é bissexto"
+    },
+    {
+      "entrada": "2000\n",
+      "saida": "2000 é bissexto"
+    },
+    {
+      "entrada": "2023\n",
+      "saida": "2023 não é bissexto",
+      "oculto": true
+    },
+    {
+      "entrada": "2400\n",
+      "saida": "2400 é bissexto",
+      "oculto": true
+    },
+    {
+      "entrada": "2100\n",
+      "saida": "2100 não é bissexto",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Divisível por x: ano % x == 0.",
+    "Duas formas de ser bissexto: (por 4 e não por 100) ou (por 400).",
+    "(ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0"
+  ],
+  "solucaoComentario": "Os parênteses deixam a regra legível: o primeiro grupo cobre os anos comuns divisíveis por 4, o segundo resgata os séculos divisíveis por 400."
+}

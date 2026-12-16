@@ -1,0 +1,48 @@
+{
+  "id": "relogio",
+  "versao": 1,
+  "titulo": "Segundos para relógio",
+  "modulo": "fundamentos",
+  "dificuldade": "facil",
+  "competencias": [
+    "operadores"
+  ],
+  "resumo": "Transformar um total de segundos em horas, minutos e segundos.",
+  "enunciado": "Leia um total de **segundos** (0 ou mais) e mostre no formato `HH:MM:SS`, sempre com dois dígitos em cada parte.\n\n```\nTempo: 01:01:05\n```\n\nPara 3665 segundos.",
+  "restricoes": [
+    "Use / e %, sem laços.",
+    "Use printf com %02d para os zeros à esquerda."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "3665\n",
+      "saida": "Tempo: 01:01:05"
+    },
+    {
+      "entrada": "59\n",
+      "saida": "Tempo: 00:00:59"
+    },
+    {
+      "entrada": "0\n",
+      "saida": "Tempo: 00:00:00",
+      "oculto": true
+    },
+    {
+      "entrada": "86399\n",
+      "saida": "Tempo: 23:59:59",
+      "oculto": true
+    },
+    {
+      "entrada": "360000\n",
+      "saida": "Tempo: 100:00:00",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Uma hora tem 3600 segundos: horas = total / 3600.",
+    "O que sobra das horas é total % 3600; desse resto saem os minutos (/ 60) e os segundos (% 60).",
+    "printf(\"Tempo: %02d:%02d:%02d%n\", h, m, s)."
+  ],
+  "solucaoComentario": "Divisão inteira tira as unidades grandes e o resto passa adiante. %02d completa com zero à esquerda; com 100 horas ele simplesmente mostra os três dígitos."
+}

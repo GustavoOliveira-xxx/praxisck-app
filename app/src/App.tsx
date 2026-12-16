@@ -8,7 +8,7 @@ import { Explorador } from "./componentes/Explorador";
 import { Editor, type Aba, type Diagnostico } from "./componentes/Editor";
 import { Terminal, type Linha } from "./componentes/Terminal";
 import { Mentor } from "./componentes/Mentor";
-import { Ajustes, EmBreve, Notas, type Config } from "./componentes/Paineis";
+import { Ajustes, Notas, type Config } from "./componentes/Paineis";
 import { Onboarding } from "./componentes/Onboarding";
 import { Cena } from "./componentes/Cena";
 import { Comemoracao } from "./componentes/Comemoracao";
@@ -17,6 +17,8 @@ import { carregarIndice, definirProjeto, lerClassesDoFonte, type ClasseIdx } fro
 import { aoEditarNoDisco, aoMudarLsp, apiLsp, iniciarLsp, lspArquivos, lspSalvou, pararLsp, type EstadoLsp, type SituacaoLsp } from "./lsp";
 import { Analise } from "./componentes/Analise";
 import { Academy } from "./componentes/Academy";
+import { Desafios } from "./componentes/Desafios";
+import { Progresso } from "./componentes/Progresso";
 import type { Topico } from "./academy";
 import { aplicarIconeJJ } from "./icone";
 
@@ -406,6 +408,20 @@ export default function App() {
   };
 
   // "Abrir no editor" da Academy: cópia do exemplo num projeto novo (o original não muda)
+  // "Salvar como projeto" da calculadora: o código vira um projeto de verdade no editor
+  const salvarComoProjeto = async (nome: string, codigo: string) => {
+    try {
+      if (!(await salvarTudo())) return;
+      const w = await api.academyCopiar(nome.toLowerCase(), [["Main.java", codigo]]);
+      await abrirWorkspace(w.raiz);
+      setWs({ ...w, confiavel: true });
+      setModo("construir");
+      setSecao("explorador");
+      humorPor("acerto", 3500);
+      setFala(`${nome} salva como projeto. Agora é sua: aperte F5 e use de verdade.`);
+    } catch (e) { avisar("erro", erroTexto(e)); }
+  };
+
   const abrirExemplo = async (t: Topico) => {
     try {
       if (!(await salvarTudo())) return;
@@ -421,7 +437,7 @@ export default function App() {
   // ---------- atalhos ----------
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
-      const naAcademy = secao === "aprender";
+      const naAcademy = secao === "aprender" || secao === "desafios" || secao === "progresso";
       if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); if (ativa && !naAcademy) salvar(ativa).then((ok) => ok && avisar("ok", "Salvo.")); }
       if (e.key === "F5" || (e.ctrlKey && e.key === "Enter")) { e.preventDefault(); if (!naAcademy) executar(); }
       if (e.ctrlKey && e.key.toLowerCase() === "p") { e.preventDefault(); if (ws) setBusca(true); }
@@ -443,10 +459,12 @@ export default function App() {
 
   if (!pronto) return <div className="carregando"><span className="giro" /> Praxis CK</div>;
 
+  // telas de página inteira (sem editor no meio)
+  const tela = secao === "aprender" || secao === "desafios" || secao === "progresso";
   return (
     <>
       <canvas className="fundo-app" ref={fundoCv} aria-hidden="true" />
-      <div className={`app ${secao !== "explorador" ? "app--lateral" : ""} ${secao === "aprender" ? "app--academy" : ""}`} data-app>
+      <div className={`app ${secao !== "explorador" ? "app--lateral" : ""} ${tela ? "app--academy" : ""}`} data-app>
         <Titulo trilha={trilha} modo={modo} setModo={(m) => { setModo(m); setSecao(m === "aprender" ? "aprender" : "explorador"); }} aoBuscar={() => ws && setBusca(true)} cabeca={cabecaUrl} />
 
         <nav className="atividades" aria-label="Seções">
@@ -473,10 +491,13 @@ export default function App() {
           <Academy jdk={cfg.jdk} fonte={cfg.fonte} avisar={avisar} aoAjustes={() => setSecao("ajustes")} aoAbrirNoEditor={abrirExemplo}
             aoJJ={(e, f, ms) => { humorPor(e, ms ?? 0); setFala(f); }} aoComemorar={(f) => { if (mascote?.corpo && cfg.mascote) setComemora(f); }} />
         )}
-        {secao === "desafios" && <EmBreve titulo="Desafios" marco="marco M4" icone="desafios" texto="Desafios com testes de comportamento, dicas graduais e a calculadora guiada em 5 missões. O botão Testar aparece junto com eles." />}
-        {secao === "progresso" && <EmBreve titulo="Progresso" marco="marco M4" icone="progresso" texto="Competências, metas e histórico de tentativas, sem ranking, moedas ou cobrança por inatividade. As execuções já estão sendo registradas no seu computador." />}
+        {secao === "desafios" && (
+          <Desafios jdk={cfg.jdk} fonte={cfg.fonte} avisar={avisar} aoAjustes={() => setSecao("ajustes")} aoSalvarProjeto={salvarComoProjeto}
+            aoJJ={(e, f, ms) => { humorPor(e, ms ?? 0); setFala(f); }} aoComemorar={(f) => { if (mascote?.corpo && cfg.mascote) setComemora(f); }} />
+        )}
+        {secao === "progresso" && <Progresso avisar={avisar} aoIr={(s) => { setSecao(s); if (s === "aprender") setModo("aprender"); }} />}
 
-        <main className={`centro ${secao === "aprender" ? "centro--oculto" : ""}`}>
+        <main className={`centro ${tela ? "centro--oculto" : ""}`}>
           <Editor cabeca={cabecaUrl} raiz={ws?.raiz ?? ""} abas={abas} ativa={ativa} diagnosticos={diags} fonte={cfg.fonte} rodando={fase !== "parado"} irPara={irPara}
             aoAtivar={setAtiva} aoFecharAba={fecharAba} aoMudar={(rel, t) => setAbas((l) => l.map((a) => (a.rel === rel ? { ...a, texto: t } : a)))}
             aoCursor={(l, c) => setCursor([l, c])} aoExecutar={executar} aoCancelar={cancelar} />

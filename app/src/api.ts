@@ -14,7 +14,10 @@ export interface Mascote { totem: string | null; corpo: string | null; totemAnim
 export interface Diag { arquivo: string; linha: number; coluna: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
 
 export interface ItemAcademy { item: string; versao: number; estado: "visto" | "tentando" | "concluido"; tentativas: number; concluidoEm: number | null }
-export interface EstadoAcademy { itens: ItemAcademy[]; favoritos: string[] }
+export interface EstadoAcademy { itens: ItemAcademy[]; favoritos: string[]; solucoes: string[] }
+export interface Tentativa { item: string; versao: number; categoria: Avaliacao["categoria"]; em: number }
+export interface Historico { tentativas: Tentativa[]; execucoes: number }
+export interface Snippet { id: number | null; titulo: string; linguagem: string; tags: string[]; corpo: string; favorito: boolean; atualizadoEm?: number }
 export interface CasoAvaliado { numero: number; oculto: boolean; passou: boolean; entrada: string | null; esperado: string | null; obtido: string | null; erro: string | null }
 export interface Avaliacao {
   categoria: "aprovado" | "compilacao" | "execucao" | "tempo" | "saida" | "config";
@@ -75,7 +78,12 @@ export const api = {
   academyFavorito: (item: string, ligado: boolean) => invoke<void>("academy_favorito", { item, ligado }),
   academyRascunho: (item: string) => invoke<string | null>("academy_rascunho", { item }),
   academyRascunhoGravar: (item: string, codigo: string | null) => invoke<void>("academy_rascunho_gravar", { item, codigo }),
-  academyTestar: (pedido: { exercicio: string; versao: number; codigo: string; jdkHome: string; casos: { entrada: string; saida: string; oculto?: boolean }[]; comparador: string; alterado: boolean }) =>
+  academyTestar: (pedido: { exercicio: string; versao: number; codigo: string; jdkHome: string; casos: { entrada: string; saida: string; oculto?: boolean; harness?: boolean }[]; comparador: string; alterado: boolean; harness?: string | null }) =>
     invoke<Avaliacao>("academy_testar", { pedido }),
   academyCopiar: (nome: string, arquivos: [string, string][]) => invoke<Workspace>("academy_copiar", { nome, arquivos }),
+  academySolucao: (item: string, versao: number) => invoke<void>("academy_solucao", { item, versao }),
+  academyHistorico: (limite: number) => invoke<Historico>("academy_historico", { limite }),
+  snippets: () => invoke<Snippet[]>("snippets"),
+  snippetSalvar: (snippet: Snippet) => invoke<number>("snippet_salvar", { snippet }),
+  snippetExcluir: (id: number) => invoke<void>("snippet_excluir", { id }),
 };

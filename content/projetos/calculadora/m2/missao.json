@@ -1,0 +1,80 @@
+{
+  "id": "m2",
+  "versao": 1,
+  "titulo": "Validação e decisão da operação",
+  "competencias": [
+    "decisao",
+    "logicos",
+    "string"
+  ],
+  "resumo": "Escolher a operação pelo símbolo digitado e recusar o que não faz sentido.",
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "lê a, op e b"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "op é + - * ou /?",
+      "sim": "segue",
+      "nao": "Operação inválida"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "op é / e b é 0?",
+      "sim": "Não dá para dividir por zero",
+      "nao": "segue"
+    },
+    {
+      "tipo": "acao",
+      "texto": "switch (op) calcula o resultado"
+    },
+    {
+      "tipo": "fim",
+      "texto": "mostra Resultado"
+    }
+  ],
+  "enunciado": "Leia o primeiro número, a operação (`+ - * /`) e o segundo número. Mostre `Resultado: X` com duas casas, ou as mensagens de erro:\n\n```\nResultado: 7,50\nOperação inválida\nNão dá para dividir por zero\n```",
+  "checklist": [
+    "Lê a operação como texto com sc.next()",
+    "Recusa operação inválida antes de calcular",
+    "Recusa divisão por zero",
+    "Calcula só a operação pedida"
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "5\n+\n2,5\n",
+      "saida": "Resultado: 7,50"
+    },
+    {
+      "entrada": "9\n/\n0\n",
+      "saida": "Não dá para dividir por zero"
+    },
+    {
+      "entrada": "3\n%\n2\n",
+      "saida": "Operação inválida"
+    },
+    {
+      "entrada": "7\n-\n10\n",
+      "saida": "Resultado: -3,00",
+      "oculto": true
+    },
+    {
+      "entrada": "1,5\n*\n4\n",
+      "saida": "Resultado: 6,00",
+      "oculto": true
+    },
+    {
+      "entrada": "0\n/\n8\n",
+      "saida": "Resultado: 0,00",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "String op = sc.next(); lê o símbolo. Compare com op.equals(\"+\").",
+    "Monte boolean valida = op.equals(\"+\") || ... e teste !valida primeiro.",
+    "double r = switch (op) { case \"+\" -> a + b; ... default -> a / b; };"
+  ],
+  "solucaoComentario": "A validação vem antes da conta, então o switch só recebe operações válidas e o default pode ser a divisão. Zero dividido por 8 é permitido; só o divisor zero é recusado."
+}

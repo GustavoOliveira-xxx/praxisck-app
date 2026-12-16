@@ -1,0 +1,14 @@
+{
+  "id": "calculadora",
+  "versao": 1,
+  "titulo": "Calculadora guiada",
+  "resumo": "Uma calculadora de terminal construída em 5 missões: entradas, decisão, menu, métodos e casos inválidos.",
+  "conclusao": "## Calculadora concluída\n\nVocê construiu, missão por missão, um programa completo: lê números com vírgula, escolhe a operação, repete até o usuário sair, separa as regras em métodos testáveis e não cai com entrada errada.\n\nPara continuar praticando, salve a sua versão como projeto e experimente:\n\n- uma operação nova (potência ou resto), com o seu método e um teste à mão;\n- um histórico das últimas contas;\n- porcentagem: `200 % 15` mostrando 30,00.",
+  "missoes": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5"
+  ]
+}

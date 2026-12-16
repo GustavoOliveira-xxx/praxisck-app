@@ -1,0 +1,56 @@
+{
+  "id": "senha-forte",
+  "versao": 1,
+  "titulo": "Senha forte",
+  "modulo": "metodos",
+  "dificuldade": "desafio",
+  "competencias": [
+    "metodos",
+    "lacos",
+    "string"
+  ],
+  "resumo": "Validar uma senha com métodos pequenos que respondem sim ou não.",
+  "enunciado": "Uma senha é forte se tiver **8 ou mais** caracteres, pelo menos uma **letra maiúscula** e pelo menos um **dígito**. Escreva os métodos `static boolean`:\n\n- `temTamanho(String s)`\n- `temMaiuscula(String s)`\n- `temDigito(String s)`\n\nLeia a senha (uma linha) e mostre `Senha forte`, ou cada problema numa linha, nesta ordem: `Falta: 8 caracteres`, `Falta: letra maiúscula`, `Falta: dígito`.",
+  "restricoes": [
+    "Percorra a String com for e charAt.",
+    "Character.isUpperCase(c) e Character.isDigit(c) dizem se um char é maiúscula ou dígito."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "Java2026x\n",
+      "saida": "Senha forte"
+    },
+    {
+      "entrada": "abc\n",
+      "saida": "Falta: 8 caracteres\nFalta: letra maiúscula\nFalta: dígito"
+    },
+    {
+      "entrada": "",
+      "saida": "tamanho(abcdefgh) = true\ntamanho(abc) = false\nmaiuscula(abC) = true\nmaiuscula(abc1) = false\ndigito(a1) = true\ndigito(vazia) = false",
+      "harness": true
+    },
+    {
+      "entrada": "SENHAMUITOLONGA\n",
+      "saida": "Falta: dígito",
+      "oculto": true
+    },
+    {
+      "entrada": "12345678\n",
+      "saida": "Falta: letra maiúscula",
+      "oculto": true
+    },
+    {
+      "entrada": "Ab1\n",
+      "saida": "Falta: 8 caracteres",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "temTamanho é uma linha: return s.length() >= 8;",
+    "Nos outros, percorra com for (int i = 0; i < s.length(); i++) e devolva true assim que achar; depois do laço, return false.",
+    "No main, um if separado para cada problema (não else if): várias faltas aparecem juntas."
+  ],
+  "solucaoComentario": "Cada regra virou uma pergunta com nome. O return true dentro do laço sai no primeiro achado; chegar ao fim do laço significa que não achou. O main fica uma lista de ifs independentes, fácil de ler.",
+  "harness": "teste.java"
+}

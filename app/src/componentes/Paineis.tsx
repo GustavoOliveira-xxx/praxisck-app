@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ask, open } from "@tauri-apps/plugin-dialog";
-import { api, erroTexto, type Jdk, type Mascote, type Nota } from "../api";
+import { api, erroTexto, type Jdk, type Mascote, type Nota, type Snippet } from "../api";
 import { Icone } from "./base";
 
 /* ---------------- Ajustes (RF-070) ---------------- */
@@ -74,8 +74,22 @@ export function Ajustes({ cfg, mudar, jdks, detectando, aoDetectar, aoManual, ma
   );
 }
 
-/* ---------------- Notas (RF-017) ---------------- */
+/* ---------------- Notas e snippets (RF-017) ---------------- */
 export function Notas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => void }) {
+  const [aba, setAba] = useState<"notas" | "snippets">(() => { try { return localStorage.getItem("notas.aba") === "snippets" ? "snippets" : "notas"; } catch { return "notas"; } });
+  const trocar = (a: "notas" | "snippets") => { setAba(a); try { localStorage.setItem("notas.aba", a); } catch { /* sem armazenamento */ } };
+  return (
+    <aside className="lateral" aria-label={aba === "notas" ? "Notas" : "Snippets"}>
+      <div className="cat-filtros abas-notas" role="tablist" aria-label="Notas ou snippets">
+        <button role="tab" aria-selected={aba === "notas"} className={aba === "notas" ? "on" : ""} onClick={() => trocar("notas")}><Icone nome="notas" /> Notas</button>
+        <button role="tab" aria-selected={aba === "snippets"} className={aba === "snippets" ? "on" : ""} onClick={() => trocar("snippets")}><Icone nome="codigo" /> Snippets</button>
+      </div>
+      {aba === "notas" ? <ListaNotas avisar={avisar} /> : <Snippets avisar={avisar} />}
+    </aside>
+  );
+}
+
+function ListaNotas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => void }) {
   const [notas, setNotas] = useState<Nota[]>([]);
   const [edit, setEdit] = useState<{ id: number | null; titulo: string; corpo: string } | null>(null);
   const [busca, setBusca] = useState("");
@@ -87,7 +101,7 @@ export function Notas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => voi
   };
   const filtradas = notas.filter((n) => (n.titulo + n.corpo).toLowerCase().includes(busca.toLowerCase()));
   return (
-    <aside className="lateral" aria-label="Notas">
+    <>
       <p className="painel-rotulo">NOTAS <span>{notas.length}</span></p>
       <div className="linha-botoes">
         <input className="campo campo--pequeno" placeholder="Buscar notas" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar notas" />
@@ -115,7 +129,76 @@ export function Notas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => voi
         ))}
         {!edit && filtradas.length === 0 && <p className="vazio">Nenhuma nota ainda. Anote o que aprender: fica salvo no seu computador.</p>}
       </ul>
-    </aside>
+    </>
+  );
+}
+
+const vazioSnippet = (): Snippet => ({ id: null, titulo: "", linguagem: "java", tags: [], corpo: "", favorito: false });
+
+function Snippets({ avisar }: { avisar: (t: "ok" | "erro", s: string) => void }) {
+  const [lista, setLista] = useState<Snippet[]>([]);
+  const [edit, setEdit] = useState<(Snippet & { tagsTexto: string }) | null>(null);
+  const [busca, setBusca] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
+  const [soFav, setSoFav] = useState(false);
+  const carregar = () => api.snippets().then(setLista).catch((e) => avisar("erro", erroTexto(e)));
+  useEffect(() => { carregar(); }, []);
+  const salvar = async (s: Snippet) => {
+    try { await api.snippetSalvar(s); carregar(); return true; } catch (e) { avisar("erro", erroTexto(e)); return false; }
+  };
+  const confirmar = async () => {
+    if (!edit || !edit.titulo.trim()) { avisar("erro", "Dê um título ao snippet."); return; }
+    const { tagsTexto, ...s } = edit;
+    if (await salvar({ ...s, titulo: s.titulo.trim(), tags: tagsTexto.split(",").map((t) => t.trim()).filter(Boolean) })) setEdit(null);
+  };
+  const semAcento = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = semAcento(busca);
+  const filtrados = lista.filter((s) => (!soFav || s.favorito) && (!tag || s.tags.includes(tag)) && (!q || semAcento([s.titulo, s.corpo, ...s.tags].join(" ")).includes(q)));
+  const tags = [...new Set(lista.flatMap((s) => s.tags))].sort();
+  return (
+    <>
+      <p className="painel-rotulo">SNIPPETS <span>{lista.length}</span></p>
+      <div className="linha-botoes">
+        <input className="campo campo--pequeno" placeholder="Buscar título, tag ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar snippets" />
+        <button className="botao botao--verde" onClick={() => setEdit({ ...vazioSnippet(), tagsTexto: "" })}><Icone nome="escrever" /> Novo</button>
+      </div>
+      {(tags.length > 0 || lista.some((s) => s.favorito)) && (
+        <div className="snip-tags" role="group" aria-label="Filtrar">
+          <button className={soFav ? "on" : ""} aria-pressed={soFav} onClick={() => setSoFav(!soFav)}><Icone nome="estrela" /> favoritos</button>
+          {tags.map((t) => <button key={t} className={tag === t ? "on" : ""} aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>#{t}</button>)}
+        </div>
+      )}
+      {edit && (
+        <div className="cartao nota-edit">
+          <input className="campo" placeholder="Título (ex.: Ler um inteiro)" value={edit.titulo} onChange={(e) => setEdit({ ...edit, titulo: e.target.value })} autoFocus aria-label="Título do snippet" />
+          <div className="linha-botoes">
+            <select className="campo campo--pequeno" value={edit.linguagem} onChange={(e) => setEdit({ ...edit, linguagem: e.target.value })} aria-label="Linguagem">
+              <option value="java">Java</option><option value="javascript">JavaScript</option><option value="texto">Texto</option>
+            </select>
+            <input className="campo campo--pequeno" placeholder="tags, separadas, por vírgula" value={edit.tagsTexto} onChange={(e) => setEdit({ ...edit, tagsTexto: e.target.value })} aria-label="Tags" />
+          </div>
+          <textarea className="campo campo--codigo" rows={8} spellCheck={false} placeholder="Scanner sc = new Scanner(System.in);" value={edit.corpo} onChange={(e) => setEdit({ ...edit, corpo: e.target.value })} aria-label="Código do snippet" />
+          <div className="linha-botoes"><button className="botao" onClick={() => setEdit(null)}>Cancelar</button><button className="botao botao--verde" onClick={confirmar}>Salvar</button></div>
+        </div>
+      )}
+      <ul className="notas">
+        {filtrados.map((s) => (
+          <li key={s.id} className="cartao nota snip">
+            <div className="nota__topo"><b>{s.titulo}</b>
+              <span>
+                <button aria-label={s.favorito ? "Tirar dos favoritos" : "Favoritar"} aria-pressed={s.favorito} className={s.favorito ? "snip__fav on" : "snip__fav"} onClick={() => salvar({ ...s, favorito: !s.favorito })}><Icone nome="estrela" /></button>
+                <button aria-label="Copiar snippet" onClick={() => navigator.clipboard.writeText(s.corpo).then(() => avisar("ok", "Snippet copiado.")).catch(() => avisar("erro", "Não consegui copiar."))}><Icone nome="copiar" /></button>
+                <button aria-label="Editar snippet" onClick={() => setEdit({ ...s, tagsTexto: s.tags.join(", ") })}><Icone nome="escrever" /></button>
+                <button aria-label="Excluir snippet" onClick={async () => { if (await ask(`Excluir o snippet "${s.titulo}"?`, { title: "Excluir snippet", kind: "warning", okLabel: "Excluir", cancelLabel: "Cancelar" })) { await api.snippetExcluir(s.id!); carregar(); } }}><Icone nome="xis" /></button>
+              </span>
+            </div>
+            <pre className="snip__corpo">{s.corpo}</pre>
+            <small>{s.linguagem}{s.tags.length ? " · " + s.tags.map((t) => "#" + t).join(" ") : ""}</small>
+          </li>
+        ))}
+        {!edit && filtrados.length === 0 && <p className="vazio">{lista.length ? "Nenhum snippet com esse filtro." : "Guarde aqui trechos que você usa sempre (ler do teclado, um for, um printf). Fica salvo no seu computador."}</p>}
+      </ul>
+    </>
   );
 }
 

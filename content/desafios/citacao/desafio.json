@@ -1,0 +1,43 @@
+{
+  "id": "citacao",
+  "versao": 1,
+  "titulo": "Nome de citação",
+  "modulo": "fundamentos",
+  "dificuldade": "desafio",
+  "competencias": [
+    "string"
+  ],
+  "resumo": "Montar o nome no formato de referência bibliográfica: SOBRENOME, Inicial.",
+  "enunciado": "Leia o **nome** e o **sobrenome** (uma linha cada, podem vir com letras minúsculas ou espaços sobrando). Mostre no formato de citação: sobrenome todo em maiúsculas, vírgula, a inicial do nome em maiúscula e ponto.\n\n```\nCitação: LOVELACE, A.\n```\n\nPara `ada` e `lovelace`.",
+  "restricoes": [
+    "Use métodos de String: trim, toUpperCase, charAt.",
+    "Não use laços."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "ada\nlovelace\n",
+      "saida": "Citação: LOVELACE, A."
+    },
+    {
+      "entrada": "Grace\nHopper\n",
+      "saida": "Citação: HOPPER, G."
+    },
+    {
+      "entrada": "  alan  \n  turing\n",
+      "saida": "Citação: TURING, A.",
+      "oculto": true
+    },
+    {
+      "entrada": "maria\nda silva\n",
+      "saida": "Citação: DA SILVA, M.",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Leia com nextLine e limpe as pontas com trim().",
+    "charAt(0) pega a primeira letra; um char vira maiúsculo com Character.toUpperCase(c).",
+    "Outra forma: nome.substring(0, 1).toUpperCase()."
+  ],
+  "solucaoComentario": "trim tira os espaços das pontas antes de pegar a inicial, senão charAt(0) seria um espaço. substring(0, 1) devolve String, que tem toUpperCase."
+}

@@ -1,0 +1,48 @@
+{
+  "id": "palindromo",
+  "versao": 1,
+  "titulo": "Número palíndromo",
+  "modulo": "repeticao",
+  "dificuldade": "medio",
+  "competencias": [
+    "lacos",
+    "acumuladores"
+  ],
+  "resumo": "Inverter os dígitos de um número com while e comparar com o original.",
+  "enunciado": "Leia um inteiro **n** (0 ou mais). Inverta seus dígitos com um laço e diga se ele é palíndromo (igual de trás para frente).\n\n```\nInvertido: 4321\nPalíndromo: não\n```\n\nPara 1234. Zeros à esquerda somem: 120 invertido é 21.",
+  "restricoes": [
+    "Não converta para String: use % 10 e / 10."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "1234\n",
+      "saida": "Invertido: 4321\nPalíndromo: não"
+    },
+    {
+      "entrada": "12321\n",
+      "saida": "Invertido: 12321\nPalíndromo: sim"
+    },
+    {
+      "entrada": "0\n",
+      "saida": "Invertido: 0\nPalíndromo: sim",
+      "oculto": true
+    },
+    {
+      "entrada": "120\n",
+      "saida": "Invertido: 21\nPalíndromo: não",
+      "oculto": true
+    },
+    {
+      "entrada": "7\n",
+      "saida": "Invertido: 7\nPalíndromo: sim",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Guarde o original numa variável antes do laço: o laço vai destruir n.",
+    "Em cada volta: invertido = invertido * 10 + n % 10; n = n / 10.",
+    "Compare o invertido com o original guardado."
+  ],
+  "solucaoComentario": "O acumulador cresce uma casa decimal por volta (× 10) e recebe o último dígito. Como n vira 0 no fim, o valor original precisa ter sido guardado antes."
+}

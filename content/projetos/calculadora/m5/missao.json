@@ -1,0 +1,77 @@
+{
+  "id": "m5",
+  "versao": 1,
+  "titulo": "Revisão final e casos inválidos",
+  "competencias": [
+    "metodos",
+    "lacos",
+    "entrada"
+  ],
+  "resumo": "Aguentar entrada errada, encerrar com calma e fechar o projeto.",
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "menu"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "ainda há entrada?",
+      "sim": "lê op",
+      "nao": "encerra com o resumo"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "próximo item é número?",
+      "sim": "lê o número",
+      "nao": "Número inválido, pergunta de novo"
+    },
+    {
+      "tipo": "acao",
+      "texto": "calcula com os métodos da missão 4"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Contas feitas e Até a próxima!"
+    }
+  ],
+  "enunciado": "Partindo da missão 4:\n\n- crie `static double lerNumero(Scanner sc, String rotulo)`; para entradas que não são número, mostre `Número inválido, digite de novo` e leia outra vez;\n- encerre normalmente (com `Contas feitas` e `Até a próxima!`) se a entrada acabar sem `s`;\n- aceite `s` ou `S` para sair.\n\nOs métodos da missão 4 continuam sendo testados.",
+  "checklist": [
+    "Letra no lugar de número não derruba o programa",
+    "Fim da entrada encerra com o resumo",
+    "S maiúsculo também sai",
+    "Os métodos da missão 4 continuam iguais"
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "+\n2\n3\nx\n/\n1\n0\n-\nabc\n10\n4\nS\n",
+      "saida": "Resultado: 5,00\nOperação inválida\nNão dá para dividir por zero\nNúmero inválido, digite de novo\nResultado: 6,00\nContas feitas: 2\nAté a próxima!"
+    },
+    {
+      "entrada": "*\n2,5\n4\n",
+      "saida": "Resultado: 10,00\nContas feitas: 1\nAté a próxima!"
+    },
+    {
+      "entrada": "",
+      "saida": "somar(2.5, 1.5) = 4.0\nsubtrair(1, 3) = -2.0\nmultiplicar(2, 3.5) = 7.0\ndividir(7, 2) = 3.5\nvalida(+) = true\nvalida(/) = true\nvalida(x) = false\ncalcular(6, *, 7) = 42.0\ncalcular(1, -, 4) = -3.0",
+      "harness": true
+    },
+    {
+      "entrada": "/\n9\nnove\ntrês\n3\ns\n",
+      "saida": "Número inválido, digite de novo\nNúmero inválido, digite de novo\nResultado: 3,00\nContas feitas: 1\nAté a próxima!",
+      "oculto": true
+    },
+    {
+      "entrada": "",
+      "saida": "Contas feitas: 0\nAté a próxima!",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "while (!sc.hasNextDouble()) { sc.next(); ... } fica dentro de lerNumero, e o return sc.nextDouble() vem depois do laço.",
+    "Antes de String op = sc.next();, um if (!sc.hasNext()) break; trata o fim da entrada.",
+    "op.equalsIgnoreCase(\"s\") aceita s e S."
+  ],
+  "solucaoComentario": "hasNextDouble olha o próximo item sem consumir; se não for número, sc.next() joga fora e o laço pergunta de novo. hasNext antes da operação transforma o fim da entrada em uma saída normal, com o mesmo resumo do s.",
+  "harness": "teste.java"
+}

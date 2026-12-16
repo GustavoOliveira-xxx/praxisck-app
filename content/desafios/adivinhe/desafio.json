@@ -1,0 +1,44 @@
+{
+  "id": "adivinhe",
+  "versao": 1,
+  "titulo": "Adivinhe o número",
+  "modulo": "repeticao",
+  "dificuldade": "desafio",
+  "competencias": [
+    "lacos",
+    "decisao",
+    "acumuladores"
+  ],
+  "resumo": "Um jogo de adivinhação com dicas de maior e menor e contagem de tentativas.",
+  "enunciado": "A primeira linha é o **número secreto**. Depois vêm os palpites, um por linha, até o acerto. Para cada palpite errado diga `Maior` (o secreto é maior) ou `Menor`. No acerto: `Acertou em N tentativas` (ou `Acertou em 1 tentativa`).\n\n```\nMaior\nMenor\nAcertou em 3 tentativas\n```\n\nPara o secreto 42 e os palpites 20, 50, 42.",
+  "restricoes": [
+    "Use do-while: sempre há pelo menos um palpite."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "42\n20\n50\n42\n",
+      "saida": "Maior\nMenor\nAcertou em 3 tentativas"
+    },
+    {
+      "entrada": "7\n7\n",
+      "saida": "Acertou em 1 tentativa"
+    },
+    {
+      "entrada": "1\n100\n50\n2\n1\n",
+      "saida": "Menor\nMenor\nMenor\nAcertou em 4 tentativas",
+      "oculto": true
+    },
+    {
+      "entrada": "99\n1\n98\n99\n",
+      "saida": "Maior\nMaior\nAcertou em 3 tentativas",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Declare palpite e tentativas antes do do.",
+    "Dentro do laço: leia, conte, e um if/else if diz Maior ou Menor.",
+    "A palavra tentativa muda no singular: um if no fim resolve."
+  ],
+  "solucaoComentario": "O do-while lê ao menos um palpite. O contador cresce a cada leitura e o laço termina no acerto, quando a mensagem final escolhe singular ou plural."
+}

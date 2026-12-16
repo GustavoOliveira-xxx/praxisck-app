@@ -1,0 +1,49 @@
+{
+  "id": "temperatura",
+  "versao": 1,
+  "titulo": "Conversor de temperatura",
+  "modulo": "metodos",
+  "dificuldade": "facil",
+  "competencias": [
+    "metodos"
+  ],
+  "resumo": "Dois métodos de conversão, testados direto pelo avaliador.",
+  "enunciado": "Escreva dois métodos `static double`:\n\n- `celsiusParaFahrenheit(double c)`: F = C × 9 / 5 + 32\n- `fahrenheitParaCelsius(double f)`: C = (F − 32) × 5 / 9\n\nNo main, leia um valor e uma unidade (`C` ou `F`) e mostre a conversão com uma casa: `100,0 C = 212,0 F`.\n\nO avaliador também **chama seus métodos direto**, então os nomes e tipos precisam ser esses.",
+  "restricoes": [
+    "Os dois métodos são static, recebem double e devolvem double.",
+    "Os métodos não imprimem nada."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "100\nC\n",
+      "saida": "100,0 C = 212,0 F"
+    },
+    {
+      "entrada": "32\nF\n",
+      "saida": "32,0 F = 0,0 C"
+    },
+    {
+      "entrada": "",
+      "saida": "c2f(0) = 32.0\nc2f(37) = 98.6\nf2c(212) = 100.0\nf2c(-40) = -40.0",
+      "harness": true
+    },
+    {
+      "entrada": "-40\nF\n",
+      "saida": "-40,0 F = -40,0 C",
+      "oculto": true
+    },
+    {
+      "entrada": "36,6\nC\n",
+      "saida": "36,6 C = 97,9 F",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Escreva primeiro os métodos, com return; depois o main só decide qual chamar.",
+    "Cuidado com 9 / 5 entre ints: dá 1. Use 9.0 / 5 ou multiplique antes de dividir.",
+    "printf(\"%.1f C = %.1f F%n\", valor, celsiusParaFahrenheit(valor))."
+  ],
+  "solucaoComentario": "Cada fórmula vive num método que só calcula. O main lê, escolhe pela unidade e formata. O teste do avaliador chama os métodos sem passar pelo main, como um colega usando a sua classe.",
+  "harness": "teste.java"
+}

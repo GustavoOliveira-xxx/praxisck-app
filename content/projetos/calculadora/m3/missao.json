@@ -1,0 +1,70 @@
+{
+  "id": "m3",
+  "versao": 1,
+  "titulo": "Menu e repetição",
+  "competencias": [
+    "lacos",
+    "decisao"
+  ],
+  "resumo": "Repetir as contas até o usuário pedir para sair e contar quantas deram certo.",
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "contas = 0"
+    },
+    {
+      "tipo": "acao",
+      "texto": "mostra o menu e lê op"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "op é s?",
+      "sim": "sai do laço",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "op válida?",
+      "sim": "lê a e b, calcula, contas++",
+      "nao": "Operação inválida, volta ao menu"
+    },
+    {
+      "tipo": "fim",
+      "texto": "mostra Contas feitas e Até a próxima!"
+    }
+  ],
+  "enunciado": "Repita: leia a operação; `s` encerra; operação inválida mostra `Operação inválida` e volta ao menu sem ler números; senão leia os dois números e mostre `Resultado: X` (ou a mensagem de divisão por zero). Ao sair:\n\n```\nContas feitas: 2\nAté a próxima!\n```\n\nEntrada de exemplo, um item por linha: `+ 2 3 x / 1 0 * 4 2,5 s`.",
+  "checklist": [
+    "O menu se repete até digitar s",
+    "Operação inválida não lê números",
+    "Conta só os resultados mostrados",
+    "Mostra o total e a despedida no fim"
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "+\n2\n3\nx\n/\n1\n0\n*\n4\n2,5\ns\n",
+      "saida": "Resultado: 5,00\nOperação inválida\nNão dá para dividir por zero\nResultado: 10,00\nContas feitas: 2\nAté a próxima!"
+    },
+    {
+      "entrada": "s\n",
+      "saida": "Contas feitas: 0\nAté a próxima!"
+    },
+    {
+      "entrada": "-\n10\n4\n-\n4\n10\ns\n",
+      "saida": "Resultado: 6,00\nResultado: -6,00\nContas feitas: 2\nAté a próxima!",
+      "oculto": true
+    },
+    {
+      "entrada": "?\n#\ns\n",
+      "saida": "Operação inválida\nOperação inválida\nContas feitas: 0\nAté a próxima!",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Coloque tudo que se repete dentro de while (true) { ... } e o total depois dele.",
+    "Logo depois de ler op: if (op.equals(\"s\")) break;",
+    "Operação inválida: imprima e use continue; o contador só cresce depois do printf do resultado."
+  ],
+  "solucaoComentario": "while (true) com break deixa a saída num ponto só, logo depois de ler a opção. O continue volta ao menu sem ler números. O contador fica fora do laço para sobreviver às voltas."
+}

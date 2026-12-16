@@ -23,6 +23,9 @@ const MIGRACOES: &[&str] = &[
      CREATE INDEX academy_tentativa_item ON academy_tentativa (item, em DESC);
      CREATE TABLE academy_favorito (item TEXT PRIMARY KEY, em INTEGER NOT NULL);
      CREATE TABLE academy_rascunho (item TEXT PRIMARY KEY, codigo TEXT NOT NULL, em INTEGER NOT NULL);",
+    // 3: M4 (solução consultada só como marcador informativo, snippets)
+    "CREATE TABLE academy_solucao (item TEXT PRIMARY KEY, versao INTEGER NOT NULL, em INTEGER NOT NULL);
+     CREATE TABLE snippet (id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, linguagem TEXT NOT NULL, tags TEXT NOT NULL, corpo TEXT NOT NULL, favorito INTEGER NOT NULL DEFAULT 0, criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL);",
 ];
 
 pub struct Db(pub Mutex<Connection>);
@@ -193,6 +196,31 @@ pub struct ItemAcademy {
 pub struct EstadoAcademy {
     pub itens: Vec<ItemAcademy>,
     pub favoritos: Vec<String>,
+    /// itens cuja solução comentada já foi aberta (informativo, sem punição)
+    pub solucoes: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct Tentativa {
+    pub item: String,
+    pub versao: i64,
+    pub categoria: String,
+    pub em: i64,
+}
+
+#[derive(Serialize, serde::Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Snippet {
+    #[serde(default)]
+    pub id: Option<i64>,
+    pub titulo: String,
+    pub linguagem: String,
+    pub tags: Vec<String>,
+    pub corpo: String,
+    #[serde(default)]
+    pub favorito: bool,
+    #[serde(default)]
+    pub atualizado_em: i64,
 }
 
 /// Ordem dos estados: nunca rebaixa (uma conquista não se perde).
@@ -245,7 +273,73 @@ impl Db {
             .collect::<Result<_, _>>()?;
         let mut st = c.prepare("SELECT item FROM academy_favorito ORDER BY em DESC")?;
         let favoritos = st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
-        Ok(EstadoAcademy { itens, favoritos })
+        let mut st = c.prepare("SELECT item FROM academy_solucao")?;
+        let solucoes = st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        Ok(EstadoAcademy { itens, favoritos, solucoes })
+    }
+
+    /// Marca que a solução foi consultada (a primeira vez fica registrada).
+    pub fn academy_solucao(&self, item: &str, versao: i64) -> Res<()> {
+        self.0.lock().unwrap().execute("INSERT OR IGNORE INTO academy_solucao (item, versao, em) VALUES (?1, ?2, ?3)", params![item, versao, agora()])?;
+        Ok(())
+    }
+
+    /// Últimas tentativas (mais recentes primeiro).
+    pub fn academy_historico(&self, limite: u32) -> Res<Vec<Tentativa>> {
+        let c = self.0.lock().unwrap();
+        let mut st = c.prepare("SELECT item, versao, categoria, em FROM academy_tentativa ORDER BY em DESC, id DESC LIMIT ?1")?;
+        let v = st.query_map([limite.min(500)], |r| Ok(Tentativa { item: r.get(0)?, versao: r.get(1)?, categoria: r.get(2)?, em: r.get(3)? }))?.collect::<Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Execuções registradas (para o painel de progresso).
+    pub fn execucoes_total(&self) -> Res<i64> {
+        Ok(self.0.lock().unwrap().query_row("SELECT COUNT(*) FROM execucao", [], |r| r.get(0))?)
+    }
+
+    pub fn snippets(&self) -> Res<Vec<Snippet>> {
+        let c = self.0.lock().unwrap();
+        let mut st = c.prepare("SELECT id, titulo, linguagem, tags, corpo, favorito, atualizado_em FROM snippet ORDER BY favorito DESC, atualizado_em DESC")?;
+        let v = st
+            .query_map([], |r| {
+                let tags: String = r.get(3)?;
+                Ok(Snippet {
+                    id: r.get(0)?,
+                    titulo: r.get(1)?,
+                    linguagem: r.get(2)?,
+                    tags: tags.split(',').map(str::trim).filter(|t| !t.is_empty()).map(String::from).collect(),
+                    corpo: r.get(4)?,
+                    favorito: r.get::<_, i64>(5)? != 0,
+                    atualizado_em: r.get(6)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(v)
+    }
+    pub fn snippet_salvar(&self, s: &Snippet) -> Res<i64> {
+        let c = self.0.lock().unwrap();
+        let t = agora();
+        let tags = s.tags.iter().flat_map(|t| t.split(',')).map(str::trim).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(",");
+        match s.id {
+            Some(id) => {
+                c.execute(
+                    "UPDATE snippet SET titulo = ?2, linguagem = ?3, tags = ?4, corpo = ?5, favorito = ?6, atualizado_em = ?7 WHERE id = ?1",
+                    params![id, s.titulo, s.linguagem, tags, s.corpo, s.favorito as i64, t],
+                )?;
+                Ok(id)
+            }
+            None => {
+                c.execute(
+                    "INSERT INTO snippet (titulo, linguagem, tags, corpo, favorito, criado_em, atualizado_em) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
+                    params![s.titulo, s.linguagem, tags, s.corpo, s.favorito as i64, t],
+                )?;
+                Ok(c.last_insert_rowid())
+            }
+        }
+    }
+    pub fn snippet_excluir(&self, id: i64) -> Res<()> {
+        self.0.lock().unwrap().execute("DELETE FROM snippet WHERE id = ?1", [id])?;
+        Ok(())
     }
 
     pub fn academy_favorito(&self, item: &str, ligado: bool) -> Res<()> {
@@ -315,6 +409,36 @@ mod testes {
         assert_eq!(db.academy_rascunho("fundamentos.variaveis.ex2").unwrap().as_deref(), Some("class Main {}"));
         db.academy_favorito("fundamentos.string", false).unwrap();
         assert!(db.academy_estado().unwrap().favoritos.is_empty());
+    }
+    #[test]
+    fn m4_solucao_historico_snippets() {
+        let d = tempfile::tempdir().unwrap();
+        let arq = d.path().join("praxis.db");
+        {
+            let db = Db::abrir(&arq).unwrap();
+            db.academy_tentativa("desafio.soma", 1, "saida").unwrap();
+            db.academy_tentativa("desafio.soma", 1, "aprovado").unwrap();
+            db.academy_solucao("desafio.soma", 1).unwrap();
+            db.academy_solucao("desafio.soma", 1).unwrap();
+            let id = db.snippet_salvar(&Snippet { id: None, titulo: "Ler int".into(), linguagem: "java".into(), tags: vec!["scanner".into(), " entrada, teclado ".into()], corpo: "int n = sc.nextInt();".into(), favorito: false, atualizado_em: 0 }).unwrap();
+            let mut s = db.snippets().unwrap().remove(0);
+            s.favorito = true;
+            assert_eq!(s.id, Some(id));
+            db.snippet_salvar(&s).unwrap();
+        }
+        let db = Db::abrir(&arq).unwrap();
+        let e = db.academy_estado().unwrap();
+        assert_eq!(e.solucoes, vec!["desafio.soma".to_string()]);
+        assert_eq!(e.itens[0].estado, "concluido", "consultar a solução não tira a conquista");
+        let h = db.academy_historico(10).unwrap();
+        assert_eq!(h.len(), 2);
+        assert_eq!(h[0].categoria, "aprovado");
+        let s = db.snippets().unwrap();
+        assert_eq!(s.len(), 1);
+        assert!(s[0].favorito);
+        assert_eq!(s[0].tags, vec!["scanner", "entrada", "teclado"]);
+        db.snippet_excluir(s[0].id.unwrap()).unwrap();
+        assert!(db.snippets().unwrap().is_empty());
     }
     #[test]
     fn recentes_limitados() {

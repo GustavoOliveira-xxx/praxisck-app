@@ -1,0 +1,43 @@
+{
+  "id": "fizzbuzz",
+  "versao": 1,
+  "titulo": "FizzBuzz",
+  "modulo": "repeticao",
+  "dificuldade": "facil",
+  "competencias": [
+    "lacos",
+    "decisao"
+  ],
+  "resumo": "O clássico das entrevistas: múltiplos de 3, de 5 e dos dois.",
+  "enunciado": "Leia **n** e imprima de 1 a n, um por linha, trocando: múltiplos de 3 por `Fizz`, de 5 por `Buzz`, e de 3 e 5 ao mesmo tempo por `FizzBuzz`. Comparação **exata**: não imprima perguntas. Para 5:\n\n```\n1\n2\nFizz\n4\nBuzz\n```",
+  "restricoes": [
+    "Saída exata: só os números e as palavras."
+  ],
+  "comparador": "exato",
+  "casos": [
+    {
+      "entrada": "5\n",
+      "saida": "1\n2\nFizz\n4\nBuzz"
+    },
+    {
+      "entrada": "15\n",
+      "saida": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz"
+    },
+    {
+      "entrada": "1\n",
+      "saida": "1",
+      "oculto": true
+    },
+    {
+      "entrada": "30\n",
+      "saida": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n16\n17\nFizz\n19\nBuzz\nFizz\n22\n23\nFizz\nBuzz\n26\nFizz\n28\n29\nFizzBuzz",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Um for de 1 até n.",
+    "A ordem dos if importa: teste o múltiplo de 15 (3 e 5) primeiro.",
+    "if (i % 15 == 0) ... else if (i % 3 == 0) ... else if (i % 5 == 0) ... else println(i)."
+  ],
+  "solucaoComentario": "Testar primeiro o caso mais específico (3 e 5) evita que o 15 caia no Fizz. Cada volta imprime exatamente uma linha."
+}

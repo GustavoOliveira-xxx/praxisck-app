@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "packageId": "praxisck.projetos",
+  "contentVersion": "2026.12.1",
+  "language": "pt-BR",
+  "projetos": [
+    "calculadora"
+  ]
+}

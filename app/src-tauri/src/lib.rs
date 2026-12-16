@@ -236,6 +236,40 @@ fn academy_rascunho_gravar(e: State<Estado>, item: String, codigo: Option<String
     e.db.academy_rascunho_gravar(&item, codigo.as_deref())
 }
 
+#[tauri::command]
+fn academy_solucao(e: State<Estado>, item: String, versao: i64) -> Res<()> {
+    e.db.academy_solucao(&item, versao)
+}
+
+#[derive(serde::Serialize)]
+struct Historico {
+    tentativas: Vec<db::Tentativa>,
+    execucoes: i64,
+}
+
+#[tauri::command]
+fn academy_historico(e: State<Estado>, limite: u32) -> Res<Historico> {
+    Ok(Historico { tentativas: e.db.academy_historico(limite)?, execucoes: e.db.execucoes_total()? })
+}
+
+#[tauri::command]
+fn snippets(e: State<Estado>) -> Res<Vec<db::Snippet>> {
+    e.db.snippets()
+}
+
+#[tauri::command]
+fn snippet_salvar(e: State<Estado>, snippet: db::Snippet) -> Res<i64> {
+    if snippet.titulo.trim().is_empty() || snippet.titulo.len() > 200 || snippet.corpo.len() > 100 * 1024 || snippet.tags.len() > 20 {
+        return Err(Erro::novo("snippet", "Snippet precisa de título e até 100 KB de texto."));
+    }
+    e.db.snippet_salvar(&snippet)
+}
+
+#[tauri::command]
+fn snippet_excluir(e: State<Estado>, id: i64) -> Res<()> {
+    e.db.snippet_excluir(id)
+}
+
 /// Testar: compila e roda os casos do exercício; só conta tentativa se o
 /// código mudou em relação ao inicial (tentativa real).
 #[tauri::command]
@@ -571,6 +605,11 @@ pub fn run() {
             academy_rascunho_gravar,
             academy_testar,
             academy_copiar,
+            academy_solucao,
+            academy_historico,
+            snippets,
+            snippet_salvar,
+            snippet_excluir,
             notas,
             nota_salvar,
             nota_excluir,

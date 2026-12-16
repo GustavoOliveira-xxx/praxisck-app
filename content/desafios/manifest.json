@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "packageId": "praxisck.desafios",
+  "contentVersion": "2026.12.1",
+  "language": "pt-BR",
+  "competencias": {
+    "operadores": "Operadores e expressões",
+    "string": "Textos (String)",
+    "entrada": "Entrada com Scanner",
+    "decisao": "Decisão (if, switch)",
+    "logicos": "Operadores lógicos",
+    "lacos": "Laços",
+    "acumuladores": "Acumuladores",
+    "metodos": "Métodos"
+  },
+  "desafios": [
+    "relogio",
+    "troco",
+    "citacao",
+    "bissexto",
+    "imc",
+    "pedra-papel-tesoura",
+    "fizzbuzz",
+    "palindromo",
+    "adivinhe",
+    "temperatura",
+    "mdc-mmc",
+    "senha-forte"
+  ]
+}

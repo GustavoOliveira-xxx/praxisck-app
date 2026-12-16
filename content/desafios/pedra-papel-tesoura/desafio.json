@@ -1,0 +1,53 @@
+{
+  "id": "pedra-papel-tesoura",
+  "versao": 1,
+  "titulo": "Pedra, papel e tesoura",
+  "modulo": "entrada-decisao",
+  "dificuldade": "desafio",
+  "competencias": [
+    "decisao",
+    "logicos",
+    "string"
+  ],
+  "resumo": "Decidir o vencedor de uma rodada, tratando jogadas inválidas.",
+  "enunciado": "Leia a jogada do **jogador 1** e do **jogador 2** (`pedra`, `papel` ou `tesoura`, em qualquer combinação de maiúsculas). Mostre:\n\n- `Jogada inválida` se alguma não for uma das três;\n- `Empate` se forem iguais;\n- senão `Jogador 1 vence` ou `Jogador 2 vence`.\n\nPedra ganha de tesoura, tesoura ganha de papel, papel ganha de pedra.",
+  "restricoes": [
+    "Compare textos com equals (ou equalsIgnoreCase), nunca com ==."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "pedra\ntesoura\n",
+      "saida": "Jogador 1 vence"
+    },
+    {
+      "entrada": "pedra\npapel\n",
+      "saida": "Jogador 2 vence"
+    },
+    {
+      "entrada": "Papel\nPAPEL\n",
+      "saida": "Empate"
+    },
+    {
+      "entrada": "pedra\nlagarto\n",
+      "saida": "Jogada inválida",
+      "oculto": true
+    },
+    {
+      "entrada": "tesoura\npapel\n",
+      "saida": "Jogador 1 vence",
+      "oculto": true
+    },
+    {
+      "entrada": "tesoura\npedra\n",
+      "saida": "Jogador 2 vence",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Normalize as jogadas antes: toLowerCase().trim().",
+    "Para validar, crie um boolean: a jogada é pedra || papel || tesoura.",
+    "Depois de tratar inválida e empate, liste só os três casos em que o jogador 1 vence; no resto, vence o 2."
+  ],
+  "solucaoComentario": "Normalizar primeiro reduz as combinações. Com inválida e empate fora do caminho, sobram seis casos, e basta descrever os três em que o jogador 1 ganha."
+}

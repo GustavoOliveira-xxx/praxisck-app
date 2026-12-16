@@ -1,0 +1,50 @@
+{
+  "id": "mdc-mmc",
+  "versao": 1,
+  "titulo": "MDC e MMC",
+  "modulo": "metodos",
+  "dificuldade": "medio",
+  "competencias": [
+    "metodos",
+    "lacos"
+  ],
+  "resumo": "O algoritmo de Euclides num método, reaproveitado para o MMC.",
+  "enunciado": "Escreva `static int mdc(int a, int b)` usando o **algoritmo de Euclides**: enquanto b for diferente de 0, troque (a, b) por (b, a % b); no fim, a é o MDC. Depois escreva `static int mmc(int a, int b)` que **usa** o mdc: a / mdc(a, b) × b.\n\nLeia dois inteiros positivos e mostre:\n\n```\nMDC: 6\nMMC: 36\n```",
+  "restricoes": [
+    "mmc precisa chamar mdc.",
+    "Os métodos não imprimem."
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "12\n18\n",
+      "saida": "MDC: 6\nMMC: 36"
+    },
+    {
+      "entrada": "7\n13\n",
+      "saida": "MDC: 1\nMMC: 91"
+    },
+    {
+      "entrada": "",
+      "saida": "mdc(48, 18) = 6\nmdc(17, 5) = 1\nmdc(9, 9) = 9\nmmc(4, 6) = 12\nmmc(7, 1) = 7",
+      "harness": true
+    },
+    {
+      "entrada": "100\n75\n",
+      "saida": "MDC: 25\nMMC: 300",
+      "oculto": true
+    },
+    {
+      "entrada": "40000\n30000\n",
+      "saida": "MDC: 10000\nMMC: 120000",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "No while, guarde b numa variável temporária antes de mudar: int resto = a % b; a = b; b = resto;",
+    "O mmc é uma linha: return a / mdc(a, b) * b;",
+    "Dividir antes de multiplicar evita estourar o int com números grandes."
+  ],
+  "solucaoComentario": "Euclides troca o par até o resto zerar. O mmc reaproveita o mdc em vez de repetir a lógica, e dividir antes de multiplicar mantém 40000 × 30000 longe do limite do int.",
+  "harness": "teste.java"
+}

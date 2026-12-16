@@ -1,0 +1,65 @@
+{
+  "id": "m1",
+  "versao": 1,
+  "titulo": "Entradas e operações básicas",
+  "competencias": [
+    "entrada",
+    "operadores"
+  ],
+  "resumo": "Ler dois números e mostrar as quatro operações com duas casas.",
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "início"
+    },
+    {
+      "tipo": "acao",
+      "texto": "lê a e b (nextDouble)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "calcula a+b, a-b, a*b e a/b"
+    },
+    {
+      "tipo": "acao",
+      "texto": "mostra cada resultado com %.2f"
+    },
+    {
+      "tipo": "fim",
+      "texto": "fim"
+    }
+  ],
+  "enunciado": "Leia dois números (podem ter vírgula) e mostre as quatro operações, com duas casas decimais:\n\n```\nSoma: 7,50\nSubtração: 2,50\nMultiplicação: 12,50\nDivisão: 2,00\n```\n\nPara 5 e 2,5.",
+  "checklist": [
+    "Lê os dois números com nextDouble",
+    "Mostra soma, subtração, multiplicação e divisão",
+    "Usa printf com %.2f nas quatro linhas"
+  ],
+  "comparador": "contem",
+  "casos": [
+    {
+      "entrada": "5\n2,5\n",
+      "saida": "Soma: 7,50\nSubtração: 2,50\nMultiplicação: 12,50\nDivisão: 2,00"
+    },
+    {
+      "entrada": "10\n4\n",
+      "saida": "Soma: 14,00\nSubtração: 6,00\nMultiplicação: 40,00\nDivisão: 2,50"
+    },
+    {
+      "entrada": "-3\n2\n",
+      "saida": "Soma: -1,00\nSubtração: -5,00\nMultiplicação: -6,00\nDivisão: -1,50",
+      "oculto": true
+    },
+    {
+      "entrada": "1\n3\n",
+      "saida": "Soma: 4,00\nSubtração: -2,00\nMultiplicação: 3,00\nDivisão: 0,33",
+      "oculto": true
+    }
+  ],
+  "dicas": [
+    "Declare a e b como double e leia com sc.nextDouble().",
+    "printf(\"Soma: %.2f%n\", a + b); o %n quebra a linha.",
+    "Repita o printf para as outras três contas, mudando o texto e o operador."
+  ],
+  "solucaoComentario": "double guarda as casas decimais e printf com %.2f arredonda para duas, usando vírgula no Brasil. O programa ainda faz as quatro contas sempre; escolher uma é o assunto da missão 2."
+}

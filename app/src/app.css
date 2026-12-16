@@ -2,6 +2,8 @@
 
 html, body { height: 100%; }
 body { display: grid; grid-template-rows: auto 1fr; background: radial-gradient(900px 500px at 100% 0%, rgba(138,128,168,.16), transparent 60%), var(--breu); font-size: 14px; overflow: hidden; }
+/* A Manrope desenha "(c)" como "©" por ligadura contextual: num app de código isso engana (isUpperCase(c)). */
+body { font-variant-ligatures: no-common-ligatures no-contextual; font-feature-settings: "liga" 0, "calt" 0; }
 
 /* faixa da prévia */
 .previa-faixa { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 14px; font: 700 11px var(--f-mono); letter-spacing: .12em; color: #1b1200; background: repeating-linear-gradient(-45deg, var(--ambar) 0 14px, #e6a63a 14px 28px); }

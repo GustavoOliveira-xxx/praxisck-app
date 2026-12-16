@@ -6,6 +6,7 @@ import { api, erroTexto, type EstadoAcademy, type Historico } from "../api";
 import { ACADEMY, TOPICOS } from "../academy";
 import { CALCULADORA, DESAFIOS } from "../praticas";
 import { Icone } from "./base";
+import { diaLocal, duracao } from "../tempo";
 import { NOME_CATEGORIA, type Avisar } from "./Pratica";
 import "../academy.css";
 
@@ -38,8 +39,10 @@ const quando = (ms: number) => {
 export function Progresso(p: Props) {
   const [estado, setEstado] = useState<EstadoAcademy | null>(null);
   const [hist, setHist] = useState<Historico | null>(null);
+  const [tempo, setTempo] = useState<[string, string, number][]>([]);
   useEffect(() => {
     Promise.all([api.academyEstado(), api.academyHistorico(300)]).then(([e, h]) => { setEstado(e); setHist(h); }).catch((e) => p.avisar("erro", erroTexto(e)));
+    api.tempoAtivo().then(setTempo).catch(() => setTempo([]));
   }, []);
   const cat = useMemo(catalogo, []);
   const itens = useMemo(() => new Map((estado?.itens ?? []).map((i) => [i.item, i])), [estado]);
@@ -78,6 +81,17 @@ export function Progresso(p: Props) {
     { ok: hist.execucoes >= 20, nome: "Mão na massa", texto: `${hist.execucoes} execuções no editor.` },
   ];
 
+  // tempo ativo: hoje, últimos 7 dias (com hoje), total, por área e os últimos 14 dias
+  const porDia = new Map<string, number>();
+  const porArea = new Map<string, number>();
+  for (const [d, a, s] of tempo) { porDia.set(d, (porDia.get(d) ?? 0) + s); porArea.set(a, (porArea.get(a) ?? 0) + s); }
+  const dias = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (13 - i)); return diaLocal(d); });
+  const hoje = porDia.get(dias[13]) ?? 0;
+  const semana = dias.slice(7).reduce((t, d) => t + (porDia.get(d) ?? 0), 0);
+  const total = [...porDia.values()].reduce((a, b) => a + b, 0);
+  const maxDia = Math.max(1, ...dias.map((d) => porDia.get(d) ?? 0));
+  const NOME_AREA: Record<string, string> = { aprender: "Aprender", construir: "Construir", desafios: "Desafios", outros: "Outros" };
+
   const pct = (a: number, b: number) => (b ? a / b : 0);
   const barra = (a: number, b: number) => <div className="barra"><i style={{ ["--v" as string]: pct(a, b) }} /></div>;
 
@@ -107,6 +121,24 @@ export function Progresso(p: Props) {
           <p className="aula__resumo">Contam os exercícios, desafios e missões aprovados pelos testes. Projetos livres não entram aqui: domínio precisa de evidência.</p>
         </header>
         <div className="aula__corpo">
+          <section className="aula__secao">
+            <h2 className="aula__h"><Icone nome="progresso" /> Tempo ativo</h2>
+            {total === 0 ? <p className="vazio">Ainda sem tempo contado. Ele soma enquanto a janela está em foco e você mexe nela; parado por 1 minuto, para de contar.</p> : <>
+              <ul className="prog-numeros prog-tempo">
+                <li><b>{duracao(hoje)}</b> hoje</li>
+                <li><b>{duracao(semana)}</b> nos últimos 7 dias</li>
+                <li><b>{duracao(total)}</b> no total{tempo.length >= 400 ? " (últimos registros)" : ""}</li>
+              </ul>
+              <div className="prog-dias" role="img" aria-label={`Minutos por dia nos últimos 14 dias; hoje ${duracao(hoje)}`}>
+                {dias.map((d) => { const s = porDia.get(d) ?? 0; return <i key={d} title={`${d.split("-").reverse().join("/")}: ${duracao(s)}`} style={{ ["--v" as string]: s / maxDia }} className={s ? "" : "zero"} />; })}
+              </div>
+              <ul className="prog-barras">
+                {[...porArea.entries()].sort((a, b) => b[1] - a[1]).map(([a, s]) => <li key={a}><span>{NOME_AREA[a] ?? a}</span><small>{duracao(s)}</small>{barra(s, total)}</li>)}
+              </ul>
+              <p className="aula__nota">Só para você se orientar: não há meta, sequência nem aviso por ficar dias sem estudar.</p>
+            </>}
+          </section>
+
           <section className="aula__secao">
             <h2 className="aula__h"><Icone nome="aprender" /> Por módulo</h2>
             <ul className="prog-barras">

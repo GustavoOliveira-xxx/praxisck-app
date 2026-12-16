@@ -21,8 +21,11 @@ import { Desafios } from "./componentes/Desafios";
 import { AjustesMentor, ConversaMentor, ObjetivoProjeto, useMentorIA, type Contexto } from "./componentes/MentorIA";
 import { ponte } from "./ponte";
 import { Progresso } from "./componentes/Progresso";
-import type { Topico } from "./academy";
+import { topicoPorId, type Topico } from "./academy";
 import { aplicarIconeJJ } from "./icone";
+import { ExecutarCom } from "./componentes/ExecutarCom";
+import { Backup } from "./componentes/Backup";
+import { contarTempo, type Area } from "./tempo";
 
 // mensagens do javac sem explicação pronta: tradução curta
 function traduzir(m: string) {
@@ -67,6 +70,9 @@ const FALAS = {
   cancelado: "Execução cancelada. O processo e os filhos foram encerrados.",
 };
 
+const lerLocal = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const gravarLocal = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
+
 export default function App() {
   // ---------- estado base ----------
   const [pronto, setPronto] = useState(false);
@@ -76,6 +82,11 @@ export default function App() {
   const [jdks, setJdks] = useState<Jdk[]>([]);
   const [detectando, setDetectando] = useState(true);
   const [ws, setWs] = useState<Workspace | null>(null);
+  const [execCom, setExecCom] = useState(false);
+  const [notaNova, setNotaNova] = useState<string | null>(null);
+  // JDK só deste projeto (escolhido na barra de status); se sumiu do PC, volta ao padrão do app
+  const jdkDoProjeto = ws?.jdk && jdks.some((j) => j.home === ws.jdk) ? ws.jdk : "";
+  const jdk = jdkDoProjeto || cfg.jdk;
   const [arvore, setArvore] = useState<No | null>(null);
   const todosArquivosRef = useRef<string[]>([]);
   const [abas, setAbas] = useState<Aba[]>([]);
@@ -85,6 +96,10 @@ export default function App() {
   const [cursor, setCursor] = useState([1, 1]);
   const [secao, setSecao] = useState<Secao>("explorador");
   const [modo, setModo] = useState<Modo>("construir");
+  // tempo ativo (RF-047): a área sai da tela em que a pessoa está
+  const areaRef = useRef<Area>("construir");
+  areaRef.current = secao === "aprender" ? "aprender" : secao === "desafios" ? "desafios" : modo === "construir" ? "construir" : "outros";
+  useEffect(() => contarTempo(() => areaRef.current), []);
   const [onboarding, setOnboarding] = useState(false);
   const [cena, setCena] = useState(false);
   const [comemora, setComemora] = useState<string | null>(null);
@@ -230,12 +245,12 @@ export default function App() {
   // ---------- sugestões: índice do JDK e classes do projeto ----------
   const [sugestoes, setSugestoes] = useState<"" | "gerando" | "prontas" | "falhou">("");
   useEffect(() => {
-    if (!cfg.jdk) return;
+    if (!jdk) return;
     let vivo = true; setSugestoes("gerando");
-    api.indiceJdk(cfg.jdk).then((j) => { if (!vivo) return; carregarIndice(j); setSugestoes("prontas"); })
+    api.indiceJdk(jdk).then((j) => { if (!vivo) return; carregarIndice(j); setSugestoes("prontas"); })
       .catch(() => vivo && setSugestoes("falhou"));
     return () => { vivo = false; };
-  }, [cfg.jdk]);
+  }, [jdk]);
   // classes do projeto (Item, Comanda...) entram nas sugestões; abas abertas valem pelo texto atual
   const fontesProjeto = useRef(new Map<string, string>());
   useEffect(() => { fontesProjeto.current.clear(); }, [ws?.raiz]);
@@ -259,13 +274,13 @@ export default function App() {
   const [revisao, setRevisao] = useState(0); // arquivos fechados alterados por correções do J.J
   const assinatura = useMemo(() => revisao + "#" + abas.map((a) => a.rel + ":" + a.salvo.length + ":" + a.mtime).join("|"), [abas, revisao]);
   useEffect(() => {
-    if (!ws || !cfg.jdk || fase !== "parado") return;
+    if (!ws || !jdk || fase !== "parado") return;
     if (!abasRef.current.some((a) => a.rel.endsWith(".java"))) return;
     let vivo = true;
     const t = setTimeout(async () => {
       setVerificando(true);
       try {
-        const ds = await api.verificar(ws.raiz, cfg.jdk);
+        const ds = await api.verificar(ws.raiz, jdk);
         if (!vivo) return;
         // o erro de execução continua no painel até o código mudar
         const ex = erroExecucao.current;
@@ -285,7 +300,7 @@ export default function App() {
       finally { if (vivo) setVerificando(false); }
     }, 450);
     return () => { vivo = false; clearTimeout(t); };
-  }, [assinatura, ws, cfg.jdk, fase]);
+  }, [assinatura, ws, jdk, fase]);
   const diagsRef = useRef(diags); diagsRef.current = diags;
   const assinaturaRef = useRef(assinatura); assinaturaRef.current = assinatura;
 
@@ -293,17 +308,17 @@ export default function App() {
   const [lspEstado, setLspEstado] = useState<EstadoLsp>("desligado");
   const [lspSit, setLspSit] = useState<SituacaoLsp | null>(null);
   const lspAvisou = useRef(false);
-  const consultarLsp = useCallback(() => { if (cfg.jdk) apiLsp.situacao(cfg.jdk).then(setLspSit).catch(() => setLspSit(null)); }, [cfg.jdk]);
+  const consultarLsp = useCallback(() => { if (jdk) apiLsp.situacao(jdk).then(setLspSit).catch(() => setLspSit(null)); }, [jdk]);
   useEffect(() => aoMudarLsp((e) => {
     setLspEstado(e);
     if (e === "pronto" && !lspAvisou.current) { lspAvisou.current = true; humorPor("acerto", 1800); setFala("Análise avançada ligada: agora entendo lambdas, genéricos e chamadas encadeadas, e mostro os erros enquanto você digita."); }
   }), []);
   useEffect(consultarLsp, [consultarLsp]);
-  const lspPode = !!(ws && cfg.jdk && cfg.analise && lspSit?.instalado && lspSit.javaServidor);
+  const lspPode = !!(ws && jdk && cfg.analise && lspSit?.instalado && lspSit.javaServidor);
   useEffect(() => {
     if (!lspPode || !ws) { pararLsp(); return; }
-    iniciarLsp(ws.raiz, cfg.jdk);
-  }, [lspPode, ws?.raiz, cfg.jdk]);
+    iniciarLsp(ws.raiz, jdk);
+  }, [lspPode, ws?.raiz, jdk]);
   useEffect(() => () => pararLsp(), []);
   useEffect(() => { lspArquivos(todosArquivosRef.current); }, [arvore]);
   useEffect(() => aoEditarNoDisco((rel) => { fontesProjeto.current.delete(rel); setRevisao((n) => n + 1); avisar("ok", `J.J alterou ${rel.split("/").pop()} para você.`); }), [avisar]);
@@ -312,7 +327,7 @@ export default function App() {
   const executar = async () => {
     if (!ws) return avisar("info", "Abra um projeto primeiro.");
     if (fase !== "parado") return;
-    if (!cfg.jdk) { setSecao("ajustes"); return avisar("erro", "Escolha um JDK em Ajustes para executar."); }
+    if (!jdk) { setSecao("ajustes"); return avisar("erro", "Escolha um JDK em Ajustes para executar."); }
     if (!ws.confiavel) { setConfianca(true); return; }
     if (!(await salvarTudo())) return;
     setLinhas([{ canal: "sis", texto: `▸ ${new Date().toLocaleTimeString("pt-BR")} · compilando ${ws.nome}\n` }]);
@@ -320,7 +335,7 @@ export default function App() {
     setFase("compilando"); setEstadoTerm("compilando"); humorPor("processando"); setFala(FALAS.compilando);
     const novos: Diagnostico[] = [];
     try {
-      await api.executar({ raiz: ws.raiz, jdkHome: cfg.jdk, classe: null, timeoutS: cfg.timeout }, (ev: Evento) => {
+      await api.executar({ raiz: ws.raiz, jdkHome: jdk, classe: ws.classe ?? null, timeoutS: cfg.timeout }, (ev: Evento) => {
         switch (ev.tipo) {
           case "fase":
             if (ev.fase === "executando") { setFase("executando"); setEstadoTerm("executando"); humorPor("explicando"); setFala(ehServidor ? FALAS.servidor : FALAS.executando); setLinhas((l) => [...l, { canal: "sis", texto: "▸ executando\n" }]); }
@@ -431,6 +446,17 @@ export default function App() {
   const [focarMentor, setFocarMentor] = useState(0);
   const ia = useMentorIA({ cfg, mudar: mudarCfg, avisar, aoJJ: (h, f, ms) => { humorPor(h, ms ?? 0); setFala(f); }, ctx: ctxMentor, aoMostrar: () => setFocarMentor((n) => n + 1) });
   useEffect(() => { ponte.explicarErro = cfg.mentorIa === "nao" ? null : (d) => ia.explicarErro(d); });
+  // nota ligada: abre a aula (Aprender) ou o projeto (Construir)
+  const abrirAlvoNota = async (alvo: string) => {
+    if (alvo.startsWith("aula:")) {
+      if (!topicoPorId(alvo.slice(5))) return avisar("erro", "Essa aula não existe mais nesta versão.");
+      gravarLocal("academy.topico", alvo.slice(5)); gravarLocal("academy.aba", "aula");
+      setSecao("aprender"); setModo("aprender");
+    } else if (alvo.startsWith("projeto:")) {
+      try { await abrirWorkspace(alvo.slice(8)); setSecao("explorador"); setModo("construir"); }
+      catch (e) { avisar("erro", "Não consegui abrir esse projeto: " + erroTexto(e)); }
+    }
+  };
   const criarObjetivo = async () => {
     if (!ws) return;
     try {
@@ -482,7 +508,7 @@ export default function App() {
   // ---------- derivados ----------
   const sujos = useMemo(() => new Set(abas.filter((a) => a.texto !== a.salvo).map((a) => a.rel)), [abas]);
   const comErro = useMemo(() => new Set(diags.filter((d) => d.gravidade === "erro").map((d) => d.arquivo)), [diags]);
-  const jdkAtual = jdks.find((j) => j.home === cfg.jdk);
+  const jdkAtual = jdks.find((j) => j.home === jdk);
   const trilha = ws ? [ws.nome, ...(ativa ? ativa.split("/") : [])] : ["nenhum projeto"];
   const todosArquivos = useMemo(() => (arvore ? listar(arvore) : []), [arvore]);
   todosArquivosRef.current = todosArquivos;
@@ -512,17 +538,23 @@ export default function App() {
           <Explorador arvore={arvore} ativo={ativa} sujos={sujos} erros={comErro} aoAbrir={(r) => abrirArquivo(r)} aoNovo={novoItem} aoRenomear={renomear} aoExcluir={excluir}
             aoAbrirPasta={abrirPasta} aoNovoProjeto={novoProjeto} aoAtualizar={() => recarregarArvore()} />
         )}
-        {secao === "notas" && <Notas avisar={(t, s) => avisar(t, s)} />}
+        {secao === "notas" && <Notas avisar={(t, s) => avisar(t, s)} tituloAula={(id) => topicoPorId(id)?.titulo ?? null} ligacao={{
+          aula: (() => { const t = topicoPorId(lerLocal("academy.topico") ?? ""); return t ? { id: t.id, titulo: t.titulo } : null; })(),
+          projeto: ws ? { raiz: ws.raiz, nome: ws.nome } : null,
+          nova: notaNova, aoUsarNova: () => setNotaNova(null), aoAbrir: abrirAlvoNota,
+        }} />}
         {secao === "ajustes" && (
           <Ajustes cfg={cfg} mudar={mudarCfg} jdks={jdks} detectando={detectando} aoDetectar={() => detectar()} aoManual={(j) => { setJdks((l) => (l.some((x) => x.home === j.home) ? l : [...l, j])); mudarCfg({ jdk: j.home }); }}
             mascote={mascote} aoMascote={(m) => { setMascote(m); aplicarIconeJJ(m?.cabeca ?? null); }} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)}
             extra={<>
               <Analise ligada={cfg.analise} aoLigar={(v) => mudarCfg({ analise: v })} situacao={lspSit} estado={lspEstado} aoMudou={consultarLsp} avisar={(t, s) => avisar(t, s)} />
               <AjustesMentor cfg={cfg} mudar={mudarCfg} avisar={(t, s) => avisar(t, s)} />
+              <Backup avisar={(t, s) => avisar(t, s)} />
             </>} />
         )}
         {secao === "aprender" && (
           <Academy jdk={cfg.jdk} fonte={cfg.fonte} avisar={avisar} aoAjustes={() => setSecao("ajustes")} aoAbrirNoEditor={abrirExemplo}
+            aoAnotar={(t) => { setNotaNova(`aula:${t.id}`); setSecao("notas"); setModo("construir"); }}
             aoJJ={(e, f, ms) => { humorPor(e, ms ?? 0); setFala(f); }} aoComemorar={(f) => { if (mascote?.corpo && cfg.mascote) setComemora(f); }} />
         )}
         {secao === "desafios" && (
@@ -557,7 +589,8 @@ export default function App() {
 
         <footer className="status">
           <button className="status__item status__item--verde" onClick={() => setSecao("explorador")}><Icone nome="pasta" /> {ws?.nome ?? "sem projeto"}</button>
-          <button className={`status__item ${jdkAtual ? "" : "status__item--alerta"}`} onClick={() => setSecao("ajustes")}><Icone nome="java" /> {jdkAtual ? `Java ${jdkAtual.versao}` : detectando ? "procurando JDK…" : "sem JDK"}</button>
+          <button className={`status__item ${jdkAtual ? "" : "status__item--alerta"}`} onClick={() => (ws ? setExecCom(true) : setSecao("ajustes"))} title={jdkDoProjeto ? "JDK só deste projeto (clique para mudar)" : "JDK padrão do app (clique para escolher um só para este projeto)"}><Icone nome="java" /> {jdkAtual ? `Java ${jdkAtual.versao}${jdkDoProjeto ? " · projeto" : ""}` : detectando ? "procurando JDK…" : "sem JDK"}</button>
+          {ws && <button className="status__item" onClick={() => setExecCom(true)} title="Classe principal que o Executar roda (clique para escolher)"><Icone nome="executar" /> {ws.classe ? ws.classe : "classe: automática"}</button>}
           {ws && <span className={`status__item ${ws.confiavel ? "" : "status__item--alerta"}`}><Icone nome="escudo" /> {ws.confiavel ? "confiável" : "não confiável"}</span>}
           <span className={`status__item status__exec status__exec--${fase}`}>{fase}</span>
           <span className="status__espaco" />
@@ -593,6 +626,8 @@ export default function App() {
 
       {comemora && mascote?.corpo && cfg.mascote && <Comemoracao corpo={mascote.corpo} frase={comemora} aoFechar={() => setComemora(null)} />}
       {cena && mascote?.corpo && cfg.mascote && <Cena corpo={mascote.corpo} projeto={ws?.nome ?? ""} arquivo={ativa?.split("/").pop() ?? null} aoFechar={() => setCena(false)} />}
+
+      {execCom && ws && <ExecutarCom ws={ws} jdks={jdks} jdkPadrao={cfg.jdk} aoMudar={setWs} aoFechar={() => setExecCom(false)} avisar={avisar} />}
 
       {confianca && ws && (
         <Modal titulo="Confiar neste projeto?" rotulo="SEGURANÇA" aoFechar={() => setConfianca(false)}>

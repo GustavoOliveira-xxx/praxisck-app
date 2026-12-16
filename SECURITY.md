@@ -35,6 +35,9 @@ Pastas abertas começam como **não confiáveis**: dá para ler e editar, mas n�
 | Gemini: um pedido por vez, limites por minuto e por dia (com teto), 30 s sem resposta cancela, sem repetir sozinho, sem faturamento ligado pelo app, sem chamada de rede pela interface (a CSP não foi afrouxada) | `gemini.rs` |
 | Resposta da IA nunca altera arquivo sozinha: código só entra pelo botão "Inserir no editor", com desfazer | `ponte.ts` |
 | Ganchos de teste (servidor falso em 127.0.0.1 e cofre em memória) só existem em build de depuração; o instalador não os tem | `gemini.rs` |
+| Visualizador passo a passo: só roda os exemplos embutidos no app (o pedido leva só o id da aula; código do aluno nunca passa por ele), numa pasta temporária do app apagada no fim, com ambiente mínimo, sem shell, na mesma árvore de processos (Job Object no Windows), 25 s, no máximo 400 passos e 4 MB de saída, `-Xmx128m`. O depurador conversa com a JVM do exemplo por um canal local (memória compartilhada no Windows, socket em localhost no Linux) que dura só o rastreio | `visual.rs`, `Rastreador.java` |
+| Classe principal escolhida pelo aluno só é aceita se for uma das classes do projeto com `main`; nunca vira opção da JVM | `runner.rs` |
+| Backup: só lê e grava `.json`, até 50 MB; tabelas e colunas conferidas contra uma lista fixa; tudo numa transação, com cópia do estado anterior em `backups/`; a chave da Gemini não fica no banco e não entra; importar nunca marca pasta como confiável (só as que já eram confiáveis neste PC continuam) | `backup.rs` |
 | O analisador roda com ambiente mínimo, sem importar Maven/Gradle (não executa scripts do projeto nem baixa dependências) e recebe o PID do app para encerrar junto | `lsp.rs`, `lsp.ts` |
 
 ## Risco residual
@@ -43,9 +46,7 @@ Pastas abertas começam como **não confiáveis**: dá para ler e editar, mas n�
 - Não há limite de memória ou de CPU por enquanto (previsto para o M6, via limites do Job Object).
 - A redação automática do Mentor pega padrões comuns, não tudo: um segredo sem formato conhecido escrito no código pode sair se o aluno não apagar na prévia.
 - Código confiável continua podendo fazer tudo o que você pode fazer no Windows.
-
-## Ainda não implementado
-
-- Visualizador passo a passo: desligado até o rastreio (depurador do Java) rodar com as mesmas proteções do executor.
+- No Linux, o canal do depurador do visualizador é uma porta em localhost aberta por poucos segundos; outro programa do mesmo usuário poderia tentar se conectar nesse intervalo. Os exemplos são do app, não do aluno.
+- Um backup é um arquivo com suas notas e seu código: guarde-o como guardaria esses dados.
 
 Para relatar um problema de segurança, abra uma issue sem incluir dados pessoais.

@@ -4,6 +4,7 @@
 
 mod academy;
 mod atalhos;
+mod backup;
 mod db;
 mod didatica;
 mod erro;
@@ -14,6 +15,7 @@ mod lsp;
 mod processo;
 mod requisicao;
 mod runner;
+mod visual;
 mod workspace;
 
 use db::Db;
@@ -57,6 +59,36 @@ fn inicio(e: State<Estado>, app: tauri::AppHandle) -> Res<Inicio> {
     })
 }
 
+// ---------- visualizador (RF-050/051) ----------
+
+/// Só exemplos das aulas: recebe o ID, o código vem embutido no app.
+#[tauri::command]
+async fn visual_rastrear(e: State<'_, Estado>, topico: String, jdk_home: String) -> Res<visual::Rastro> {
+    let cache = e.cache.clone();
+    tauri::async_runtime::spawn_blocking(move || visual::rastrear(&topico, &jdk_home, &cache)).await.map_err(|_| Erro::novo("interno", "falha no visualizador"))?
+}
+
+// ---------- backup (RF-071) ----------
+
+#[tauri::command]
+async fn backup_exportar(e: State<'_, Estado>, app: tauri::AppHandle, destino: String) -> Res<()> {
+    let v = app.package_info().version.to_string();
+    let db = e.db.clone();
+    tauri::async_runtime::spawn_blocking(move || backup::exportar(&db, std::path::Path::new(&destino), &v)).await.map_err(|_| Erro::novo("interno", "falha no backup"))?
+}
+#[tauri::command]
+fn backup_ler(origem: String) -> Res<backup::Resumo> {
+    backup::ler(std::path::Path::new(&origem)).map(|(_, r)| r)
+}
+#[tauri::command]
+async fn backup_importar(e: State<'_, Estado>, app: tauri::AppHandle, origem: String) -> Res<(backup::Resumo, String)> {
+    let v = app.package_info().version.to_string();
+    let (db, antes) = (e.db.clone(), backup::copia_automatica(&e.dados));
+    tauri::async_runtime::spawn_blocking(move || backup::importar(&db, std::path::Path::new(&origem), &antes, &v).map(|r| (r, jdk::limpar(&antes))))
+        .await
+        .map_err(|_| Erro::novo("interno", "falha ao importar"))?
+}
+
 #[tauri::command]
 fn config_gravar(e: State<Estado>, chave: String, valor: String) -> Res<()> {
     e.db.config_gravar(&chave, &valor)
@@ -82,6 +114,16 @@ fn workspace_abrir(e: State<Estado>, raiz: String) -> Res<db::Workspace> {
     let reg = e.db.workspace_registrar(&jdk::limpar(&r), &nome)?;
     e.db.config_gravar("workspace", &reg.raiz)?;
     Ok(reg)
+}
+
+#[tauri::command]
+fn workspace_ajustar(e: State<Estado>, raiz: String, jdk: Option<String>, classe: Option<String>) -> Res<()> {
+    e.db.workspace_ajustar(&raiz, jdk.as_deref(), classe.as_deref())
+}
+
+#[tauri::command]
+async fn classes_principais(raiz: String) -> Res<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(move || runner::classes_principais(&raiz)).await.map_err(|_| Erro::novo("interno", "falha ao listar classes"))?
 }
 
 #[tauri::command]
@@ -309,7 +351,23 @@ fn notas(e: State<Estado>) -> Res<Vec<db::Nota>> {
 }
 #[tauri::command]
 fn nota_salvar(e: State<Estado>, id: Option<i64>, titulo: String, corpo: String, alvo: Option<String>) -> Res<i64> {
+    // ligação opcional: "aula:<id>" ou "projeto:<pasta>"; qualquer outra coisa é recusada
+    let alvo = alvo.map(|a| a.trim().to_string()).filter(|a| !a.is_empty());
+    if let Some(a) = &alvo {
+        let ok = (a.starts_with("aula:") || a.starts_with("projeto:")) && a.len() <= 1024 && !a.contains('\n');
+        if !ok {
+            return Err(Erro::novo("nota_alvo", "Ligação da nota inválida."));
+        }
+    }
     e.db.nota_salvar(id, &titulo, &corpo, alvo.as_deref())
+}
+#[tauri::command]
+fn tempo_somar(e: State<Estado>, dia: String, area: String, segundos: i64) -> Res<()> {
+    e.db.tempo_somar(&dia, &area, segundos)
+}
+#[tauri::command]
+fn tempo_ativo(e: State<Estado>) -> Res<Vec<(String, String, i64)>> {
+    e.db.tempo_por_dia()
 }
 #[tauri::command]
 fn nota_excluir(e: State<Estado>, id: i64) -> Res<()> {
@@ -703,6 +761,14 @@ pub fn run() {
             jdk_manual,
             workspace_abrir,
             workspace_confiar,
+            workspace_ajustar,
+            visual_rastrear,
+            backup_exportar,
+            backup_ler,
+            backup_importar,
+            tempo_somar,
+            tempo_ativo,
+            classes_principais,
             arvore,
             arquivo_ler,
             arquivo_escrever,

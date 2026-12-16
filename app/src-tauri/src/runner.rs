@@ -292,8 +292,18 @@ fn coletar_fontes(raiz: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// Todas as classes com main do projeto (nome com package), Main primeiro.
+pub fn classes_principais(raiz: &str) -> Res<Vec<String>> {
+    let r = crate::workspace::canonica(raiz)?;
+    Ok(candidatas_main(&coletar_fontes(&r)))
+}
+
 /// Procura a classe com main: prefere Main.java; devolve nome com package.
 pub fn detectar_principal(fontes: &[PathBuf]) -> Option<String> {
+    candidatas_main(fontes).into_iter().next()
+}
+
+fn candidatas_main(fontes: &[PathBuf]) -> Vec<String> {
     let re_main = Regex::new(r"static\s+void\s+main\s*\(").unwrap();
     let re_pkg = Regex::new(r"(?m)^\s*package\s+([\w.]+)\s*;").unwrap();
     let mut candidatas: Vec<(bool, String)> = Vec::new();
@@ -302,7 +312,7 @@ pub fn detectar_principal(fontes: &[PathBuf]) -> Option<String> {
         if !re_main.is_match(&txt) {
             continue;
         }
-        let classe = f.file_stem()?.to_string_lossy().to_string();
+        let Some(classe) = f.file_stem().map(|c| c.to_string_lossy().to_string()) else { continue };
         let nome = match re_pkg.captures(&txt) {
             Some(c) => format!("{}.{}", &c[1], classe),
             None => classe.clone(),
@@ -310,7 +320,7 @@ pub fn detectar_principal(fontes: &[PathBuf]) -> Option<String> {
         candidatas.push((classe != "Main", nome));
     }
     candidatas.sort();
-    candidatas.into_iter().next().map(|(_, n)| n)
+    candidatas.into_iter().map(|(_, n)| n).collect()
 }
 
 /// Lê um fluxo em blocos e reemite como texto UTF-8 sem cortar caracteres.
@@ -464,7 +474,14 @@ impl Runner {
         let raiz = raiz.to_path_buf();
         let bin = java.parent().map(Path::to_path_buf);
         // ---------- execução ----------
-        let classe = match p.classe.clone().filter(|c| !c.trim().is_empty()).or_else(|| detectar_principal(fontes)) {
+        let escolhida = p.classe.clone().map(|c| c.trim().to_string()).filter(|c| !c.is_empty());
+        // a classe escolhida precisa ser uma das que têm main (também impede que vire opção da JVM)
+        if let Some(c) = &escolhida {
+            if !candidatas_main(fontes).contains(c) {
+                return fim("erro_config", None, Some(format!("A classe principal escolhida ({c}) não existe mais ou não tem public static void main. Escolha outra na barra de status (ou deixe em automático).")), None);
+            }
+        }
+        let classe = match escolhida.or_else(|| detectar_principal(fontes)) {
             Some(c) => c,
             None => return fim("erro_config", None, Some("Nenhuma classe com public static void main foi encontrada.".into()), None),
         };
@@ -597,6 +614,10 @@ mod testes {
     }
 
     fn rodar(arquivos: &[(&str, &str)], entrada: Option<&str>, timeout: u64, apos: impl FnOnce(&Arc<Runner>)) -> (Vec<Evento>, Evento) {
+        rodar_com(arquivos, None, entrada, timeout, apos)
+    }
+
+    fn rodar_com(arquivos: &[(&str, &str)], classe: Option<&str>, entrada: Option<&str>, timeout: u64, apos: impl FnOnce(&Arc<Runner>)) -> (Vec<Evento>, Evento) {
         let home = jdk().expect("os testes do runner precisam de um JDK");
         let d = tempfile::tempdir().unwrap();
         for (rel, txt) in arquivos {
@@ -612,7 +633,7 @@ mod testes {
             let _ = tx.lock().unwrap().send(e);
         });
         r.iniciar(
-            Pedido { raiz: d.path().to_string_lossy().into(), jdk_home: home, classe: None, timeout_s: timeout, entrada: entrada.map(str::to_string) },
+            Pedido { raiz: d.path().to_string_lossy().into(), jdk_home: home, classe: classe.map(str::to_string), timeout_s: timeout, entrada: entrada.map(str::to_string) },
             cache.path().to_path_buf(),
             emissor,
         )
@@ -655,6 +676,31 @@ mod testes {
         if let Evento::Fim { classe_principal, .. } = fim {
             assert_eq!(classe_principal.as_deref(), Some("app.Main"));
         }
+    }
+
+    #[test]
+    fn classe_principal_escolhida_e_validada() {
+        let arqs = [
+            ("Main.java", "public class Main { public static void main(String[] a){ System.out.println(\"main\"); } }"),
+            ("src/ex/Outro.java", "package ex;\npublic class Outro { public static void main(String[] a){ System.out.println(\"outro\"); } }"),
+            ("Ajuda.java", "public class Ajuda { static int x; }"),
+        ];
+        let (evs, fim) = rodar_com(&arqs, Some("ex.Outro"), None, 20, |_| {});
+        assert_eq!(resultado(&fim), "sucesso", "{evs:?}");
+        assert!(saida(&evs, "out").contains("outro"));
+        // classe sem main, inexistente ou com cara de opção da JVM: recusada antes de rodar
+        for ruim in ["Ajuda", "Sumiu", "-XX:+PrintFlagsFinal"] {
+            let (evs, fim) = rodar_com(&arqs, Some(ruim), None, 20, |_| {});
+            assert_eq!(resultado(&fim), "erro_config", "{ruim}: {evs:?}");
+            assert!(!evs.iter().any(|e| matches!(e, Evento::Fase { fase } if fase == "executando")));
+        }
+        let d = tempfile::tempdir().unwrap();
+        for (rel, txt) in arqs {
+            let p = d.path().join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, txt).unwrap();
+        }
+        assert_eq!(classes_principais(&d.path().to_string_lossy()).unwrap(), vec!["Main".to_string(), "ex.Outro".to_string()]);
     }
 
     #[test]

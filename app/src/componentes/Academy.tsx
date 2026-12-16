@@ -2,6 +2,7 @@
 // (teoria, analogia com JS, fluxograma, exemplo, erros comuns) e exercícios
 // com Testar, dicas graduais e solução comentada depois de uma tentativa real.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Visualizador } from "./Visualizador";
 import { api, erroTexto, type EstadoAcademy } from "../api";
 import { ACADEMY, NOME_DIFICULDADE, TOPICOS, buscar, topicoPorId, type Topico } from "../academy";
 import { Icone } from "./base";
@@ -15,6 +16,8 @@ interface Props {
   aoJJ: (estado: string, fala: string, ms?: number) => void;
   aoComemorar: (frase: string) => void;
   aoAbrirNoEditor: (t: Topico) => void;
+  /** abre Notas com uma nota nova ligada a esta aula */
+  aoAnotar?: (t: Topico) => void;
   aoAjustes: () => void;
 }
 
@@ -121,6 +124,7 @@ export function Academy(p: Props) {
             <button className={`aula__fav ${favs.has(topico.id) ? "on" : ""}`} onClick={() => favoritar(topico.id)} aria-pressed={favs.has(topico.id)} title={favs.has(topico.id) ? "Tirar dos favoritos" : "Favoritar"}>
               <Icone nome="estrela" />
             </button>
+            {p.aoAnotar && <button className="botao aula__anotar" onClick={() => p.aoAnotar!(topico)} title="Nota nova ligada a esta aula"><Icone nome="notas" /> Anotar</button>}
           </div>
           <p className="aula__resumo">{topico.resumo}</p>
           {topico.prereq.length > 0 && (
@@ -136,7 +140,7 @@ export function Academy(p: Props) {
         </header>
 
         {aba === "aula" ? (
-          <Aula t={topico} lida={itens.get(topico.id)?.estado === "concluido"} aoAbrirNoEditor={() => p.aoAbrirNoEditor(topico)} avisar={p.avisar}
+          <Aula t={topico} lida={itens.get(topico.id)?.estado === "concluido"} aoAbrirNoEditor={() => p.aoAbrirNoEditor(topico)} avisar={p.avisar} jdk={p.jdk} aoAjustes={p.aoAjustes}
             aoLida={async () => { await api.academyMarcar(topico.id, topico.versao, "concluido"); recarregar(); p.aoJJ("concorda", "Aula marcada como lida. Agora é praticar: três exercícios, do fácil ao desafio.", 3000); setAba("exercicios"); }}
             proximo={TOPICOS[TOPICOS.indexOf(topico) + 1] ?? null} aoProximo={(id) => abrir(id)} />
         ) : (
@@ -150,8 +154,8 @@ export function Academy(p: Props) {
 
 /* ---------------- aula ---------------- */
 
-function Aula({ t, lida, aoLida, aoAbrirNoEditor, avisar, proximo, aoProximo }: {
-  t: Topico; lida: boolean; aoLida: () => void; aoAbrirNoEditor: () => void; avisar: Props["avisar"]; proximo: Topico | null; aoProximo: (id: string) => void;
+function Aula({ t, lida, aoLida, aoAbrirNoEditor, avisar, proximo, aoProximo, jdk, aoAjustes }: {
+  t: Topico; lida: boolean; aoLida: () => void; aoAbrirNoEditor: () => void; avisar: Props["avisar"]; proximo: Topico | null; aoProximo: (id: string) => void; jdk: string; aoAjustes: () => void;
 }) {
   const corpo = useRef<HTMLDivElement>(null);
   const [passoAPasso, setPassoAPasso] = useState(false);
@@ -181,14 +185,14 @@ function Aula({ t, lida, aoLida, aoAbrirNoEditor, avisar, proximo, aoProximo }: 
         <div className="aula__h-linha">
           <h2 className="aula__h"><Icone nome="play" /> Exemplo completo</h2>
           <span className="aula__acoes">
-            <button className="botao" aria-expanded={passoAPasso} onClick={() => setPassoAPasso((v) => !v)}><Icone nome="radar" /> Passo a passo</button>
+            <button className="botao" aria-expanded={passoAPasso} onClick={() => setPassoAPasso((v) => !v)}><Icone nome="radar" /> {passoAPasso ? "Fechar passo a passo" : "Passo a passo"}</button>
             <button className="botao" onClick={() => copiar(t.exemplo, avisar)}><Icone nome="copiar" /> Copiar</button>
             <button className="botao botao--verde" onClick={aoAbrirNoEditor} title="Cria uma cópia em Documentos/Praxis CK/Academy; o exemplo original não muda"><Icone nome="pasta" /> Abrir no editor</button>
           </span>
         </div>
-        {passoAPasso && <p className="aula__nota aula__nota--aviso" role="status"><b>Visualizador passo a passo: desligado nesta versão.</b> Ele só vai aparecer quando mostrar linha e variáveis coletadas de uma execução real, sem valores inventados. Coletar esse rastro (via depurador do Java) exige um segundo processo que ainda não roda com as mesmas proteções do executor, então ficou para depois. Por enquanto: abra no editor, execute e use <code>System.out.println</code> para ver os valores.</p>}
-        <Codigo texto={t.exemplo} className="cod--grande" />
-        {t.exemploEntrada && <p className="aula__nota">Este exemplo lê do teclado: ao executar, digite no campo stdin do terminal (por exemplo: <code>{t.exemploEntrada.trim()}</code>).</p>}
+        {passoAPasso && <Visualizador topico={t.id} codigo={t.exemplo} jdk={jdk} aoAjustes={aoAjustes} />}
+        {!passoAPasso && <Codigo texto={t.exemplo} className="cod--grande" />}
+        {!passoAPasso && t.exemploEntrada && <p className="aula__nota">Este exemplo lê do teclado: ao executar, digite no campo stdin do terminal (por exemplo: <code>{t.exemploEntrada.trim()}</code>).</p>}
       </section>
 
       <section className="aula__secao">

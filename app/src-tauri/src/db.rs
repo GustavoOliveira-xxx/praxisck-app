@@ -26,6 +26,10 @@ const MIGRACOES: &[&str] = &[
     // 3: M4 (solução consultada só como marcador informativo, snippets)
     "CREATE TABLE academy_solucao (item TEXT PRIMARY KEY, versao INTEGER NOT NULL, em INTEGER NOT NULL);
      CREATE TABLE snippet (id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, linguagem TEXT NOT NULL, tags TEXT NOT NULL, corpo TEXT NOT NULL, favorito INTEGER NOT NULL DEFAULT 0, criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL);",
+    // 4: JDK e classe principal por projeto; tempo ativo por dia e área (só soma, nunca cobra)
+    "ALTER TABLE workspace ADD COLUMN jdk TEXT;
+     ALTER TABLE workspace ADD COLUMN classe TEXT;
+     CREATE TABLE tempo_ativo (dia TEXT NOT NULL, area TEXT NOT NULL, segundos INTEGER NOT NULL, PRIMARY KEY (dia, area));",
 ];
 
 pub struct Db(pub Mutex<Connection>);
@@ -37,6 +41,15 @@ pub struct Workspace {
     pub confiavel: bool,
     #[serde(rename = "abertoEm")]
     pub aberto_em: i64,
+    /// JDK só deste projeto (vazio = o padrão do app)
+    pub jdk: Option<String>,
+    /// classe principal escolhida (vazio = detectar)
+    pub classe: Option<String>,
+}
+
+const COLS_WS: &str = "raiz, nome, confiavel, aberto_em, jdk, classe";
+fn ws_de(r: &rusqlite::Row) -> rusqlite::Result<Workspace> {
+    Ok(Workspace { raiz: r.get(0)?, nome: r.get(1)?, confiavel: r.get::<_, i64>(2)? != 0, aberto_em: r.get(3)?, jdk: r.get(4)?, classe: r.get(5)? })
 }
 
 #[derive(Serialize)]
@@ -113,23 +126,46 @@ impl Db {
             "INSERT INTO workspace (raiz, nome, aberto_em) VALUES (?1, ?2, ?3) ON CONFLICT(raiz) DO UPDATE SET aberto_em = excluded.aberto_em",
             params![raiz, nome, agora()],
         )?;
-        Ok(c.query_row("SELECT raiz, nome, confiavel, aberto_em FROM workspace WHERE raiz = ?1", [raiz], |r| {
-            Ok(Workspace { raiz: r.get(0)?, nome: r.get(1)?, confiavel: r.get::<_, i64>(2)? != 0, aberto_em: r.get(3)? })
-        })?)
+        Ok(c.query_row(&format!("SELECT {COLS_WS} FROM workspace WHERE raiz = ?1"), [raiz], ws_de)?)
     }
     pub fn workspace_confiar(&self, raiz: &str, confiavel: bool) -> Res<()> {
         self.0.lock().unwrap().execute("UPDATE workspace SET confiavel = ?2 WHERE raiz = ?1", params![raiz, confiavel as i64])?;
         Ok(())
     }
+    /// JDK e classe principal só deste projeto; texto vazio volta ao automático.
+    pub fn workspace_ajustar(&self, raiz: &str, jdk: Option<&str>, classe: Option<&str>) -> Res<()> {
+        let limpo = |v: Option<&str>| v.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
+        self.0.lock().unwrap().execute("UPDATE workspace SET jdk = ?2, classe = ?3 WHERE raiz = ?1", params![raiz, limpo(jdk), limpo(classe)])?;
+        Ok(())
+    }
+
+    /// Soma segundos de estudo ativo (a interface só conta com a janela em foco e
+    /// alguém mexendo nela). Cada chamada aceita no máximo 2 minutos.
+    pub fn tempo_somar(&self, dia: &str, area: &str, segundos: i64) -> Res<()> {
+        let s = segundos.clamp(0, 120);
+        if s == 0 || dia.len() != 10 || !["aprender", "construir", "desafios", "outros"].contains(&area) {
+            return Ok(());
+        }
+        self.0.lock().unwrap().execute(
+            "INSERT INTO tempo_ativo (dia, area, segundos) VALUES (?1, ?2, ?3) ON CONFLICT(dia, area) DO UPDATE SET segundos = segundos + excluded.segundos",
+            params![dia, area, s],
+        )?;
+        Ok(())
+    }
+    pub fn tempo_por_dia(&self) -> Res<Vec<(String, String, i64)>> {
+        let c = self.0.lock().unwrap();
+        let mut st = c.prepare("SELECT dia, area, segundos FROM tempo_ativo ORDER BY dia DESC LIMIT 400")?;
+        let v = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
+        Ok(v)
+    }
+
     pub fn workspace_confiavel(&self, raiz: &str) -> Res<bool> {
         Ok(self.0.lock().unwrap().query_row("SELECT confiavel FROM workspace WHERE raiz = ?1", [raiz], |r| r.get::<_, i64>(0)).optional()?.unwrap_or(0) != 0)
     }
     pub fn workspaces(&self) -> Res<Vec<Workspace>> {
         let c = self.0.lock().unwrap();
-        let mut st = c.prepare("SELECT raiz, nome, confiavel, aberto_em FROM workspace ORDER BY aberto_em DESC LIMIT 20")?;
-        let v = st
-            .query_map([], |r| Ok(Workspace { raiz: r.get(0)?, nome: r.get(1)?, confiavel: r.get::<_, i64>(2)? != 0, aberto_em: r.get(3)? }))?
-            .collect::<Result<_, _>>()?;
+        let mut st = c.prepare(&format!("SELECT {COLS_WS} FROM workspace ORDER BY aberto_em DESC LIMIT 20"))?;
+        let v = st.query_map([], ws_de)?.collect::<Result<_, _>>()?;
         Ok(v)
     }
 
@@ -449,5 +485,23 @@ mod testes {
         assert_eq!(db.recentes(Some("/r")).unwrap().len(), 15);
         let total: i64 = db.0.lock().unwrap().query_row("SELECT COUNT(*) FROM recente", [], |r| r.get(0)).unwrap();
         assert_eq!(total, 50);
+    }
+
+    #[test]
+    fn projeto_guarda_jdk_e_classe_e_tempo_soma() {
+        let db = Db::memoria();
+        db.workspace_registrar("/p", "p").unwrap();
+        db.workspace_ajustar("/p", Some("/jdk/21"), Some(" app.Main ")).unwrap();
+        let w = db.workspace_registrar("/p", "p").unwrap();
+        assert_eq!((w.jdk.as_deref(), w.classe.as_deref()), (Some("/jdk/21"), Some("app.Main")));
+        db.workspace_ajustar("/p", Some(""), None).unwrap();
+        let w = db.workspaces().unwrap().remove(0);
+        assert_eq!((w.jdk, w.classe), (None, None));
+
+        db.tempo_somar("2026-12-16", "aprender", 60).unwrap();
+        db.tempo_somar("2026-12-16", "aprender", 999).unwrap(); // no máximo 120 por vez
+        db.tempo_somar("2026-12-16", "hack", 60).unwrap(); // área desconhecida ignorada
+        db.tempo_somar("2026-12-16", "construir", -5).unwrap();
+        assert_eq!(db.tempo_por_dia().unwrap(), vec![("2026-12-16".to_string(), "aprender".to_string(), 180)]);
     }
 }

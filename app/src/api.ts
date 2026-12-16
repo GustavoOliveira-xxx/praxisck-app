@@ -4,7 +4,9 @@ import { invoke, Channel } from "@tauri-apps/api/core";
 
 export interface ErroNucleo { codigo: string; mensagem: string }
 export interface Jdk { home: string; versao: string; maior: number; fornecedor: string; java: string; javac: string; origem: string }
-export interface Workspace { raiz: string; nome: string; confiavel: boolean; abertoEm: number }
+export interface PassoVisual { linha: number; metodo: string; profundidade: number; vars: [string, string, string][]; saida: string }
+export interface Rastro { passos: PassoVisual[]; saidaFinal: string; codigo: number | null; limite: boolean; entrada: string; duracaoMs: number }
+export interface Workspace { raiz: string; nome: string; confiavel: boolean; abertoEm: number; jdk: string | null; classe: string | null }
 export interface No { nome: string; rel: string; pasta: boolean; filhos: No[] }
 export interface Conteudo { texto: string; mtime: number }
 export interface Recente { raiz: string; rel: string; abertoEm: number }
@@ -66,6 +68,14 @@ export const api = {
   jdkManual: (caminho: string) => invoke<Jdk>("jdk_manual", { caminho }),
   workspaceAbrir: (raiz: string) => invoke<Workspace>("workspace_abrir", { raiz }),
   workspaceConfiar: (raiz: string, confiavel: boolean) => invoke<void>("workspace_confiar", { raiz, confiavel }),
+  workspaceAjustar: (raiz: string, jdk: string | null, classe: string | null) => invoke<void>("workspace_ajustar", { raiz, jdk, classe }),
+  visualRastrear: (topico: string, jdkHome: string) => invoke<Rastro>("visual_rastrear", { topico, jdkHome }),
+  backupExportar: (destino: string) => invoke<void>("backup_exportar", { destino }),
+  backupLer: (origem: string) => invoke<{ criadoEm: number; versaoApp: string; contagens: [string, number][] }>("backup_ler", { origem }),
+  backupImportar: (origem: string) => invoke<[{ criadoEm: number; versaoApp: string; contagens: [string, number][] }, string]>("backup_importar", { origem }),
+  tempoSomar: (dia: string, area: string, segundos: number) => invoke<void>("tempo_somar", { dia, area, segundos }),
+  tempoAtivo: () => invoke<[string, string, number][]>("tempo_ativo"),
+  classesPrincipais: (raiz: string) => invoke<string[]>("classes_principais", { raiz }),
   arvore: (raiz: string) => invoke<No>("arvore", { raiz }),
   ler: (raiz: string, rel: string) => invoke<Conteudo>("arquivo_ler", { raiz, rel }),
   escrever: (raiz: string, rel: string, texto: string, mtime: number | null, forcar = false) => invoke<number>("arquivo_escrever", { raiz, rel, texto, mtime, forcar }),

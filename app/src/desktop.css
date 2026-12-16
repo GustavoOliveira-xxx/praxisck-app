@@ -77,6 +77,9 @@ textarea.campo { resize: vertical; font-family: var(--f-corpo, inherit); line-he
 .ajuste span { display: inline-flex; align-items: center; gap: 8px; }
 .ajuste span button { width: 24px; height: 24px; border-radius: 6px; background: var(--superficie-2); font-weight: 700; }
 .ajuste span b { min-width: 22px; text-align: center; font: 600 13px var(--f-mono); color: var(--texto); }
+.ajuste.ajuste--largo select { max-width: 300px; min-width: 220px; }
+.modal__nota { font-size: 12.5px; color: var(--texto-3); margin: 2px 0 8px; }
+.modal__nota--alerta { color: var(--ambar); }
 .ajuste select { padding: 5px 8px; border-radius: 8px; border: 0; font: 500 12px var(--f-mono); color: var(--texto); background: var(--breu); box-shadow: 0 0 0 1px var(--linha-forte) inset; max-width: 170px; }
 .ajuste__info { font-size: 12px; color: var(--texto-3); line-height: 1.5; }
 .ajuste__info p + p { margin-top: 6px; }
@@ -97,6 +100,10 @@ textarea.campo { resize: vertical; font-family: var(--f-corpo, inherit); line-he
 .nota__topo b { font: 700 13.5px var(--f-titulo); }
 .nota__topo button { padding: 3px; border-radius: 6px; color: var(--texto-3); }
 .nota__topo button:hover { color: var(--verde); background: var(--superficie); }
+.notas-filtro { margin: 0 0 8px; }
+.nota__alvo { display: inline-flex; align-items: center; text-align: left; gap: 6px; margin-top: 6px; padding: 2px 8px; border-radius: 6px; font: 500 11.5px var(--f-mono); color: var(--verde); background: var(--superficie-2); }
+.nota__alvo:hover { box-shadow: 0 0 0 1px var(--verde) inset; }
+.nota-edit .ajuste select { max-width: 200px; }
 .nota p { margin: 6px 0; font-size: 13px; color: var(--texto-2); white-space: pre-wrap; line-height: 1.5; user-select: text; }
 .nota small { font: 500 11px var(--f-mono); color: var(--texto-3); }
 .nota-edit { display: grid; gap: 8px; margin-top: 10px; }

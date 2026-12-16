@@ -79,7 +79,16 @@ export function Ajustes({ cfg, mudar, jdks, detectando, aoDetectar, aoManual, ma
 }
 
 /* ---------------- Notas e snippets (RF-017) ---------------- */
-export function Notas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => void }) {
+/** Onde a nota pode ser ligada: a última aula aberta e o projeto aberto (RF-017). */
+export interface LigacaoNotas { aula: { id: string; titulo: string } | null; projeto: { raiz: string; nome: string } | null; nova: string | null; aoAbrir: (alvo: string) => void; aoUsarNova: () => void }
+
+export function rotuloAlvo(alvo: string, titulos: (id: string) => string | null): string {
+  if (alvo.startsWith("aula:")) return `Aula: ${titulos(alvo.slice(5)) ?? alvo.slice(5)}`;
+  if (alvo.startsWith("projeto:")) return `Projeto: ${alvo.slice(8).split(/[\\/]/).filter(Boolean).pop() ?? alvo.slice(8)}`;
+  return alvo;
+}
+
+export function Notas({ avisar, ligacao, tituloAula }: { avisar: (t: "ok" | "erro", s: string) => void; ligacao: LigacaoNotas; tituloAula: (id: string) => string | null }) {
   const [aba, setAba] = useState<"notas" | "snippets">(() => { try { return localStorage.getItem("notas.aba") === "snippets" ? "snippets" : "notas"; } catch { return "notas"; } });
   const trocar = (a: "notas" | "snippets") => { setAba(a); try { localStorage.setItem("notas.aba", a); } catch { /* sem armazenamento */ } };
   return (
@@ -88,33 +97,59 @@ export function Notas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => voi
         <button role="tab" aria-selected={aba === "notas"} className={aba === "notas" ? "on" : ""} onClick={() => trocar("notas")}><Icone nome="notas" /> Notas</button>
         <button role="tab" aria-selected={aba === "snippets"} className={aba === "snippets" ? "on" : ""} onClick={() => trocar("snippets")}><Icone nome="codigo" /> Snippets</button>
       </div>
-      {aba === "notas" ? <ListaNotas avisar={avisar} /> : <Snippets avisar={avisar} />}
+      {aba === "notas" ? <ListaNotas avisar={avisar} ligacao={ligacao} tituloAula={tituloAula} /> : <Snippets avisar={avisar} />}
     </aside>
   );
 }
 
-function ListaNotas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => void }) {
+function ListaNotas({ avisar, ligacao, tituloAula }: { avisar: (t: "ok" | "erro", s: string) => void; ligacao: LigacaoNotas; tituloAula: (id: string) => string | null }) {
   const [notas, setNotas] = useState<Nota[]>([]);
-  const [edit, setEdit] = useState<{ id: number | null; titulo: string; corpo: string } | null>(null);
+  const [edit, setEdit] = useState<{ id: number | null; titulo: string; corpo: string; alvo: string } | null>(null);
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<"todas" | "aula" | "projeto">("todas");
   const carregar = () => api.notas().then(setNotas).catch((e) => avisar("erro", erroTexto(e)));
   useEffect(() => { carregar(); }, []);
+  const alvoAula = ligacao.aula ? `aula:${ligacao.aula.id}` : null;
+  const alvoProjeto = ligacao.projeto ? `projeto:${ligacao.projeto.raiz}` : null;
+  // "Anotar" numa aula abre uma nota nova já ligada a ela
+  useEffect(() => {
+    if (!ligacao.nova) return;
+    setEdit({ id: null, titulo: "", corpo: "", alvo: ligacao.nova }); setFiltro("todas");
+    ligacao.aoUsarNova();
+  }, [ligacao.nova]);
   const salvar = async () => {
-    if (!edit || !edit.titulo.trim()) return;
-    try { await api.notaSalvar(edit.id, edit.titulo.trim(), edit.corpo, null); setEdit(null); carregar(); } catch (e) { avisar("erro", erroTexto(e)); }
+    if (!edit || !edit.titulo.trim()) { avisar("erro", "Dê um título à nota."); return; }
+    try { await api.notaSalvar(edit.id, edit.titulo.trim(), edit.corpo, edit.alvo || null); setEdit(null); carregar(); } catch (e) { avisar("erro", erroTexto(e)); }
   };
-  const filtradas = notas.filter((n) => (n.titulo + n.corpo).toLowerCase().includes(busca.toLowerCase()));
+  const filtradas = notas.filter((n) => (n.titulo + n.corpo).toLowerCase().includes(busca.toLowerCase())
+    && (filtro === "todas" || (filtro === "aula" ? n.alvo === alvoAula : n.alvo === alvoProjeto)));
+  const opcoes: [string, string][] = [["", "Nenhuma (nota solta)"]];
+  if (alvoAula) opcoes.push([alvoAula, `Aula: ${ligacao.aula!.titulo}`]);
+  if (alvoProjeto) opcoes.push([alvoProjeto, `Projeto: ${ligacao.projeto!.nome}`]);
+  if (edit?.alvo && !opcoes.some(([v]) => v === edit.alvo)) opcoes.push([edit.alvo, rotuloAlvo(edit.alvo, tituloAula)]);
   return (
     <>
       <p className="painel-rotulo">NOTAS <span>{notas.length}</span></p>
       <div className="linha-botoes">
         <input className="campo campo--pequeno" placeholder="Buscar notas" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar notas" />
-        <button className="botao botao--verde" onClick={() => setEdit({ id: null, titulo: "", corpo: "" })}><Icone nome="escrever" /> Nova</button>
+        <button className="botao botao--verde" onClick={() => setEdit({ id: null, titulo: "", corpo: "", alvo: filtro === "aula" && alvoAula ? alvoAula : filtro === "projeto" && alvoProjeto ? alvoProjeto : "" })}><Icone nome="escrever" /> Nova</button>
       </div>
+      {(alvoAula || alvoProjeto) && (
+        <div className="cat-filtros notas-filtro" role="group" aria-label="Filtrar notas">
+          <button aria-pressed={filtro === "todas"} className={filtro === "todas" ? "on" : ""} onClick={() => setFiltro("todas")}>Todas</button>
+          {alvoAula && <button aria-pressed={filtro === "aula"} className={filtro === "aula" ? "on" : ""} onClick={() => setFiltro("aula")} title={ligacao.aula!.titulo}>Desta aula</button>}
+          {alvoProjeto && <button aria-pressed={filtro === "projeto"} className={filtro === "projeto" ? "on" : ""} onClick={() => setFiltro("projeto")} title={ligacao.projeto!.nome}>Deste projeto</button>}
+        </div>
+      )}
       {edit && (
         <div className="cartao nota-edit">
           <input className="campo" placeholder="Título" value={edit.titulo} onChange={(e) => setEdit({ ...edit, titulo: e.target.value })} autoFocus aria-label="Título da nota" />
           <textarea className="campo" rows={7} placeholder="O que você aprendeu?" value={edit.corpo} onChange={(e) => setEdit({ ...edit, corpo: e.target.value })} aria-label="Texto da nota" />
+          <label className="ajuste">Ligada a
+            <select value={edit.alvo} onChange={(e) => setEdit({ ...edit, alvo: e.target.value })}>
+              {opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+            </select>
+          </label>
           <div className="linha-botoes"><button className="botao" onClick={() => setEdit(null)}>Cancelar</button><button className="botao botao--verde" onClick={salvar}>Salvar</button></div>
         </div>
       )}
@@ -123,15 +158,16 @@ function ListaNotas({ avisar }: { avisar: (t: "ok" | "erro", s: string) => void 
           <li key={n.id} className="cartao nota">
             <div className="nota__topo"><b>{n.titulo}</b>
               <span>
-                <button aria-label="Editar nota" onClick={() => setEdit({ id: n.id, titulo: n.titulo, corpo: n.corpo })}><Icone nome="escrever" /></button>
+                <button aria-label="Editar nota" onClick={() => setEdit({ id: n.id, titulo: n.titulo, corpo: n.corpo, alvo: n.alvo ?? "" })}><Icone nome="escrever" /></button>
                 <button aria-label="Excluir nota" onClick={async () => { if (await ask(`Excluir a nota "${n.titulo}"?`, { title: "Excluir nota", kind: "warning", okLabel: "Excluir", cancelLabel: "Cancelar" })) { await api.notaExcluir(n.id); carregar(); } }}><Icone nome="xis" /></button>
               </span>
             </div>
+            {n.alvo && <button className="nota__alvo" onClick={() => ligacao.aoAbrir(n.alvo!)} title="Abrir">{n.alvo.startsWith("aula:") ? <Icone nome="livro" /> : <Icone nome="pasta" />} {rotuloAlvo(n.alvo, tituloAula)}</button>}
             <p>{n.corpo}</p>
             <small>{new Date(n.atualizadoEm).toLocaleString("pt-BR")}</small>
           </li>
         ))}
-        {!edit && filtradas.length === 0 && <p className="vazio">Nenhuma nota ainda. Anote o que aprender: fica salvo no seu computador.</p>}
+        {!edit && filtradas.length === 0 && <p className="vazio">{filtro === "todas" ? "Nenhuma nota ainda. Anote o que aprender: fica salvo no seu computador." : "Nenhuma nota ligada aqui ainda. Clique em Nova."}</p>}
       </ul>
     </>
   );

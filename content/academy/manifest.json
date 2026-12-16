@@ -1,20 +1,43 @@
 {
   "schemaVersion": 1,
   "packageId": "praxisck.academy",
-  "contentVersion": "2026.12.1",
+  "contentVersion": "2026.12.2",
   "language": "pt-BR",
   "modules": [
     {
       "id": "preparacao",
       "titulo": "Preparação",
       "resumo": "O que é o JDK, como um programa Java é montado, imprimir, compilar, executar e ler os primeiros erros.",
-      "topicos": ["jdk-jvm", "projeto", "imprimir", "compilar-executar", "primeiros-erros"]
+      "topicos": [
+        "jdk-jvm",
+        "projeto",
+        "imprimir",
+        "compilar-executar",
+        "primeiros-erros"
+      ]
     },
     {
       "id": "fundamentos",
       "titulo": "Módulo 1: Fundamentos",
       "resumo": "Variáveis e tipos, String, operadores com precedência e conversões entre tipos.",
-      "topicos": ["variaveis-tipos", "string", "operadores", "conversoes"]
+      "topicos": [
+        "variaveis-tipos",
+        "string",
+        "operadores",
+        "conversoes"
+      ]
+    },
+    {
+      "id": "entrada-decisao",
+      "titulo": "Módulo 2: Entrada e decisão",
+      "resumo": "Ler dados com Scanner, os tipos de entrada, if e else, operadores lógicos e switch.",
+      "topicos": [
+        "scanner",
+        "tipos-entrada",
+        "if-else",
+        "logicos",
+        "switch"
+      ]
     }
   ]
 }

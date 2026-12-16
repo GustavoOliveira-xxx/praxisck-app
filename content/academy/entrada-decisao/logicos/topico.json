@@ -1,0 +1,192 @@
+{
+  "versao": 1,
+  "id": "logicos",
+  "titulo": "Operadores lógicos: &&, || e !",
+  "minutos": 15,
+  "prereq": [
+    "entrada-decisao.if-else"
+  ],
+  "resumo": "Combinar condições: e, ou, não, intervalos e o curto-circuito.",
+  "analogiaJs": {
+    "texto": "Os operadores são os mesmos do JavaScript. A diferença é que em Java eles sempre devolvem boolean: o truque nome || \"anônimo\" não existe. E a comparação encadeada, que no JS roda e dá resultado errado, em Java nem compila.",
+    "js": "const ok = 18 <= idade <= 65;   // roda, mas está errado\nconst nome = entrada || \"anônimo\";",
+    "java": "boolean ok = idade >= 18 && idade <= 65;\n// 18 <= idade <= 65 → error: bad operand types"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "idade e carteira"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "idade >= 18?",
+      "sim": "segue",
+      "nao": "Não pode dirigir"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "tem carteira?",
+      "sim": "Pode dirigir",
+      "nao": "Não pode dirigir"
+    },
+    {
+      "tipo": "fim",
+      "texto": "as duas juntas: idade >= 18 && temCarteira"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "bad operand types for binary operator '<='",
+      "codigo": "if (18 <= idade <= 65) { ... }",
+      "porque": "18 <= idade vira um boolean, e boolean não se compara com número.",
+      "correcao": "if (idade >= 18 && idade <= 65)"
+    },
+    {
+      "titulo": "bad operand type int for unary operator '!'",
+      "codigo": "if (!idade > 18) { ... }",
+      "porque": "O ! vem antes do >, então ele tenta negar o int idade.",
+      "correcao": "Use parênteses: if (!(idade > 18)), ou simplesmente if (idade <= 18)."
+    },
+    {
+      "titulo": "ArithmeticException mesmo testando o zero",
+      "codigo": "if (10 / x > 1 && x != 0) { ... }",
+      "porque": "O && avalia da esquerda para a direita: a divisão acontece antes do teste.",
+      "correcao": "Ponha a proteção primeiro: if (x != 0 && 10 / x > 1)."
+    }
+  ],
+  "exemploEntrada": "20\ns\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Dentro do intervalo",
+      "comparador": "contem",
+      "enunciado": "Leia um inteiro e imprima `Dentro` se ele estiver entre 1 e 100, **incluindo** o 1 e o 100. Senão, imprima `Fora`.",
+      "casos": [
+        {
+          "entrada": "50\n",
+          "saida": "Dentro"
+        },
+        {
+          "entrada": "0\n",
+          "saida": "Fora"
+        },
+        {
+          "entrada": "100\n",
+          "saida": "Dentro"
+        },
+        {
+          "entrada": "101\n",
+          "saida": "Fora",
+          "oculto": true
+        },
+        {
+          "entrada": "1\n",
+          "saida": "Dentro",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "\"Incluindo\" quer dizer que 1 e 100 também valem.",
+        "O código inicial usa > e <, que deixam as pontas de fora.",
+        "if (n >= 1 && n <= 100)"
+      ],
+      "solucaoComentario": "Intervalo fechado se escreve com >= e <= ligados por &&. Os limites são o lugar mais comum de erro: teste sempre as duas pontas."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Voto no Brasil",
+      "comparador": "contem",
+      "enunciado": "Leia a idade e mostre a situação do voto:\n\n- menos de 16: `Não vota`\n- 16 ou 17, ou mais de 70: `Voto facultativo`\n- de 18 a 70: `Voto obrigatório`",
+      "casos": [
+        {
+          "entrada": "20\n",
+          "saida": "Voto obrigatório"
+        },
+        {
+          "entrada": "16\n",
+          "saida": "Voto facultativo"
+        },
+        {
+          "entrada": "75\n",
+          "saida": "Voto facultativo"
+        },
+        {
+          "entrada": "10\n",
+          "saida": "Não vota"
+        },
+        {
+          "entrada": "70\n",
+          "saida": "Voto obrigatório",
+          "oculto": true
+        },
+        {
+          "entrada": "71\n",
+          "saida": "Voto facultativo",
+          "oculto": true
+        },
+        {
+          "entrada": "17\n",
+          "saida": "Voto facultativo",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Comece pelo caso mais simples: idade < 16.",
+        "Facultativo junta duas faixas: use || entre elas.",
+        "else if ((idade >= 16 && idade <= 17) || idade > 70)"
+      ],
+      "solucaoComentario": "Separar o caso mais simples primeiro deixa as outras condições curtas. As duas faixas do voto facultativo se juntam com ||, e os parênteses mostram o agrupamento."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Triângulo",
+      "comparador": "contem",
+      "enunciado": "Leia três lados inteiros. Eles formam um triângulo quando todos são positivos e **cada lado é menor que a soma dos outros dois**. Mostre:\n\n- `Inválido` se não formam triângulo\n- `Equilátero` se os três lados são iguais\n- `Isósceles` se exatamente dois são iguais\n- `Escaleno` se os três são diferentes",
+      "casos": [
+        {
+          "entrada": "3 3 3\n",
+          "saida": "Equilátero"
+        },
+        {
+          "entrada": "3 4 5\n",
+          "saida": "Escaleno"
+        },
+        {
+          "entrada": "5 5 8\n",
+          "saida": "Isósceles"
+        },
+        {
+          "entrada": "1 2 3\n",
+          "saida": "Inválido"
+        },
+        {
+          "entrada": "2 7 2\n",
+          "saida": "Inválido",
+          "oculto": true
+        },
+        {
+          "entrada": "7 2 7\n",
+          "saida": "Isósceles",
+          "oculto": true
+        },
+        {
+          "entrada": "0 0 0\n",
+          "saida": "Inválido",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "O código inicial só confere a + b > c. Teste com 2 7 2.",
+        "São três condições ligadas por &&: a < b + c, b < a + c e c < a + b. Com elas, lados zero ou negativos também ficam de fora.",
+        "Depois de validar: a == b && b == c é equilátero; a == b || b == c || a == c é isósceles."
+      ],
+      "solucaoComentario": "A validação junta três comparações com &&. Como cada lado precisa ser menor que a soma dos outros, lados zero ou negativos falham sozinhos. Para a classificação, o teste do equilátero vem antes do isósceles, porque três lados iguais também têm dois iguais."
+    }
+  ]
+}

@@ -130,7 +130,7 @@ export function markdown(md: string): string {
     if (/^\|.*\|\s*$/.test(l)) {
       const rows: string[][] = [];
       while (i < linhas.length && /^\|.*\|\s*$/.test(linhas[i])) {
-        const cel = linhas[i].trim().slice(1, -1).split("|").map((c) => c.trim());
+        const cel = linhas[i].trim().slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|")); // \| é uma barra dentro da célula
         if (!cel.every((c) => /^:?-{2,}:?$/.test(c))) rows.push(cel);
         i++;
       }

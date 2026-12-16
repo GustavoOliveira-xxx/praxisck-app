@@ -1,0 +1,167 @@
+{
+  "versao": 1,
+  "id": "scanner",
+  "titulo": "Scanner: lendo o teclado",
+  "minutos": 14,
+  "prereq": [
+    "preparacao.compilar-executar",
+    "fundamentos.variaveis-tipos"
+  ],
+  "resumo": "Criar um Scanner, mostrar a pergunta e ler texto e números digitados no terminal.",
+  "analogiaJs": {
+    "texto": "No navegador, prompt() abre uma caixinha e devolve sempre texto; você converte com Number(). Em Java o Scanner lê do terminal, e nextInt() já entrega um int (ou dá erro se o texto não for número).",
+    "js": "const nome = prompt(\"Seu nome?\");\nconst idade = Number(prompt(\"Idade?\"));",
+    "java": "Scanner sc = new Scanner(System.in);\nSystem.out.print(\"Seu nome? \");\nString nome = sc.nextLine();\nSystem.out.print(\"Idade? \");\nint idade = sc.nextInt();"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Programa começa"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Scanner sc = new Scanner(System.in)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "print: mostra a pergunta"
+    },
+    {
+      "tipo": "acao",
+      "texto": "sc.nextLine(): espera o Enter"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Precisa de mais um dado?",
+      "sim": "pergunta e lê de novo",
+      "nao": "segue"
+    },
+    {
+      "tipo": "fim",
+      "texto": "usa os valores lidos"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "cannot find symbol: class Scanner",
+      "codigo": "Scanner sc = new Scanner(System.in);",
+      "porque": "O Scanner mora no pacote java.util e não vem importado de fábrica.",
+      "correcao": "Coloque import java.util.Scanner; na primeira linha do arquivo."
+    },
+    {
+      "titulo": "InputMismatchException",
+      "codigo": "int idade = sc.nextInt();\n// digitado: trinta",
+      "porque": "nextInt esperava um número inteiro e recebeu outro texto.",
+      "correcao": "Digite um inteiro. Mais adiante você aprende a conferir com hasNextInt() antes de ler."
+    },
+    {
+      "titulo": "NoSuchElementException",
+      "codigo": "String a = sc.nextLine();\nString b = sc.nextLine();\n// só uma linha foi digitada",
+      "porque": "O programa tentou ler mais dados do que a entrada tinha.",
+      "correcao": "Confira quantas leituras o código faz e quantas o enunciado entrega."
+    }
+  ],
+  "exemploEntrada": "Ada\n1815\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Crachá",
+      "comparador": "contem",
+      "enunciado": "Leia duas linhas: o **nome** e a **cidade** (os dois podem ter espaços). Imprima o crachá numa linha só:\n\n```\nCrachá: Ada | Londres\n```",
+      "casos": [
+        {
+          "entrada": "Ada\nLondres\n",
+          "saida": "Crachá: Ada | Londres"
+        },
+        {
+          "entrada": "Grace Hopper\nNova York\n",
+          "saida": "Crachá: Grace Hopper | Nova York"
+        },
+        {
+          "entrada": "Alan Turing\nManchester\n",
+          "saida": "Crachá: Alan Turing | Manchester",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Nome e cidade podem ter espaço: next() leria só a primeira palavra.",
+        "Use sc.nextLine() duas vezes, uma para cada linha.",
+        "System.out.println(\"Crachá: \" + nome + \" | \" + cidade);"
+      ],
+      "solucaoComentario": "nextLine lê até o Enter, com os espaços. Duas leituras, uma por linha, e a concatenação monta o crachá."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Dividindo a conta",
+      "comparador": "contem",
+      "enunciado": "Leia o **total** da conta (inteiro, em reais) e o número de **pessoas**. Mostre quanto cada um paga (só reais inteiros) e quanto sobra para a gorjeta:\n\n```\nCada um paga: R$ 33\nSobra: R$ 1\n```\n\nPara 100 reais e 3 pessoas.",
+      "casos": [
+        {
+          "entrada": "100\n3\n",
+          "saida": "Cada um paga: R$ 33\nSobra: R$ 1"
+        },
+        {
+          "entrada": "90\n4\n",
+          "saida": "Cada um paga: R$ 22\nSobra: R$ 2"
+        },
+        {
+          "entrada": "60\n2\n",
+          "saida": "Cada um paga: R$ 30\nSobra: R$ 0"
+        },
+        {
+          "entrada": "7\n10\n",
+          "saida": "Cada um paga: R$ 0\nSobra: R$ 7",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Leia os dois números com nextInt().",
+        "Entre ints, / dá só a parte inteira da divisão.",
+        "O que sobra é o resto: total % pessoas."
+      ],
+      "solucaoComentario": "nextInt entrega ints prontos para conta. A divisão inteira diz quanto cada um paga e o resto (%) é o que não deu para dividir."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Troco em centavos",
+      "comparador": "contem",
+      "enunciado": "Leia o **preço** e o **valor pago**, os dois em centavos (inteiros). Mostre o troco em reais com dois dígitos de centavos:\n\n```\n1675 2000  →  Troco: R$ 3,25\n1990 2000  →  Troco: R$ 0,10\n```",
+      "casos": [
+        {
+          "entrada": "1675 2000\n",
+          "saida": "Troco: R$ 3,25"
+        },
+        {
+          "entrada": "1990 2000\n",
+          "saida": "Troco: R$ 0,10"
+        },
+        {
+          "entrada": "250 1000\n",
+          "saida": "Troco: R$ 7,50"
+        },
+        {
+          "entrada": "500 500\n",
+          "saida": "Troco: R$ 0,00",
+          "oculto": true
+        },
+        {
+          "entrada": "1 10000\n",
+          "saida": "Troco: R$ 99,99",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Os dois números estão na mesma linha: dois nextInt() seguidos leem os dois.",
+        "Reais = troco / 100; centavos = troco % 100.",
+        "Para os centavos sempre com dois dígitos use printf com %02d: printf(\"Troco: R$ %d,%02d%n\", reais, centavos)."
+      ],
+      "solucaoComentario": "Trabalhar em centavos (int) evita os arredondamentos do double. / e % separam reais e centavos, e %02d completa com zero à esquerda (10 centavos viram 10, 5 viram 05)."
+    }
+  ]
+}

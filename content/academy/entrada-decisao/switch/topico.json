@@ -1,0 +1,201 @@
+{
+  "versao": 1,
+  "id": "switch",
+  "titulo": "switch: escolhendo entre opções",
+  "minutos": 16,
+  "prereq": [
+    "entrada-decisao.if-else"
+  ],
+  "resumo": "Menus e opções fixas com switch clássico, a forma com seta e o switch que devolve valor.",
+  "analogiaJs": {
+    "texto": "O switch clássico é igual ao do JavaScript, inclusive o fall-through sem break. O Java tem ainda a forma com seta, sem fall-through, e o switch que devolve um valor direto para uma variável.",
+    "js": "switch (op) {\n  case \"+\": r = a + b; break;\n  case \"-\": r = a - b; break;\n  default: r = NaN;\n}",
+    "java": "int r = switch (op) {\n    case \"+\" -> a + b;\n    case \"-\" -> a - b;\n    default -> 0;\n};"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "lê a opção"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "opção é 1?",
+      "sim": "Novo jogo",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "opção é 2?",
+      "sim": "Carregar",
+      "nao": "segue"
+    },
+    {
+      "tipo": "acao",
+      "texto": "default: Opção inválida"
+    },
+    {
+      "tipo": "fim",
+      "texto": "sai do switch"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Faltou o break",
+      "codigo": "case 1:\n    System.out.println(\"Novo jogo\");\ncase 2:\n    System.out.println(\"Carregar\");",
+      "porque": "Sem break, depois do case 1 a execução continua no case 2 e imprime os dois.",
+      "correcao": "Termine cada case com break; ou use a forma com seta (case 1 -> ...)."
+    },
+    {
+      "titulo": "duplicate case label",
+      "codigo": "case 1 -> ...\ncase 1 -> ...",
+      "porque": "Dois cases com o mesmo valor: o javac não sabe qual escolher.",
+      "correcao": "Cada valor aparece em um case só. Para juntar, use case 1, 2 ->."
+    },
+    {
+      "titulo": "the switch expression does not cover all possible input values",
+      "codigo": "String nome = switch (dia) {\n    case 1 -> \"Domingo\";\n};",
+      "porque": "Um switch que devolve valor precisa ter resposta para qualquer entrada.",
+      "correcao": "Acrescente default -> \"...\";"
+    }
+  ],
+  "exemploEntrada": "2\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Dia da semana",
+      "comparador": "contem",
+      "enunciado": "Leia um número de 1 a 7 e mostre o dia: 1 é `Domingo`, 2 `Segunda-feira`, 3 `Terça-feira`, 4 `Quarta-feira`, 5 `Quinta-feira`, 6 `Sexta-feira` e 7 `Sábado`. Qualquer outro número: `Dia inválido`.",
+      "casos": [
+        {
+          "entrada": "1\n",
+          "saida": "Domingo"
+        },
+        {
+          "entrada": "4\n",
+          "saida": "Quarta-feira"
+        },
+        {
+          "entrada": "7\n",
+          "saida": "Sábado"
+        },
+        {
+          "entrada": "9\n",
+          "saida": "Dia inválido",
+          "oculto": true
+        },
+        {
+          "entrada": "0\n",
+          "saida": "Dia inválido",
+          "oculto": true
+        },
+        {
+          "entrada": "2\n",
+          "saida": "Segunda-feira",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Rode o código inicial com 1: ele imprime dois dias. Falta o break.",
+        "Escreva um case para cada dia e um default para o resto.",
+        "Com a forma de seta não precisa de break: case 1 -> System.out.println(\"Domingo\");"
+      ],
+      "solucaoComentario": "Com case ->, cada opção executa só a sua linha. O default cuida de qualquer número fora de 1 a 7."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Calculadora",
+      "comparador": "contem",
+      "enunciado": "Leia uma conta escrita com espaços, como `7 + 3`, e mostre o resultado com números inteiros:\n\n```\nResultado: 10\n```\n\nOperadores: `+`, `-`, `*` e `/` (divisão inteira). Divisão por zero: `Divisão por zero`. Outro operador: `Operador inválido`.",
+      "casos": [
+        {
+          "entrada": "7 + 3\n",
+          "saida": "Resultado: 10"
+        },
+        {
+          "entrada": "9 - 12\n",
+          "saida": "Resultado: -3"
+        },
+        {
+          "entrada": "6 * 7\n",
+          "saida": "Resultado: 42"
+        },
+        {
+          "entrada": "17 / 5\n",
+          "saida": "Resultado: 3"
+        },
+        {
+          "entrada": "4 / 0\n",
+          "saida": "Divisão por zero",
+          "oculto": true
+        },
+        {
+          "entrada": "2 ^ 3\n",
+          "saida": "Operador inválido",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Leia na ordem: nextInt(), next() para o operador (é um texto) e nextInt().",
+        "switch com String funciona: case \"+\" -> ...",
+        "A divisão precisa de um if dentro do case: case \"/\" -> { if (b == 0) ... else ... }"
+      ],
+      "solucaoComentario": "O operador chega como String e o switch compara o conteúdo. A divisão ganha um bloco com chaves para checar o zero antes de dividir."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Dias do mês",
+      "comparador": "contem",
+      "enunciado": "Leia o **mês** (1 a 12) e o **ano**, na mesma linha. Mostre quantos dias o mês tem:\n\n```\n2 2024  →  Dias: 29\n```\n\nFevereiro tem 29 dias em ano bissexto: divisível por 4 e não por 100, ou divisível por 400. Mês fora de 1 a 12: `Mês inválido`.",
+      "casos": [
+        {
+          "entrada": "1 2026\n",
+          "saida": "Dias: 31"
+        },
+        {
+          "entrada": "4 2026\n",
+          "saida": "Dias: 30"
+        },
+        {
+          "entrada": "2 2026\n",
+          "saida": "Dias: 28"
+        },
+        {
+          "entrada": "2 2024\n",
+          "saida": "Dias: 29"
+        },
+        {
+          "entrada": "2 1900\n",
+          "saida": "Dias: 28",
+          "oculto": true
+        },
+        {
+          "entrada": "2 2000\n",
+          "saida": "Dias: 29",
+          "oculto": true
+        },
+        {
+          "entrada": "13 2026\n",
+          "saida": "Mês inválido",
+          "oculto": true
+        },
+        {
+          "entrada": "11 2026\n",
+          "saida": "Dias: 30",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Junte os meses com 31 dias num case só: case 1, 3, 5, 7, 8, 10, 12 -> 31;",
+        "Os de 30: case 4, 6, 9, 11. Fevereiro e o default ficam separados.",
+        "Bissexto: (ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0."
+      ],
+      "solucaoComentario": "O switch que devolve valor junta os meses iguais num case só. Fevereiro usa um bloco com yield para devolver 29 ou 28, e o default devolve 0 para marcar mês inválido."
+    }
+  ]
+}

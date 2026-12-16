@@ -1,0 +1,180 @@
+{
+  "versao": 1,
+  "id": "if-else",
+  "titulo": "Decisões com if e else",
+  "minutos": 16,
+  "prereq": [
+    "fundamentos.operadores",
+    "entrada-decisao.scanner"
+  ],
+  "resumo": "Executar um trecho só quando a condição é verdadeira, com else e else if.",
+  "analogiaJs": {
+    "texto": "A sintaxe é a mesma do JavaScript. As diferenças: em Java a condição tem que ser boolean (não existe valor truthy como 0, \"\" ou null virando falso), não existe ===, e texto se compara com equals.",
+    "js": "if (pontos) { ... }            // 0 é falso\nif (nome === \"Ada\") { ... }",
+    "java": "if (pontos != 0) { ... }      // precisa ser boolean\nif (nome.equals(\"Ada\")) { ... }"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "lê a nota"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "nota >= 7?",
+      "sim": "Aprovado",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "nota >= 5?",
+      "sim": "Recuperação",
+      "nao": "Reprovado"
+    },
+    {
+      "tipo": "fim",
+      "texto": "continua depois do if"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Ponto e vírgula depois do if",
+      "codigo": "if (nota >= 7);\n{\n    System.out.println(\"Aprovado\");\n}",
+      "porque": "O ; encerra o if com um bloco vazio; as chaves de baixo executam sempre.",
+      "correcao": "Tire o ; : if (nota >= 7) {"
+    },
+    {
+      "titulo": "incompatible types: int cannot be converted to boolean",
+      "codigo": "if (x = 5) { ... }",
+      "porque": "= atribui; a condição precisa ser uma comparação que dê true ou false.",
+      "correcao": "Use == para comparar: if (x == 5)."
+    },
+    {
+      "titulo": "'else' without 'if'",
+      "codigo": "if (a > b)\n    System.out.println(a);\n    System.out.println(\"maior\");\nelse\n    System.out.println(b);",
+      "porque": "Sem chaves, o if só cobre a primeira linha; a segunda separa o else do if.",
+      "correcao": "Use chaves em todos os blocos."
+    }
+  ],
+  "exemploEntrada": "28\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Par ou ímpar",
+      "comparador": "contem",
+      "enunciado": "Leia um número inteiro e imprima `Par` ou `Ímpar`.\n\nAtenção: o caso oculto usa um número negativo.",
+      "casos": [
+        {
+          "entrada": "4\n",
+          "saida": "Par"
+        },
+        {
+          "entrada": "7\n",
+          "saida": "Ímpar"
+        },
+        {
+          "entrada": "-3\n",
+          "saida": "Ímpar",
+          "oculto": true
+        },
+        {
+          "entrada": "0\n",
+          "saida": "Par",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Um número é par quando o resto da divisão por 2 é zero.",
+        "O código inicial só imprime quando é par. Falta o else.",
+        "Em Java, -3 % 2 dá -1, não 1. Por isso teste n % 2 == 0, e não n % 2 == 1."
+      ],
+      "solucaoComentario": "Testar se o resto é zero cobre positivos e negativos. Quem testa n % 2 == 1 erra os negativos, porque em Java o resto tem o sinal do número dividido."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Situação do aluno",
+      "comparador": "contem",
+      "enunciado": "Leia uma nota inteira de 0 a 10 e mostre a situação:\n\n- de 7 a 10: `Aprovado`\n- 5 ou 6: `Recuperação`\n- de 0 a 4: `Reprovado`\n- fora de 0 a 10: `Nota inválida`",
+      "casos": [
+        {
+          "entrada": "8\n",
+          "saida": "Aprovado"
+        },
+        {
+          "entrada": "7\n",
+          "saida": "Aprovado"
+        },
+        {
+          "entrada": "5\n",
+          "saida": "Recuperação"
+        },
+        {
+          "entrada": "3\n",
+          "saida": "Reprovado"
+        },
+        {
+          "entrada": "11\n",
+          "saida": "Nota inválida",
+          "oculto": true
+        },
+        {
+          "entrada": "-1\n",
+          "saida": "Nota inválida",
+          "oculto": true
+        },
+        {
+          "entrada": "10\n",
+          "saida": "Aprovado",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "O código inicial usa > 7: um 7 cai em Reprovado.",
+        "Trate primeiro as notas inválidas: if (nota > 10) e depois else if (nota < 0).",
+        "Depois, do maior para o menor: >= 7, >= 5, e o else fica com o resto."
+      ],
+      "solucaoComentario": "Uma cadeia de else if testa de cima para baixo. Tirando primeiro os valores inválidos, as faixas seguintes só precisam do limite de baixo."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "O maior de três",
+      "comparador": "contem",
+      "enunciado": "Leia três inteiros na mesma linha e mostre o maior, **sem usar Math.max**:\n\n```\n3 9 4  →  Maior: 9\n```",
+      "casos": [
+        {
+          "entrada": "3 9 4\n",
+          "saida": "Maior: 9"
+        },
+        {
+          "entrada": "10 2 7\n",
+          "saida": "Maior: 10"
+        },
+        {
+          "entrada": "1 5 8\n",
+          "saida": "Maior: 8"
+        },
+        {
+          "entrada": "-5 -2 -9\n",
+          "saida": "Maior: -2",
+          "oculto": true
+        },
+        {
+          "entrada": "6 6 1\n",
+          "saida": "Maior: 6",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Comece supondo que o primeiro é o maior: int maior = a;",
+        "Compare cada um dos outros com o maior até agora.",
+        "O código inicial esqueceu de comparar o c."
+      ],
+      "solucaoComentario": "Guardar o maior até agora e comparar com cada novo valor é um padrão que vai voltar muito nos laços. Começar com o primeiro valor (e não com 0) funciona até com negativos."
+    }
+  ]
+}

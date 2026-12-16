@@ -1,0 +1,154 @@
+{
+  "versao": 1,
+  "id": "tipos-entrada",
+  "titulo": "Tipos de entrada: palavras, linhas e números",
+  "minutos": 16,
+  "prereq": [
+    "entrada-decisao.scanner",
+    "fundamentos.conversoes"
+  ],
+  "resumo": "next ou nextLine, números com vírgula e a armadilha do nextLine depois de nextInt.",
+  "analogiaJs": {
+    "texto": "Em JavaScript tudo que vem de prompt() ou do readline é texto, e quem converte é você. Em Java o Scanner já converte, mas por isso mesmo cada leitura precisa ser do tipo certo, e o decimal respeita o idioma do sistema.",
+    "js": "const altura = Number(\"1,75\");  // NaN, o JS só aceita ponto\nconst nome = linha.split(\" \")[0];",
+    "java": "double altura = sc.nextDouble(); // em pt-BR: digite 1,75\nString nome = sc.next();        // primeira palavra"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Preciso ler um dado"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Pode ter espaços?",
+      "sim": "nextLine()",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "É número?",
+      "sim": "nextInt() ou nextDouble()",
+      "nao": "next()"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Depois vem um nextLine?",
+      "sim": "sc.nextLine() extra para tirar o Enter",
+      "nao": "segue"
+    },
+    {
+      "tipo": "fim",
+      "texto": "valor no tipo certo"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "nextLine devolveu vazio",
+      "codigo": "int idade = sc.nextInt();\nString nome = sc.nextLine();  // \"\"",
+      "porque": "O Enter digitado depois do número ficou na fila e o nextLine leu só ele.",
+      "correcao": "Chame sc.nextLine(); logo depois do nextInt, antes de ler o texto."
+    },
+    {
+      "titulo": "InputMismatchException ao ler decimal",
+      "codigo": "double altura = sc.nextDouble();\n// digitado: 1.75",
+      "porque": "Em português o separador decimal do Scanner é a vírgula.",
+      "correcao": "Digite 1,75. Para aceitar ponto, leia o texto e use Double.parseDouble."
+    },
+    {
+      "titulo": "Só veio a primeira palavra",
+      "codigo": "String nome = sc.next();\n// digitado: Ada Lovelace",
+      "porque": "next() para no primeiro espaço.",
+      "correcao": "Use nextLine() quando o texto puder ter espaços."
+    }
+  ],
+  "exemploEntrada": "36\nAda Lovelace\n1,65\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Primeiro nome",
+      "comparador": "contem",
+      "enunciado": "A pessoa digita o nome completo numa linha. Mostre só o **primeiro nome**:\n\n```\nAda Lovelace  →  Primeiro nome: Ada\n```\n\nO código inicial lê a linha toda. Troque a leitura.",
+      "casos": [
+        {
+          "entrada": "Ada Lovelace\n",
+          "saida": "Primeiro nome: Ada"
+        },
+        {
+          "entrada": "Grace Brewster Hopper\n",
+          "saida": "Primeiro nome: Grace"
+        },
+        {
+          "entrada": "Linus\n",
+          "saida": "Primeiro nome: Linus",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "nextLine() pega a linha inteira, com todos os nomes.",
+        "Qual método do Scanner para no primeiro espaço?",
+        "String nome = sc.next();"
+      ],
+      "solucaoComentario": "next() lê um pedaço só, até o espaço. É o jeito mais curto de pegar a primeira palavra."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "A armadilha do nextLine",
+      "comparador": "contem",
+      "enunciado": "O programa lê a **idade** e depois o **nome completo**, mas o nome sai vazio. Conserte para imprimir:\n\n```\nNome: Ada Lovelace\nIdade: 36\n```",
+      "casos": [
+        {
+          "entrada": "36\nAda Lovelace\n",
+          "saida": "Nome: Ada Lovelace\nIdade: 36"
+        },
+        {
+          "entrada": "19\nAlan Turing\n",
+          "saida": "Nome: Alan Turing\nIdade: 19"
+        },
+        {
+          "entrada": "85\nGrace Hopper\n",
+          "saida": "Nome: Grace Hopper\nIdade: 85",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Rode com Executar e veja: o programa nem espera você digitar o nome.",
+        "O nextInt deixou o Enter na fila; o nextLine leu esse Enter.",
+        "Coloque sc.nextLine(); logo depois do nextInt."
+      ],
+      "solucaoComentario": "Depois de um nextInt (ou nextDouble), o Enter continua na entrada. Um nextLine() extra consome esse Enter e o próximo nextLine lê a linha de verdade."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "IMC com vírgula",
+      "comparador": "contem",
+      "enunciado": "Leia o **peso** e a **altura**, cada um numa linha, digitados em português (`70,5` e `1,75`). Calcule o IMC (peso dividido pela altura ao quadrado) e mostre com uma casa decimal:\n\n```\nIMC: 23,0\n```\n\nO código inicial quebra com a vírgula. Descubra por quê.",
+      "casos": [
+        {
+          "entrada": "70,5\n1,75\n",
+          "saida": "IMC: 23,0"
+        },
+        {
+          "entrada": "50\n1,60\n",
+          "saida": "IMC: 19,5"
+        },
+        {
+          "entrada": "90\n1,80\n",
+          "saida": "IMC: 27,8",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Double.parseDouble aceita só ponto: \"70,5\" dá NumberFormatException.",
+        "nextDouble() segue o idioma do sistema e aceita a vírgula em português.",
+        "imc = peso / (altura * altura); printf(\"IMC: %.1f%n\", imc) também sai com vírgula."
+      ],
+      "solucaoComentario": "nextDouble lê decimais no formato do idioma do computador, então a vírgula funciona. O printf também segue o idioma e mostra 23,0. Já parseDouble e a concatenação com + usam sempre ponto."
+    }
+  ]
+}

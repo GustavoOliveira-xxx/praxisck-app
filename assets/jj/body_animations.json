@@ -1,0 +1,107 @@
+[
+  {
+    "name": "01_Idle",
+    "loop": true,
+    "durationSeconds": 4
+  },
+  {
+    "name": "02_Scan",
+    "loop": false,
+    "durationSeconds": 3
+  },
+  {
+    "name": "03_Greeting_Wave",
+    "loop": false,
+    "durationSeconds": 2.8
+  },
+  {
+    "name": "04_Thinking",
+    "loop": true,
+    "durationSeconds": 3.5
+  },
+  {
+    "name": "05_Explain",
+    "loop": true,
+    "durationSeconds": 3
+  },
+  {
+    "name": "06_Point_Left",
+    "loop": false,
+    "durationSeconds": 2
+  },
+  {
+    "name": "07_Point_Right",
+    "loop": false,
+    "durationSeconds": 2
+  },
+  {
+    "name": "08_Nod_Yes",
+    "loop": false,
+    "durationSeconds": 1.5
+  },
+  {
+    "name": "09_Shake_No",
+    "loop": false,
+    "durationSeconds": 1.7
+  },
+  {
+    "name": "10_Success_Fist_Pump",
+    "loop": false,
+    "durationSeconds": 1.9
+  },
+  {
+    "name": "11_Celebration",
+    "loop": false,
+    "durationSeconds": 2.5
+  },
+  {
+    "name": "12_Error_Reaction",
+    "loop": false,
+    "durationSeconds": 2.6
+  },
+  {
+    "name": "13_Encourage",
+    "loop": false,
+    "durationSeconds": 2.2
+  },
+  {
+    "name": "14_Shrug",
+    "loop": false,
+    "durationSeconds": 2.1
+  },
+  {
+    "name": "15_Arms_Crossed",
+    "loop": true,
+    "durationSeconds": 3.5
+  },
+  {
+    "name": "16_Processing",
+    "loop": true,
+    "durationSeconds": 3
+  },
+  {
+    "name": "17_Boot_Up",
+    "loop": false,
+    "durationSeconds": 3
+  },
+  {
+    "name": "18_Shutdown",
+    "loop": false,
+    "durationSeconds": 2.8
+  },
+  {
+    "name": "19_Track_Move",
+    "loop": true,
+    "durationSeconds": 2
+  },
+  {
+    "name": "20_Surprised",
+    "loop": false,
+    "durationSeconds": 1.7
+  },
+  {
+    "name": "21_Grip",
+    "loop": false,
+    "durationSeconds": 2
+  }
+]

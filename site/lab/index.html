@@ -3,58 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Praxis CK Lab · propostas de landing page</title>
-<meta name="description" content="Praxis CK Lab: propostas de landing page do Praxis CK para comparar e escolher.">
+<title>Praxis CK Lab</title>
+<meta name="claude:search" content="Laboratório de propostas de landing page do Praxis CK para comparar e aprovar. Cada cartão abre uma página completa com o robô J.J em 3D: tradutor de erros antes e depois, revista impressa, conversa com o J.J, vitrine de produto premium, hangar com história em rolagem, demonstração ao vivo do app, tela de seleção de personagem e trilha espacial da Academy, além da landing atual e de uma rodada anterior mais leve.">
 <meta name="theme-color" content="#07090c">
-<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="lab3d.css">
 <style>
-  body { background: #07090c; color: #e9eef2; font: 16px/1.6 "Manrope", sans-serif; }
-  .quadro { max-width: 1200px; margin: 0 auto; padding: 0 28px 120px; }
-  header { padding: 64px 0 40px; display: flex; justify-content: space-between; align-items: end; gap: 30px; flex-wrap: wrap; }
-  .marca { display: flex; gap: 14px; align-items: center; }
-  .marca i { width: 54px; height: 54px; }
-  h1 { margin: 0; font: 400 clamp(30px, 4.6vw, 52px)/1 "Russo One", sans-serif; letter-spacing: .04em; }
-  h1 b { color: #8bea48; font-weight: 400; }
-  h1 small { display: block; margin-top: 10px; font: 500 14px/1 "JetBrains Mono", monospace; color: #a7b1bd; letter-spacing: .02em; }
-  header p { max-width: 30em; color: #a7b1bd; margin: 0; }
-  .grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
-  .carta { display: block; text-decoration: none; border-radius: 18px; overflow: hidden; border: 1px solid rgba(233,238,242,.1); background: #12151b; transition: transform .3s cubic-bezier(.22,.8,.2,1), border-color .3s, box-shadow .3s; }
-  .carta:hover { transform: translateY(-4px); border-color: rgba(139,234,72,.55); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-  .carta__img { aspect-ratio: 16 / 10; overflow: hidden; background: #1c222b; border-bottom: 1px solid rgba(233,238,242,.08); }
-  .carta__img img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .6s cubic-bezier(.22,.8,.2,1); }
-  .carta:hover .carta__img img { transform: scale(1.03); }
-  .carta__txt { padding: 18px 20px 22px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
-  .letra { grid-row: span 2; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #242b36; font: 600 18px/1 "JetBrains Mono", monospace; color: #8bea48; }
-  .carta h2 { margin: 0; font: 600 20px/1.2 "Space Grotesk", sans-serif; }
-  .carta p { margin: 0; color: #a7b1bd; font-size: 14.5px; }
-  .atual .letra { color: #f5b84d; }
-  footer { margin-top: 50px; color: #6f7a88; font: 13px/1.6 "JetBrains Mono", monospace; }
-  @media (max-width: 820px) { .grade { grid-template-columns: 1fr; } }
+body { background: radial-gradient(60% 40% at 80% 0%, #15240d, transparent 70%), #07090c; }
+.quadro { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 120px; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: end; padding: 64px 0 40px; }
+header h1 { margin: 0; font: 400 clamp(36px, 5vw, 60px)/1 var(--f-marca); letter-spacing: .02em; }
+header h1 i { font-style: normal; color: var(--verde); }
+header h1 small { display: block; margin-top: 12px; font: 600 16px var(--f-titulo); color: var(--texto-2); letter-spacing: 0; }
+header p { margin: 0; color: var(--texto-2); font-size: 17px; }
+.grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.carta { display: grid; grid-template-rows: auto 1fr; text-decoration: none; border-radius: 20px; overflow: hidden; background: #10131a; box-shadow: 0 0 0 1px var(--linha-forte); transition: transform .35s var(--mola), box-shadow .35s; }
+.carta:hover { transform: translateY(-4px); box-shadow: 0 0 0 1.5px var(--verde), 0 30px 70px rgba(0,0,0,.5); }
+.carta__img { aspect-ratio: 16 / 10; overflow: hidden; background: #1c222b; }
+.carta__img img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .7s var(--mola); }
+.carta:hover .carta__img img { transform: scale(1.03); }
+.carta__txt { padding: 18px 22px 22px; }
+.carta h2 { margin: 0 0 6px; font: 700 22px var(--f-titulo); }
+.carta h2 span { margin-left: 8px; padding: 2px 8px; border-radius: 7px; font: 700 12px var(--f-titulo); vertical-align: 3px; color: #07120a; background: var(--verde); }
+.carta p { margin: 0 0 10px; color: var(--texto-2); font-size: 15px; }
+.carta ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.carta li { padding: 3px 9px; border-radius: 999px; font: 600 12.5px var(--f-titulo); color: var(--texto-2); background: var(--superficie); }
+.destaque { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: none; }
+.destaque .carta__img { aspect-ratio: auto; min-height: 320px; }
+.destaque .carta__txt { align-self: center; padding: 28px; }
+.rodada { margin: 8px 0 18px; font: 700 20px var(--f-titulo); color: var(--texto-2); }
+.rodada span { margin-left: 8px; padding: 2px 8px; border-radius: 7px; font: 700 12px var(--f-titulo); vertical-align: 2px; color: #07120a; background: var(--verde); }
+.grade + .rodada { margin-top: 48px; }
+.anterior { margin-top: 48px; }
+.anterior h2 { margin: 0 0 6px; font: 700 20px var(--f-titulo); }
+.anterior p { margin: 0 0 14px; color: var(--texto-3); }
+.anterior nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.anterior a { padding: 10px 14px; border-radius: 12px; text-decoration: none; font: 600 14px var(--f-titulo); color: var(--texto-2); background: var(--superficie); }
+.anterior a:hover { color: var(--texto); }
+@media (max-width: 860px) { header, .grade, .destaque { grid-template-columns: minmax(0, 1fr); } .destaque .carta__img { min-height: 0; aspect-ratio: 16 / 10; } }
 </style>
 </head>
 <body>
 <div class="quadro">
   <header>
-    <div class="marca"><i data-emblema></i><h1>PRAXIS<b>CK</b> LAB<small>propostas de landing page</small></h1></div>
-    <p>Cinco caminhos visuais para a página do Praxis CK. Abra cada um, role até o fim e escolha o que tem mais a cara do projeto. Dá para misturar: por exemplo, o topo de uma com as seções de outra.</p>
+    <h1>PRAXIS <i>CK</i> LAB<small>Propostas de landing page com o J.J em 3D</small></h1>
+    <p>Oito caminhos com o modelo 3D do J.J (corpo inteiro, totem e cabeça), quatro deles novos nesta rodada, e a landing atual para comparar. Abra cada uma, role até o fim e escolha. Dá para misturar partes de várias.</p>
   </header>
+  <h2 class="rodada">Rodada 3 <span>novas</span></h2>
   <div class="grade">
-    <a class="carta atual" href="../"><div class="carta__img"><img src="previas/atual.jpg" alt="Prévia da landing atual" loading="lazy"></div>
-      <div class="carta__txt"><span class="letra">0</span><h2>Atual · Metal e neon</h2><p>A página de hoje: 3D, sequência de boot, HUD e efeitos. A mais chamativa e a mais pesada.</p></div></a>
-    <a class="carta" href="terminal.html"><div class="carta__img"><img src="previas/terminal.jpg" alt="Prévia da proposta Terminal" loading="lazy"></div>
-      <div class="carta__txt"><span class="letra">A</span><h2>Terminal</h2><p>Fósforo verde, tudo em monoespaçada, como um console antigo. Direta e leve.</p></div></a>
-    <a class="carta" href="editorial.html"><div class="carta__img"><img src="previas/editorial.jpg" alt="Prévia da proposta Editorial" loading="lazy"></div>
-      <div class="carta__txt"><span class="letra">B</span><h2>Editorial</h2><p>Papel claro, títulos enormes, cara de revista. Calma e adulta, foge do clichê “hacker”.</p></div></a>
-    <a class="carta" href="ide.html"><div class="carta__img"><img src="previas/ide.jpg" alt="Prévia da proposta IDE ao vivo" loading="lazy"></div>
-      <div class="carta__txt"><span class="letra">C</span><h2>IDE ao vivo</h2><p>O próprio app é o herói: uma demonstração animada digitando, errando, recebendo a dica do J.J e executando.</p></div></a>
-    <a class="carta" href="blueprint.html"><div class="carta__img"><img src="previas/blueprint.jpg" alt="Prévia da proposta Blueprint" loading="lazy"></div>
-      <div class="carta__txt"><span class="letra">D</span><h2>Blueprint</h2><p>Planta técnica azul com cotas e diagramas. Mostra como editor, javac, J.J e terminal se encaixam.</p></div></a>
+    <a class="carta" href="tradutor.html"><div class="carta__img"><img src="previas/tradutor.jpg" alt="Prévia da proposta Tradutor"></div>
+      <div class="carta__txt"><h2>Tradutor <span>nova</span></h2><p>Antes e depois: a mensagem crua do javac e a explicação do J.J, separadas por um divisor que você arrasta. O totem reage ao lado que aparece.</p><ul><li>totem reagindo</li><li>5 erros reais</li><li>direto ao ponto</li></ul></div></a>
+    <a class="carta" href="revista.html"><div class="carta__img"><img src="previas/revista.jpg" alt="Prévia da proposta Revista"></div>
+      <div class="carta__txt"><h2>Revista <span>nova</span></h2><p>Uma revista impressa: o J.J de corpo inteiro na capa, na frente do título, sumário, entrevista em que o totem reage a cada resposta, reportagem e classificados.</p><ul><li>tema claro</li><li>corpo na capa</li><li>totem na entrevista</li></ul></div></a>
+    <a class="carta" href="conversa.html"><div class="carta__img"><img src="previas/conversa.jpg" alt="Prévia da proposta Conversa"></div>
+      <div class="carta__txt"><h2>Conversa <span>nova</span></h2><p>A página é um papo com o J.J. Ele pergunta como está o seu Java e mostra trilha, analogia com JavaScript, erro traduzido ou exercício, conforme a resposta.</p><ul><li>cabeça falando</li><li>corpo comemora no fim</li><li>roteiro fixo, sem IA</li></ul></div></a>
+    <a class="carta" href="vitrine.html"><div class="carta__img"><img src="previas/vitrine.jpg" alt="Prévia da proposta Vitrine"></div>
+      <div class="carta__txt"><h2>Vitrine <span>nova</span></h2><p>Página de produto premium: o totem gira no centro conforme a rolagem, cada capítulo troca o gesto, depois as três versões lado a lado e uma ficha técnica com números medidos.</p><ul><li>todas as versões</li><li>rolagem cinematográfica</li><li>ficha técnica</li></ul></div></a>
   </div>
-  <footer>As propostas usam só o emblema público do Praxis CK; a arte do J.J é privada e não vai para páginas públicas.</footer>
+  <h2 class="rodada">Rodada 2</h2>
+  <div class="grade">
+    <a class="carta destaque" href="hangar.html"><div class="carta__img"><img src="previas/hangar.jpg" alt="Prévia da proposta Hangar"></div>
+      <div class="carta__txt"><h2>Hangar</h2><p>História em rolagem dentro de um hangar escuro. O J.J fica num palco fixo e muda de gesto a cada capítulo: pousa, cumprimenta, vê o erro, carrega a correção e comemora.</p><ul><li>corpo inteiro</li><li>totem no Mentor</li><li>luz muda por capítulo</li></ul></div></a>
+    <a class="carta" href="console.html"><div class="carta__img"><img src="previas/console.jpg" alt="Prévia da proposta Console vivo"></div>
+      <div class="carta__txt"><h2>Console vivo</h2><p>O app é a página: o código se digita, o J.J aponta o erro, o terminal mostra o problema e ele pousa no canto para comemorar quando roda.</p><ul><li>cabeça na engrenagem</li><li>corpo comemorando</li><li>interativa</li></ul></div></a>
+    <a class="carta" href="elenco.html"><div class="carta__img"><img src="previas/elenco.jpg" alt="Prévia da proposta Elenco"></div>
+      <div class="carta__txt"><h2>Elenco</h2><p>Tela de seleção de personagem: as quatro versões do J.J num palco com holofote, todos os movimentos para tocar e arrastar para girar.</p><ul><li>todas as versões</li><li>todos os movimentos</li><li>cara de jogo</li></ul></div></a>
+    <a class="carta" href="orbita.html"><div class="carta__img"><img src="previas/orbita.jpg" alt="Prévia da proposta Órbita"></div>
+      <div class="carta__txt"><h2>Órbita</h2><p>A trilha da Academy como viagem espacial: seis planetas ligados por uma rota, e o J.J voa por ela conforme você rola, pousando em cada parada.</p><ul><li>corpo em voo</li><li>currículo real</li><li>mapa de fases</li></ul></div></a>
+    <a class="carta" href="../index.html"><div class="carta__img"><img src="previas/atual.jpg" alt="Prévia da landing atual"></div>
+      <div class="carta__txt"><h2>Atual</h2><p>A landing de hoje: boot animado, HUD, vitrine com todas as coreografias e o totem no Mentor.</p><ul><li>a mais completa</li><li>a mais pesada</li></ul></div></a>
+  </div>
+  <section class="anterior">
+    <h2>Rodada anterior, sem 3D</h2>
+    <p>Mais leves, só com o emblema. Ficam aqui para comparar estilos.</p>
+    <nav><a href="terminal.html">Terminal</a><a href="editorial.html">Editorial</a><a href="ide.html">IDE ao vivo</a><a href="blueprint.html">Blueprint</a></nav>
+  </section>
 </div>
-<script type="module">
-  import { emblemaSVG } from "../../shared/emblema.js";
-  document.querySelectorAll("[data-emblema]").forEach((el, i) => { el.innerHTML = emblemaSVG("lab" + i); });
-</script>
+<script type="module">import { barraLab } from "./lab3d.js"; barraLab("Lab");</script>
 </body>
 </html>

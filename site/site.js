@@ -5,7 +5,7 @@ import { aoMudarQualidade, qualidade } from "../shared/desempenho.js";
 import { montarMascote, assetsPrivados } from "../shared/mascote.js";
 import { montarPersonagem } from "../shared/personagem.js";
 
-const BASE_PRIVADA = "../assets/private/mascot/";
+const BASE_PRIVADA = "../assets/jj/";
 const forcarPublico = new URLSearchParams(location.search).has("publico");
 
 const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -536,8 +536,8 @@ const VOOS = ["decolagem", "voo", "vooHeroico", "vooOrbital", "pouso", "pousoHer
   new IntersectionObserver(([e], o) => { if (e.isIntersecting) { montarVitrine().then(() => vitrine.estado("pousoHeroico")); o.disconnect(); } }, { rootMargin: "200px" }).observe(alvo);
 
   $("[data-nota-personagem]").textContent = priv
-    ? "Personagem privado: aparece só na sua versão local e nunca vai para o repositório. Arraste para girar."
-    : "Os arquivos do personagem ficam só na máquina do dono. Sem eles, a página mostra o emblema do Praxis CK.";
+    ? "Arraste para girar. Modelo 3D original do J.J, feito no Blender."
+    : "O modelo do J.J não carregou; no lugar dele aparece o emblema do Praxis CK.";
 })();
 
 /* divisores de circuito */

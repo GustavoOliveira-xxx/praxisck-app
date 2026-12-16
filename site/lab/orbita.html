@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxis CK · Órbita</title>
+<meta name="claude:search" content="Proposta de landing page do Praxis CK que mostra a trilha de estudo de Java como uma viagem espacial. Uma rota brilhante liga seis planetas (preparação, fundamentos, entrada e decisão, repetição, métodos e a calculadora) e o robô J.J em 3D voa pela rota conforme a página rola, pousando em cada parada. Lembra um mapa de fases de jogo.">
+<meta name="theme-color" content="#05060a">
+<link rel="stylesheet" href="lab3d.css">
+<script type="importmap">{ "imports": { "three": "../../shared/vendor/three.module.min.js" } }</script>
+<style>
+body { background: #05060a; }
+.ceu { position: fixed; inset: 0; z-index: 0; pointer-events: none; background:
+  radial-gradient(40% 30% at 15% 20%, rgba(138,128,168,.22), transparent 70%), radial-gradient(35% 28% at 85% 65%, rgba(47,107,18,.28), transparent 70%),
+  radial-gradient(30% 25% at 60% 110%, rgba(245,184,77,.12), transparent 70%), #05060a; }
+#estrelas { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.topo { position: relative; z-index: 3; display: flex; align-items: center; gap: 18px; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px); }
+.topo a.bt { margin-left: auto; min-height: 40px; padding: 0 16px; font-size: 14px; }
+
+.abertura { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; padding: 8vh max(4vw, 16px) 4vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 32px; align-items: center; min-height: 78vh; }
+.abertura h1 { margin: 0 0 18px; font: 700 clamp(40px, 5.4vw, 72px)/1.0 var(--f-titulo); letter-spacing: -.03em; }
+.abertura p { margin: 0 0 26px; font-size: 18px; color: var(--texto-2); max-width: 44ch; }
+.abertura .acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.contagem { display: flex; gap: 28px; margin-top: 34px; }
+.contagem b { display: block; font: 700 36px var(--f-titulo); color: var(--verde); }
+.contagem span { font-size: 14px; color: var(--texto-3); }
+.planeta-inicio { position: relative; aspect-ratio: 1; max-width: 460px; justify-self: center; width: 100%; }
+.planeta-inicio::before { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4b6b35, #1d2a14 55%, #0b1007 80%); box-shadow: inset -30px -40px 80px rgba(0,0,0,.6), 0 0 120px rgba(139,234,72,.18); }
+.planeta-inicio::after { content: ""; position: absolute; left: 2%; right: 2%; top: 44%; height: 14%; border-radius: 50%; border: 2px solid rgba(245,184,77,.45); transform: rotate(-14deg); box-shadow: 0 0 30px rgba(245,184,77,.2); }
+
+/* a rota */
+.rota { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; }
+.rota svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rota .trilho { fill: none; stroke: rgba(233,238,242,.14); stroke-width: 2; stroke-dasharray: 2 10; stroke-linecap: round; }
+.rota .feito { fill: none; stroke: var(--verde); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 8px rgba(139,234,72,.8)); }
+.parada { position: relative; min-height: 92vh; display: flex; align-items: center; padding: 0 max(4vw, 16px); }
+.parada:nth-of-type(even) { justify-content: flex-end; }
+.planeta { position: absolute; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 34% 30%, var(--c1), var(--c2) 60%, #07080b 92%); box-shadow: inset -18px -22px 40px rgba(0,0,0,.55), 0 0 60px color-mix(in srgb, var(--c1) 35%, transparent); }
+.planeta::after { content: ""; position: absolute; inset: -22px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--c1) 55%, transparent); animation: gira 30s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.cartao { position: relative; z-index: 2; width: min(520px, 100%); padding: 26px 26px 24px; border-radius: 22px; background: rgba(12,14,19,.82); backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px var(--linha-forte), 0 30px 70px rgba(0,0,0,.5); transition: box-shadow .5s, transform .5s var(--mola); }
+.parada.aqui .cartao { box-shadow: 0 0 0 1.5px var(--verde), 0 30px 80px rgba(139,234,72,.14); transform: translateY(-4px); }
+.cartao span.n { font: 700 14px var(--f-titulo); color: var(--verde); }
+.cartao h2 { margin: 6px 0 10px; font: 700 clamp(28px, 3vw, 40px)/1.05 var(--f-titulo); letter-spacing: -.02em; }
+.cartao p { margin: 0 0 14px; color: var(--texto-2); }
+.temas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.temas i { font-style: normal; padding: 5px 10px; border-radius: 999px; font: 600 13px var(--f-titulo); color: var(--texto); background: var(--superficie-2); }
+.cartao pre { margin: 0; padding: 12px 14px; border-radius: 12px; background: #07090c; box-shadow: inset 0 0 0 1px var(--linha); font: 400 13.5px/1.65 var(--f-mono); color: var(--texto); white-space: pre-wrap; }
+.k { color: #c792ea; } .t { color: #82aaff; } .s { color: #c3e88d; } .c { color: var(--texto-3); }
+.niveis { display: flex; gap: 6px; margin-top: 14px; font: 600 12.5px var(--f-titulo); }
+.niveis b { padding: 4px 10px; border-radius: 8px; background: rgba(139,234,72,.12); color: var(--verde-vivo); font-weight: 600; }
+.niveis b:nth-child(2) { background: rgba(245,184,77,.14); color: var(--ambar-vivo); }
+.niveis b:nth-child(3) { background: rgba(255,138,122,.14); color: var(--erro); }
+.missoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: m; }
+.missoes li { display: flex; gap: 10px; align-items: baseline; color: var(--texto); }
+.missoes li::before { counter-increment: m; content: counter(m); flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font: 700 13px var(--f-titulo); color: #07120a; background: var(--verde); }
+
+/* o J.J voando pela rota */
+.voador { position: fixed; z-index: 4; left: 0; top: 0; width: 230px; height: 300px; transition: opacity .4s; pointer-events: none; will-change: transform; }
+.voador .palco { position: absolute; inset: 0; }
+
+.fim { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; padding: 60px max(4vw, 16px) 140px; text-align: center; }
+.fim h2 { margin: 0 auto 14px; font: 700 clamp(30px, 4vw, 50px)/1.05 var(--f-titulo); max-width: 20ch; }
+.fim p { margin: 0 auto 24px; max-width: 52ch; color: var(--texto-2); }
+.fim .acoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+@media (max-width: 860px) {
+  .abertura { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .planeta-inicio { max-width: 300px; }
+  .parada, .parada:nth-of-type(even) { justify-content: flex-end; padding-left: 92px; padding-right: 16px; min-height: 80vh; }
+  .planeta { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+  .voador { width: 130px; height: 170px; }
+  .cartao { padding: 20px 18px; }
+}
+</style>
+</head>
+<body>
+<div class="ceu" aria-hidden="true"></div>
+<canvas id="estrelas" aria-hidden="true"></canvas>
+
+<header class="topo"><span class="marca">PRAXIS <i>CK</i></span><a class="bt bt--linha" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Código no GitHub</a></header>
+
+<section class="abertura" aria-labelledby="t">
+  <div>
+    <h1 id="t">Seis paradas até o seu primeiro programa de verdade.</h1>
+    <p>A Academy do Praxis CK leva você do primeiro <code>println</code> até uma calculadora completa, no seu ritmo e sem trilha trancada. O J.J vai junto. Role para decolar.</p>
+    <div class="acoes"><a class="bt bt--verde" href="#rota">Decolar</a><a class="bt bt--linha" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Ver o código</a></div>
+    <div class="contagem"><div><b>4</b><span>módulos</span></div><div><b>3</b><span>exercícios por assunto</span></div><div><b>5</b><span>missões da calculadora</span></div></div>
+  </div>
+  <div class="planeta-inicio" aria-hidden="true"></div>
+</section>
+
+<section class="rota" id="rota" aria-label="Trilha da Academy">
+  <svg id="svg" aria-hidden="true"><path class="trilho" id="trilho"/><path class="feito" id="feito"/></svg>
+
+  <div class="parada" data-estado="saudacao" style="--c1:#8cc8ff;--c2:#1d3550">
+    <i class="planeta"></i>
+    <article class="cartao"><span class="n">Parada 1 · Preparação</span><h2>Ligue os motores.</h2>
+      <p>O que é o JDK e a JVM, como criar um projeto e rodar a primeira linha. Sem decorar: você vê acontecer.</p>
+      <div class="temas"><i>JDK e JVM</i><i>primeiro projeto</i><i>imprimir</i><i>compilar e executar</i><i>primeiros erros</i></div>
+      <pre><span class="t">System</span>.out.println(<span class="s">"Olá, Praxis CK!"</span>);</pre></article>
+  </div>
+
+  <div class="parada" data-estado="explicando" style="--c1:#a8ff5c;--c2:#2f6b12">
+    <i class="planeta"></i>
+    <article class="cartao"><span class="n">Parada 2 · Fundamentos</span><h2>Guarde e transforme valores.</h2>
+      <p>Variáveis, tipos, texto e contas. Cada assunto traz teoria curta, uma comparação com JavaScript quando ajuda, fluxograma e exemplo completo.</p>
+      <div class="temas"><i>variáveis</i><i>tipos primitivos</i><i>String</i><i>operadores</i><i>conversões</i><i>precedência</i></div>
+      <pre><span class="t">int</span> anos = <span class="t">2026</span> - <span class="t">2004</span>;
+<span class="t">double</span> media = (<span class="t">7</span> + <span class="t">8.5</span>) / <span class="t">2</span>;</pre>
+      <div class="niveis"><b>fácil</b><b>médio</b><b>desafio</b></div></article>
+  </div>
+
+  <div class="parada" data-estado="pensando" style="--c1:#ffd27a;--c2:#6b4a12">
+    <i class="planeta"></i>
+    <article class="cartao"><span class="n">Parada 3 · Entrada e decisão</span><h2>O programa pergunta e escolhe.</h2>
+      <p>Ler o que a pessoa digita e tomar caminhos diferentes. Aqui nasce o primeiro programa que conversa com você.</p>
+      <div class="temas"><i>Scanner</i><i>tipos de entrada</i><i>if e else</i><i>operadores lógicos</i><i>switch</i></div>
+      <pre><span class="k">if</span> (idade >= <span class="t">18</span> && temCnh) {
+    <span class="t">System</span>.out.println(<span class="s">"Pode dirigir."</span>);
+}</pre>
+      <div class="niveis"><b>fácil</b><b>médio</b><b>desafio</b></div></article>
+  </div>
+
+  <div class="parada" data-estado="varredura" style="--c1:#7fe7c4;--c2:#12503f">
+    <i class="planeta"></i>
+    <article class="cartao"><span class="n">Parada 4 · Repetição</span><h2>Faça mil vezes sem cansar.</h2>
+      <p>Laços com segurança: saber quando parar, somar enquanto repete e evitar o laço que nunca termina (o J.J avisa).</p>
+      <div class="temas"><i>for</i><i>while</i><i>do-while</i><i>break e continue</i><i>acumuladores</i><i>laços aninhados</i></div>
+      <pre><span class="t">int</span> soma = <span class="t">0</span>;
+<span class="k">for</span> (<span class="t">int</span> i = <span class="t">1</span>; i <= <span class="t">10</span>; i++) soma += i;</pre>
+      <div class="niveis"><b>fácil</b><b>médio</b><b>desafio</b></div></article>
+  </div>
+
+  <div class="parada" data-estado="energia" style="--c1:#c3b5ff;--c2:#3d3852">
+    <i class="planeta"></i>
+    <article class="cartao"><span class="n">Parada 5 · Métodos</span><h2>Quebre o problema em peças.</h2>
+      <p>Dar nome a um pedaço de lógica, passar valores e receber a resposta. O código fica curto e fácil de reaproveitar.</p>
+      <div class="temas"><i>parâmetros</i><i>retorno</i><i>escopo</i><i>sobrecarga</i><i>decomposição</i></div>
+      <pre><span class="k">static</span> <span class="t">double</span> media(<span class="t">double</span> a, <span class="t">double</span> b) {
+    <span class="k">return</span> (a + b) / <span class="t">2</span>;
+}</pre>
+      <div class="niveis"><b>fácil</b><b>médio</b><b>desafio</b></div></article>
+  </div>
+
+  <div class="parada" data-estado="comemoracao" style="--c1:#ffb36b;--c2:#6b2f12">
+    <i class="planeta"></i>
+    <article class="cartao"><span class="n">Parada 6 · Missão final</span><h2>Monte a sua calculadora.</h2>
+      <p>Um projeto guiado em cinco missões, com testes em cada uma e dicas aos poucos. A solução comentada só aparece depois de você tentar.</p>
+      <ol class="missoes"><li>Entradas e operações básicas</li><li>Validar e escolher a operação</li><li>Menu que repete até sair</li><li>Cada operação no seu método</li><li>Revisão: divisão por zero, opção inválida, encerrar</li></ol></article>
+  </div>
+</section>
+
+<footer class="fim">
+  <h2>A Academy está sendo construída agora.</h2>
+  <p>O editor, o Java de verdade e o J.J já funcionam no app. As aulas e exercícios chegam com a próxima versão, e o instalador sai quando ela estiver testada.</p>
+  <div class="acoes"><a class="bt bt--verde" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Acompanhar no GitHub</a><a class="bt bt--linha" href="index.html">Outras propostas</a></div>
+</footer>
+
+<div class="voador" id="voador" aria-hidden="true"><div class="palco" id="palco"></div></div>
+
+<script type="module">
+import { montarPersonagem } from "../../shared/personagem.js";
+import { jj, barraLab, reduz, $, $$ } from "./lab3d.js";
+{
+  barraLab("Órbita");
+  const rota = $("#rota"), trilho = $("#trilho"), feito = $("#feito"), paradas = $$(".parada"), voador = $("#voador");
+  let amostras = [], total = 0, corpo = null;
+
+  // desenha a rota passando por todos os planetas, alternando os lados
+  function tracar() {
+    const W = rota.clientWidth, estreito = innerWidth <= 860;
+    const pts = paradas.map((p, i) => {
+      const x = estreito ? (i % 2 ? 58 : 34) : (i % 2 ? W * 0.27 : W * 0.73);
+      const y = p.offsetTop + p.offsetHeight / 2;
+      p.querySelector(".planeta").style.left = x + "px";
+      return [x, y];
+    });
+    // a rota nasce no planeta da abertura, onde o J.J espera para decolar
+    const pi = $(".planeta-inicio").getBoundingClientRect(), rr = rota.getBoundingClientRect();
+    pts.unshift([pi.left - rr.left + pi.width / 2, pi.top - rr.top + pi.height * 0.3]);
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], my = (y0 + y1) / 2; d += ` C${x0},${my} ${x1},${my} ${x1},${y1}`; }
+    trilho.setAttribute("d", d); feito.setAttribute("d", d);
+    total = feito.getTotalLength(); feito.style.strokeDasharray = `${total} ${total}`;
+    amostras = []; for (let s = 0; s <= total; s += 6) { const p = feito.getPointAtLength(s); amostras.push([s, p.x, p.y]); }
+    mover(true);
+  }
+  // ponto da rota na altura do meio da tela
+  function naAltura(y) { let lo = 0, hi = amostras.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (amostras[m][2] < y) lo = m + 1; else hi = m; } return amostras[lo] || [0, 0, 0]; }
+
+  let ultimoX = 0, parado = null, estadoAtual = "", aqui = -1;
+  const definir = (e) => { if (e !== estadoAtual) { estadoAtual = e; corpo?.estado(e); } };
+  function mover(forcar) {
+    if (!amostras.length) return;
+    const r = rota.getBoundingClientRect(), meio = innerHeight * 0.5;
+    const ini = amostras[0][2], fim = amostras.at(-1)[2];
+    const y = Math.max(ini, Math.min(meio - r.top, fim));
+    const [s, x, py] = naAltura(y);
+    feito.style.strokeDashoffset = total - s;
+    const vw = voador.offsetWidth, vh = voador.offsetHeight;
+    const telaY = r.top + py;
+    const dentro = telaY > -vh && telaY < innerHeight + vh;
+    voador.style.opacity = dentro ? 1 : 0;
+    voador.style.transform = `translate(${r.left + x - vw / 2}px, ${telaY - vh * 0.62}px)`;
+    const dx = x - ultimoX; ultimoX = x;
+    if (corpo && !forcar && Math.abs(dx) > 0.5) corpo.girar(Math.max(-0.7, Math.min(0.7, dx * 0.03)));
+    const noInicio = s < 8;
+    let perto = -1; paradas.forEach((p, i) => { if (Math.abs(p.offsetTop + p.offsetHeight / 2 - y) < p.offsetHeight * 0.18) perto = i; });
+    if (perto !== aqui) { aqui = perto; paradas.forEach((p, i) => p.classList.toggle("aqui", i === perto)); }
+    // em movimento: voa; parou perto de uma parada: pousa e faz o gesto dela
+    if (!forcar && dentro && !noInicio) definir(perto >= 0 ? "pouso" : "voo");
+    clearTimeout(parado);
+    parado = setTimeout(() => { corpo?.girar(0); if (noInicio) definir("saudacao"); else if (aqui >= 0) definir(paradas[aqui].dataset.estado); else if (dentro) definir("vooOrbital"); }, 450);
+  }
+  let pedido = false;
+  addEventListener("scroll", () => { if (!pedido) { pedido = true; requestAnimationFrame(() => { pedido = false; mover(); }); } }, { passive: true });
+  new ResizeObserver(() => tracar()).observe(rota);
+
+  jj().then(async (p) => {
+    corpo = await montarPersonagem($("#palco"), { glb: p?.corpo.glb ?? null, enquadre: { margem: 1.0, alturaVoo: 0.3 }, inicial: "pousoHeroico", fps: 50, segueMouse: false });
+    estadoAtual = "pousoHeroico"; mover(true);
+  });
+
+  // céu: estrelas em três camadas com paralaxe na rolagem (2D, leve)
+  const cv = $("#estrelas"), g = cv.getContext("2d");
+  let est = [];
+  function ceu() {
+    const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(innerWidth * innerHeight / 5200);
+    est = Array.from({ length: n }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight * 3, z: [0.15, 0.35, 0.7][Math.floor(Math.random() * 3)], r: Math.random() * 1.3 + 0.3, a: Math.random() * 0.6 + 0.3 }));
+    pintar();
+  }
+  function pintar() {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    const h3 = innerHeight * 3;
+    for (const s of est) { const y = ((s.y - scrollY * s.z) % h3 + h3) % h3; if (y > innerHeight) continue; g.globalAlpha = s.a; g.fillStyle = s.z > 0.5 ? "#eaffd0" : "#cfd6e2"; g.beginPath(); g.arc(s.x, y, s.r * (s.z + 0.6), 0, 6.283); g.fill(); }
+  }
+  ceu(); addEventListener("resize", ceu);
+  if (!reduz) addEventListener("scroll", () => requestAnimationFrame(pintar), { passive: true });
+}
+</script>
+</body>
+</html>

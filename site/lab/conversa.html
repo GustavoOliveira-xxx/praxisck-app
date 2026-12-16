@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxis CK · Conversa</title>
+<meta name="claude:search" content="Proposta de landing page do Praxis CK em formato de conversa: a cabeça 3D do J.J na engrenagem fala com o visitante e a página muda conforme as respostas (nunca programou, sabe JavaScript, trava nos erros). Mostra trilha, analogia com JavaScript, erro traduzido e exercício corrigido; no fim o J.J de corpo inteiro comemora. Roteiro fixo, sem IA.">
+<meta name="theme-color" content="#07090c">
+<link rel="stylesheet" href="lab3d.css">
+<script type="importmap">{ "imports": { "three": "../../shared/vendor/three.module.min.js" } }</script>
+<style>
+body { background: #07090c; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; overflow: hidden; }
+.lado { position: relative; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: radial-gradient(60% 55% at 50% 50%, #1f3314 0%, #0c1409 55%, #07090c 100%); }
+.lado::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(139,234,72,.035) 3px 4px); }
+.lado__topo { position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 22px 28px; }
+.lado__topo small { font: 500 12px var(--f-mono); color: var(--texto-3); }
+.lado .palco { position: relative; z-index: 1; }
+.humor { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 0 28px 26px; font: 600 13px var(--f-mono); color: var(--texto-2); }
+.humor i { width: 10px; height: 10px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 12px var(--verde); animation: pisca 2s ease-in-out infinite; }
+.humor b { color: var(--verde); font-weight: 600; }
+@keyframes pisca { 50% { opacity: .35; } }
+
+.chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #0b0d11; box-shadow: -1px 0 0 var(--linha-forte); }
+.chat__topo { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--linha); }
+.chat__topo img { width: 40px; height: 40px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #2b4a19, #0c1409); }
+.chat__topo b { display: block; font: 700 16px var(--f-titulo); }
+.chat__topo small { font: 500 12px var(--f-mono); color: var(--verde); }
+.chat__topo .roteiro { margin-left: auto; padding: 4px 10px; border-radius: 999px; font: 600 11.5px var(--f-mono); color: var(--texto-3); background: var(--superficie); }
+.fio { overflow-y: auto; padding: 24px 22px 12px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+.fio > * { flex: none; }
+.msg { max-width: 88%; padding: 12px 16px; border-radius: 18px; font-size: 15.5px; line-height: 1.5; animation: entra .45s var(--mola) both; }
+.msg--jj { align-self: flex-start; border-bottom-left-radius: 6px; color: var(--texto); background: var(--superficie); }
+.msg--eu { align-self: flex-end; border-bottom-right-radius: 6px; color: #07120a; background: var(--verde); font-weight: 600; }
+.msg--card { width: 100%; max-width: 100%; padding: 0; overflow: hidden; background: #10141a; box-shadow: inset 0 0 0 1px var(--linha-forte); }
+@keyframes entra { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.digitando { align-self: flex-start; display: flex; gap: 5px; padding: 14px 16px; border-radius: 18px 18px 18px 6px; background: var(--superficie); }
+.digitando i { width: 7px; height: 7px; border-radius: 50%; background: var(--texto-3); animation: pula 1s ease-in-out infinite; }
+.digitando i:nth-child(2) { animation-delay: .15s; } .digitando i:nth-child(3) { animation-delay: .3s; }
+@keyframes pula { 30% { transform: translateY(-5px); background: var(--verde); } }
+.opcoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px 22px; min-height: 86px; align-content: flex-end; border-top: 1px solid var(--linha); }
+.opcao { min-height: 44px; padding: 0 16px; border-radius: 999px; font: 600 14.5px var(--f-titulo); color: var(--verde); box-shadow: inset 0 0 0 1.5px rgba(139,234,72,.5); animation: entra .4s var(--mola) both; transition: background .2s, color .2s; text-decoration: none; display: inline-flex; align-items: center; }
+.opcao:hover { color: #07120a; background: var(--verde); }
+.opcao--neutra { color: var(--texto-2); box-shadow: inset 0 0 0 1.5px var(--linha-forte); }
+.opcao--neutra:hover { color: var(--texto); background: var(--superficie); }
+
+/* cartões dentro da conversa */
+.card__cab { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font: 600 12px var(--f-mono); color: var(--texto-3); border-bottom: 1px solid var(--linha); }
+.card__cab b { color: var(--verde); font-weight: 600; }
+.trilha { margin: 0; padding: 10px 14px 14px; list-style: none; display: grid; gap: 6px; counter-reset: t; }
+.trilha li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--base); counter-increment: t; font: 600 14px var(--f-titulo); }
+.trilha li::before { content: counter(t); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; font: 600 12px var(--f-mono); color: #07120a; background: var(--verde); }
+.trilha small { font: 500 12px var(--f-mono); color: var(--texto-3); }
+.lado-a-lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.lado-a-lado > div + div { border-left: 1px solid var(--linha); }
+.lado-a-lado .rot { display: block; padding: 8px 14px 0; font: 600 11.5px var(--f-mono); color: var(--texto-3); }
+pre.cod { margin: 0; padding: 8px 14px 14px; font: 400 13px/1.65 var(--f-mono); color: #d6dde5; white-space: pre-wrap; }
+.cod .k { color: #c792ea; } .cod .s { color: #c3e88d; } .cod .t { color: #82aaff; } .cod .n { color: #f78c6c; } .cod .x { color: var(--texto-3); }
+.term { margin: 0; padding: 10px 14px 14px; font: 400 13px/1.65 var(--f-mono); color: #bfc6cf; background: #08090b; white-space: pre-wrap; }
+.term .e { color: var(--erro); } .term .ok { color: var(--verde); }
+.falta { display: inline-block; min-width: 8px; border-bottom: 2px solid var(--erro); }
+.res { display: grid; gap: 6px; padding: 12px 14px 14px; }
+.res div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; font: 400 13px var(--f-mono); }
+.res div span { color: var(--texto-3); }
+.res .ruim { color: var(--erro); } .res .bom { color: var(--verde); }
+.selo { display: inline-flex; align-items: center; gap: 8px; margin: 12px 14px 0; padding: 4px 10px; border-radius: 8px; font: 700 12.5px var(--f-titulo); }
+.selo--erro { color: #2a0d08; background: var(--erro); } .selo--ok { color: #07120a; background: var(--verde); }
+
+/* corpo inteiro comemorando no fim */
+.festa { position: fixed; z-index: 50; right: 650px; bottom: 60px; width: 300px; height: 380px; pointer-events: none; opacity: 0; transform: translateY(30px) scale(.9); transition: opacity .5s, transform .6s var(--mola-forte); }
+.festa.on { opacity: 1; transform: none; }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 36svh minmax(0, 1fr); }
+  .lado__topo { padding: 12px 16px; } .lado__topo small, .humor { display: none; }
+  .chat__topo small { display: none; } .chat__topo .roteiro { white-space: nowrap; }
+  .chat { box-shadow: 0 -1px 0 var(--linha-forte); }
+  .opcoes { padding-bottom: 76px; }
+  .festa { width: 200px; height: 240px; right: 8px; bottom: 130px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="lado">
+    <div class="lado__topo"><span class="marca">PRAXIS <i>CK</i></span><small>um app de desktop para aprender Java</small></div>
+    <div class="palco" id="palco" role="img" aria-label="Cabeça 3D do J.J dentro da engrenagem, conversando"></div>
+    <p class="humor"><i></i>J.J está <b id="humor">acordando</b></p>
+  </section>
+
+  <section class="chat" aria-label="Conversa com o J.J">
+    <header class="chat__topo"><img src="../../assets/jj/PraxisCK_Head.png" alt=""><div><b>J.J</b><small>mentor do Praxis CK</small></div><span class="roteiro" title="As respostas são de um roteiro fixo">roteiro fixo, sem IA</span></header>
+    <div class="fio" id="fio" aria-live="polite"></div>
+    <div class="opcoes" id="opcoes"></div>
+  </section>
+</main>
+<div class="festa" id="festa" aria-hidden="true"></div>
+
+<script type="module">
+import { montarJJ } from "../../shared/jj.js";
+import { montarPersonagem } from "../../shared/personagem.js";
+import { jj, barraLab, aviso, reduz, $ } from "./lab3d.js";
+{
+  barraLab("Conversa");
+  const HUMOR = { saudacao: "cumprimentando", explicando: "explicando", pensando: "pensando", acerto: "feliz", erro: "vendo um erro", surpresa: "surpreso", incentivo: "torcendo por você", concorda: "concordando", processando: "compilando", repouso: "ouvindo", inicializacao: "acordando" };
+  const fio = $("#fio"), opcoes = $("#opcoes");
+  let cabeca = null, corpo = null, geracao = 0;
+  const humor = (e) => { cabeca?.estado(e); $("#humor").textContent = HUMOR[e] || e; };
+
+  const C = {
+    trilha: `<div class="card__cab"><span>Academy · Preparação</span><b>5 assuntos</b></div><ol class="trilha">
+      <li>JDK, JRE e JVM<small>8 min</small></li><li>A estrutura de um programa<small>10 min</small></li><li>Imprimir: println, print e printf<small>12 min</small></li><li>Compilar, executar e ler a entrada<small>12 min</small></li><li>Primeiros erros e como ler o javac<small>14 min</small></li></ol>`,
+    analogia: `<div class="card__cab"><span>analogia da aula "Variáveis e tipos"</span><b>JS → Java</b></div><div class="lado-a-lado">
+      <div><span class="rot">JavaScript</span><pre class="cod"><span class="k">let</span> idade = <span class="n">17</span>;
+<span class="k">let</span> nome = <span class="s">"Ana"</span>;
+console.log(nome);</pre></div>
+      <div><span class="rot">Java</span><pre class="cod"><span class="t">int</span> idade = <span class="n">17</span>;
+<span class="t">String</span> nome = <span class="s">"Ana"</span>;
+System.out.println(nome);</pre></div></div>`,
+    traducao: `<div class="card__cab"><span>javac</span><b>J.J traduz</b></div><pre class="term"><span class="e">Main.java:5: error: cannot find symbol</span>
+  symbol:   class Scanner</pre><p style="margin:0;padding:12px 14px 14px;font-size:15px">O compilador não encontrou o nome <b>Scanner</b>. Falta o <code>import java.util.Scanner;</code> no topo do arquivo.</p>`,
+    quebra: `<div class="card__cab"><span>Main.java</span><b>▶ Executar</b></div><pre class="cod"><span class="x">3</span>  <span class="t">Scanner</span> sc = <span class="k">new</span> <span class="t">Scanner</span>(System.in);
+<span class="x">4</span>  <span class="t">int</span> idade = sc.nextInt()<span class="falta"> </span>
+<span class="x">5</span>  System.out.println(<span class="s">"Idade: "</span> + idade);</pre><pre class="term"><span class="e">Main.java:4: error: ';' expected</span>
+1 error</pre>`,
+    passou: `<span class="selo selo--ok">✓ Compilou e rodou</span><pre class="term" style="background:none">17
+<span class="ok">Idade: 17</span></pre>`,
+    exercicio: `<div class="card__cab"><span>Conversões · fácil · De texto para número</span><b>Testar</b></div><span class="selo selo--erro">Saída diferente no caso 1</span><div class="res"><div><span>entrada</span>21</div><div><span>esperado</span>Dobro: 42</div><div><span>obtido</span><b class="ruim">Dobro: 2121</b></div></div>
+      <p style="margin:0;padding:0 14px 14px;font-size:14px;color:var(--texto-2)">Dica 1 de 3 liberada · Solução liberada depois desta tentativa</p>`,
+  };
+
+  // roteiro: cada passo tem falas do J.J (texto ou cartão), um humor e as próximas opções
+  const R = {
+    inicio: { h: "saudacao", f: ["Oi! Eu sou o J.J, o mentor do Praxis CK. 👋", "Antes de te mostrar o app, me conta: como está o seu Java hoje?"],
+      o: [["Nunca programei", "zero"], ["Sei um pouco de JavaScript", "js"], ["Já programo, mas travo nos erros", "erros"]] },
+    zero: { h: "explicando", f: ["Perfeito, é para você que eu existo.", { c: "trilha" }, "Antes de qualquer código, a Preparação explica o que é o JDK, como um programa é montado e como ler os erros. Cada assunto tem teoria curta, fluxograma e 3 exercícios que eu corrijo na hora."], o: [["E se eu errar?", "demo"], ["Mostra um exercício", "exercicio"]] },
+    js: { h: "acerto", f: ["Ótimo, metade do caminho andado!", "Em toda aula eu comparo com JavaScript, para você ver o que muda:", { c: "analogia" }, "A grande diferença: em Java cada variável tem um tipo fixo, e o ponto e vírgula é obrigatório."], o: [["E se eu errar?", "demo"], ["Mostra um exercício", "exercicio"]] },
+    erros: { h: "erro", f: ["Então somos dois: eu adoro erros. 😄", "O javac fala inglês técnico. Eu traduzo, com a linha e a correção:", { c: "traducao", h: "explicando" }, "Funciona com mais de 30 erros de compilação e umas 20 exceções e erros de execução."], o: [["Mostra um erro ao vivo", "demo"], ["Mostra um exercício", "exercicio"]] },
+    demo: { h: "processando", f: ["Olha esse código. Vou apertar Executar…", { c: "quebra", h: "erro" }, "Faltou um ponto e vírgula na linha 4. Em Java, diferente do JavaScript, ele é obrigatório. O editor sublinha o ponto exato antes mesmo de você executar.", { t: "E quando você corrige e executa:", h: "concorda" }, { c: "passou", h: "acerto" }], o: [["Gostei. Onde eu baixo?", "final"], ["Mostra um exercício", "exercicio"]] },
+    exercicio: { h: "pensando", f: ["Esse é um exercício fácil da Academy: ler um número como texto, converter e imprimir o dobro.", { c: "exercicio", h: "incentivo" }, "Quase! \"21\" + \"21\" virou \"2121\": somou textos em vez de números. O Testar compara a sua saída com o esperado, caso a caso. Eu não entrego a resposta de cara: primeiro vêm as dicas, uma de cada vez. As tentativas são ilimitadas."], o: [["Gostei. Onde eu baixo?", "final"], ["E os erros de compilação?", "demo"]] },
+    final: { h: "acerto", f: ["Tudo isso roda no seu computador, com o Java instalado aí. Sem conta, sem nuvem, sem assinatura.", "O instalador para Windows sai quando a primeira versão estiver testada. Enquanto isso, o código está aberto no GitHub.", { festa: true }], o: [["Ver o código no GitHub", "https://github.com/GustavoOliveira-xxx/praxisck-app"], ["Recomeçar a conversa", "inicio", true], ["Ver outras propostas", "index.html", true]] },
+  };
+
+  const espera = (ms) => new Promise((r) => setTimeout(r, reduz ? 0 : ms));
+  const rolar = () => fio.scrollTo({ top: fio.scrollHeight, behavior: reduz ? "auto" : "smooth" });
+  function bolha(html, classe) { const d = document.createElement("div"); d.className = "msg " + classe; d.innerHTML = html; fio.appendChild(d); rolar(); return d; }
+
+  async function passo(id) {
+    const g = ++geracao, p = R[id];
+    opcoes.innerHTML = ""; humor(p.h);
+    for (const item of p.f) {
+      if (item.festa) { festejar(); continue; }
+      const txt = typeof item === "string" ? item : item.t;
+      const pont = document.createElement("div"); pont.className = "digitando"; pont.innerHTML = "<i></i><i></i><i></i>"; fio.appendChild(pont); rolar();
+      await espera(txt ? Math.min(1600, 450 + txt.length * 14) : 900);
+      pont.remove(); if (g !== geracao) return;
+      if (item.h) humor(item.h);
+      if (txt) { bolha(txt, "msg--jj"); cabeca?.falar(txt); } else bolha(C[item.c], "msg--jj msg--card");
+      await espera(txt ? 500 : 900);
+    }
+    opcoes.innerHTML = p.o.map(([rotulo, alvo, neutra], i) => alvo.includes(".") || alvo.startsWith("http")
+      ? `<a class="opcao${neutra ? " opcao--neutra" : ""}" style="animation-delay:${i * 80}ms" href="${alvo}">${rotulo}</a>`
+      : `<button class="opcao${neutra ? " opcao--neutra" : ""}" style="animation-delay:${i * 80}ms" type="button" data-alvo="${alvo}">${rotulo}</button>`).join("");
+  }
+  opcoes.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button.opcao"); if (!b) return;
+    if (b.dataset.alvo === "inicio") { fio.innerHTML = ""; } else bolha(b.textContent, "msg--eu");
+    passo(b.dataset.alvo);
+  });
+
+  async function festejar() {
+    const host = $("#festa"); host.classList.add("on");
+    if (!corpo) { const p = await jj(); corpo = await montarPersonagem(host, { glb: p?.corpo.glb ?? null, fps: 50, inicial: "pousoHeroico", segueMouse: false, enquadre: { margem: 1.05, alturaVoo: 0.4 } }); }
+    setTimeout(() => corpo?.estado("comemoracao"), reduz ? 0 : 1800);
+    setTimeout(() => host.classList.remove("on"), 7500);
+  }
+
+  (async () => {
+    const palco = $("#palco"), fim = aviso(palco), p = await jj();
+    cabeca = await montarJJ(palco, { glb: p?.cabeca.glb ?? null, manifesto: p?.cabeca.manifesto, fps: 50, inicial: "inicializacao" });
+    fim();
+    await espera(1200);
+    passo("inicio");
+  })();
+}
+</script>
+</body>
+</html>

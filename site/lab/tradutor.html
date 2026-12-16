@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxis CK · Tradutor</title>
+<meta name="claude:search" content="Proposta de landing page do Praxis CK no formato antes e depois: a mensagem crua do javac em inglês e a explicação do J.J em português ficam sobrepostas, com um divisor para arrastar. O totem 3D do J.J reage conforme o lado. Cinco erros comuns de Java para comparar.">
+<meta name="theme-color" content="#07090c">
+<link rel="stylesheet" href="lab3d.css">
+<script type="importmap">{ "imports": { "three": "../../shared/vendor/three.module.min.js" } }</script>
+<style>
+body { background: radial-gradient(50% 40% at 85% 10%, #1a2a12, transparent 70%), radial-gradient(40% 30% at 0% 60%, #1c1626, transparent 70%), #07090c; }
+.topo { display: flex; align-items: center; gap: 16px; max-width: 1240px; margin: 0 auto; padding: 22px max(4vw, 16px); }
+.topo a.bt { margin-left: auto; min-height: 40px; padding: 0 16px; font-size: 14px; }
+.heroi { max-width: 1240px; margin: 0 auto; padding: 12px max(4vw, 16px) 32px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px 40px; align-items: end; }
+.heroi h1 { margin: 0; font: 700 clamp(36px, 4.4vw, 62px)/1 var(--f-titulo); letter-spacing: -.035em; }
+.heroi h1 s { text-decoration-thickness: 4px; text-decoration-color: var(--erro); color: var(--texto-3); }
+.heroi h1 em { font-style: normal; color: var(--verde); }
+.heroi p { margin: 18px 0 0; max-width: 56ch; color: var(--texto-2); font-size: 18px; }
+.totem { position: relative; height: 300px; border-radius: 24px; background: radial-gradient(70% 60% at 50% 45%, rgba(139,234,72,.16), transparent 70%); }
+.totem .palco { position: absolute; inset: 0; }
+.balao { position: absolute; left: -12px; top: 18px; z-index: 2; max-width: 200px; padding: 10px 14px; border-radius: 14px 14px 14px 4px; font: 600 13.5px/1.35 var(--f-titulo); color: #07120a; background: var(--verde); box-shadow: 0 12px 30px rgba(0,0,0,.4); transition: transform .35s var(--mola), opacity .3s; }
+.balao.esconde { opacity: 0; transform: translateY(6px) scale(.96); }
+
+/* comparação */
+.comparar { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); }
+.abas { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 14px; }
+.aba { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; font: 600 13px var(--f-mono); color: var(--texto-2); background: var(--base); box-shadow: inset 0 0 0 1px var(--linha); }
+.aba:hover { color: var(--texto); }
+.aba[aria-selected=true] { color: #07120a; background: var(--verde); box-shadow: none; }
+.janela { position: relative; height: 420px; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha-forte), 0 40px 90px -30px #000; user-select: none; touch-action: pan-y; }
+.lado { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.lado header { display: flex; align-items: center; gap: 10px; padding: 14px 22px; font: 600 12.5px var(--f-mono); }
+.lado header i { width: 9px; height: 9px; border-radius: 50%; }
+.cru { background: #0b0c0f; color: #bfc6cf; }
+.cru header { color: var(--texto-3); border-bottom: 1px solid var(--linha); }
+.cru header i { background: var(--erro); }
+.cru pre { margin: 0; padding: 24px 22px; font: 400 15px/1.7 var(--f-mono); white-space: pre-wrap; overflow: hidden; }
+.cru pre b { color: var(--erro); font-weight: 600; }
+.cru pre u { text-decoration: none; color: #f5b84d; }
+.jj { background: linear-gradient(135deg, #12200b, #0d1409 60%, #0f1611); clip-path: inset(0 0 0 var(--corte, 50%)); }
+.jj header { color: var(--verde); border-bottom: 1px solid rgba(139,234,72,.18); }
+.jj header i { background: var(--verde); box-shadow: 0 0 10px var(--verde); }
+.jj .corpo { padding: 26px 26px 26px max(26px, calc(var(--corte, 50%) + 26px)); display: grid; align-content: start; gap: 14px; }
+.jj .linha { font: 600 13px var(--f-mono); color: var(--ambar); }
+.jj .linha span { margin-left: 8px; padding: 2px 8px; border-radius: 6px; color: #1a1305; background: var(--ambar); }
+.jj .expl { margin: 0; max-width: 52ch; font: 600 clamp(19px, 1.9vw, 24px)/1.38 var(--f-titulo); color: var(--texto); letter-spacing: -.01em; }
+.jj .fix { justify-self: start; padding: 10px 14px; border-radius: 10px; font: 500 14px var(--f-mono); color: var(--verde-vivo); background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(139,234,72,.25); }
+.jj .fix::before { content: "correção: "; color: var(--texto-3); }
+.alca { position: absolute; top: 0; bottom: 0; left: var(--corte, 50%); width: 2px; margin-left: -1px; background: var(--verde); box-shadow: 0 0 18px var(--verde); pointer-events: none; }
+.alca::after { content: "‹ ›"; position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; font: 700 18px var(--f-titulo); color: #07120a; background: var(--verde); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.janela input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.janela input:focus-visible ~ .alca::after { outline: 3px solid #fff; outline-offset: 3px; }
+.legenda { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font: 500 12px var(--f-mono); color: var(--texto-3); }
+
+/* como funciona */
+.passos { max-width: 1240px; margin: 0 auto; padding: 110px max(4vw, 16px) 40px; }
+.passos h2, .fim h2 { margin: 0 0 30px; font: 700 clamp(30px, 3.6vw, 48px)/1.05 var(--f-titulo); letter-spacing: -.025em; }
+.passos ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: p; }
+.passos li { position: relative; padding: 26px 24px 24px; border-radius: 20px; background: var(--fundo); box-shadow: inset 0 0 0 1px var(--linha-forte); counter-increment: p; }
+.passos li::before { content: "0" counter(p); display: block; margin-bottom: 18px; font: 400 40px var(--f-marca); color: var(--verde); }
+.passos b { display: block; margin-bottom: 6px; font: 700 20px var(--f-titulo); }
+.passos p { margin: 0; color: var(--texto-2); }
+.passos li:not(:last-child)::after { content: "→"; position: absolute; right: -14px; top: 50%; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; font-weight: 700; color: #07120a; background: var(--verde); }
+.numeros { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.numeros span { padding: 8px 14px; border-radius: 999px; font: 600 13px var(--f-titulo); color: var(--texto-2); background: var(--superficie); }
+.numeros b { color: var(--texto); }
+
+.fim { max-width: 1240px; margin: 0 auto; padding: 80px max(4vw, 16px) 140px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+.fim p { margin: 0; color: var(--texto-2); font-size: 17px; max-width: 54ch; }
+.fim .acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+@media (max-width: 900px) {
+  .heroi { grid-template-columns: minmax(0, 1fr); }
+  .totem { height: 280px; }
+  .balao { left: 8px; }
+  .janela { height: 520px; }
+  .passos ol { grid-template-columns: minmax(0, 1fr); }
+  .passos li:not(:last-child)::after { right: 50%; top: auto; bottom: -14px; margin: 0 -14px 0 0; content: "↓"; }
+  .fim { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="topo"><span class="marca">PRAXIS <i>CK</i></span><a class="bt bt--linha" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Código no GitHub</a></header>
+
+<section class="heroi">
+  <div>
+    <h1>O javac fala <s>inglês técnico</s>.<br>O J.J fala <em>a sua língua</em>.</h1>
+    <p>Arraste o divisor. De um lado, o que o compilador do Java escreve. Do outro, o que o J.J explica no Praxis CK: o que aconteceu, em qual linha e como corrigir.</p>
+  </div>
+  <div class="totem"><p class="balao esconde" id="balao" aria-live="polite"></p><div class="palco" id="palco" role="img" aria-label="Totem 3D do J.J reagindo ao erro"></div></div>
+</section>
+
+<section class="comparar" aria-label="Comparação entre a mensagem do javac e a explicação do J.J">
+  <div class="abas" role="tablist" id="abas"></div>
+  <div class="janela" id="janela">
+    <div class="lado cru"><header><i></i><span id="cab-cru">javac · Main.java</span></header><pre id="cru"></pre></div>
+    <div class="lado jj"><header><i></i><span>J.J · em português</span></header><div class="corpo"><span class="linha" id="linha"></span><p class="expl" id="expl"></p><code class="fix" id="fix"></code></div></div>
+    <input type="range" min="0" max="100" value="50" id="corte" aria-label="Divisor entre a mensagem do javac e a explicação do J.J">
+    <div class="alca" aria-hidden="true"></div>
+  </div>
+  <div class="legenda"><span>← javac, como sai no terminal</span><span>simulação com erros reais; as explicações são as do app →</span></div>
+</section>
+
+<section class="passos">
+  <h2>Sem mágica, sem internet.</h2>
+  <ol>
+    <li><b>Java de verdade</b><p>O Praxis CK chama o javac e o java do JDK instalado no seu computador. Nada de simulador no navegador.</p></li>
+    <li><b>Lê a mensagem e a linha</b><p>O app separa arquivo, linha, coluna e o tipo do erro, e marca o ponto exato no editor.</p></li>
+    <li><b>O J.J explica</b><p>Explicações escritas em português para os erros mais comuns, offline. Com o contexto: o nome que faltou, o tipo que não bate.</p></li>
+  </ol>
+  <div class="numeros"><span><b>30+</b> erros de compilação explicados</span><span><b>20</b> exceções e erros de execução</span><span><b>0</b> conta, nuvem ou assinatura</span></div>
+</section>
+
+<section class="fim">
+  <div><h2>Erre à vontade.</h2><p>Errar faz parte de aprender Java. No Praxis CK cada erro vira uma explicação, uma correção rápida e, quando você acerta, uma comemoração do J.J.</p></div>
+  <div class="acoes"><a class="bt bt--verde" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Ver o código</a><a class="bt bt--linha" href="index.html">Outras propostas</a><span class="aviso-sim">O instalador sai quando a primeira versão estiver testada.</span></div>
+</section>
+
+<script type="module">
+import { montarMascote } from "../../shared/mascote.js";
+import { jj, barraLab, aviso, quandoVisivel, reduz, $, $$ } from "./lab3d.js";
+{
+  barraLab("Tradutor");
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  // erros reais do javac (formato do JDK 21) e as explicações do app (didatica.rs)
+  const ERROS = [
+    { aba: "cannot find symbol", arq: "javac · Main.java", linha: 5,
+      cru: "Main.java:5: <b>error: cannot find symbol</b>\n        Scanner sc = new Scanner(System.in);\n        <u>^</u>\n  symbol:   class Scanner\n  location: class Main\n1 error",
+      jj: "O compilador não encontrou o nome Scanner. Falta o import: ele mora em java.util e precisa ser trazido para o arquivo.", fix: "import java.util.Scanner;" },
+    { aba: "';' expected", arq: "javac · Main.java", linha: 4,
+      cru: "Main.java:4: <b>error: ';' expected</b>\n        int idade = 17\n                      <u>^</u>\n1 error",
+      jj: "Faltou um ponto e vírgula no fim da instrução. Em Java, diferente do JavaScript, ele é obrigatório.", fix: "int idade = 17;" },
+    { aba: "incompatible types", arq: "javac · Media.java", linha: 6,
+      cru: "Media.java:6: <b>error: incompatible types: possible lossy conversion from double to int</b>\n        int media = soma / 2.0;\n                         <u>^</u>\n1 error",
+      jj: "Tipos diferentes: double não vira int sozinho. Guardar um número decimal num int perde as casas. Se for isso mesmo, faça o cast; senão, declare a variável como double.", fix: "double media = soma / 2.0;" },
+    { aba: "missing return", arq: "javac · Nota.java", linha: 9,
+      cru: "Nota.java:9: <b>error: missing return statement</b>\n    }\n    <u>^</u>\n1 error",
+      jj: "O método promete devolver um valor, mas existe um caminho que termina sem return. Garanta um return em todos os caminhos.", fix: "else return \"reprovado\";" },
+    { aba: "InputMismatchException", arq: "java · execução", linha: 7,
+      cru: "Exception in thread \"main\" <b>java.util.InputMismatchException</b>\n\tat java.base/java.util.Scanner.throwFor(Scanner.java:947)\n\tat java.base/java.util.Scanner.next(Scanner.java:1602)\n\tat java.base/java.util.Scanner.nextInt(Scanner.java:2267)\n\tat <u>Main.main(Main.java:7)</u>",
+      jj: "O Scanner esperava um número inteiro (nextInt) e recebeu outro texto. Digite um número inteiro, ou valide com hasNextInt() antes de ler.", fix: "if (sc.hasNextInt()) idade = sc.nextInt();" },
+  ];
+  const FALAS = { cru: ["Hmm, isso parece grego.", "Calma, eu traduzo.", "Arraste para o meu lado →"], jj: ["Agora sim!", "Viu? Linha e correção.", "Bem mais fácil assim."] };
+
+  const janela = $("#janela"), corte = $("#corte"), balao = $("#balao");
+  $("#abas").innerHTML = ERROS.map((e, i) => `<button class="aba" role="tab" type="button" data-i="${i}" aria-selected="${i === 0}">${esc(e.aba)}</button>`).join("");
+  let atual = 0, totem = null, lado = "meio", timerBalao;
+
+  function falar(t) { balao.textContent = t; balao.classList.remove("esconde"); clearTimeout(timerBalao); timerBalao = setTimeout(() => balao.classList.add("esconde"), 3200); }
+  function mostrar(i) {
+    atual = i; const e = ERROS[i];
+    $$(".aba").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.i === i)));
+    $("#cab-cru").textContent = e.arq; $("#cru").innerHTML = e.cru;
+    $("#linha").innerHTML = `${e.arq.startsWith("java ·") ? "erro ao executar" : "erro de compilação"}<span>linha ${e.linha}</span>`;
+    $("#expl").textContent = e.jj; $("#fix").textContent = e.fix;
+  }
+  function posicionar(v) {
+    janela.style.setProperty("--corte", v + "%");
+    const novo = v < 30 ? "jj" : v > 70 ? "cru" : "meio"; // corte à esquerda = mais J.J visível
+    if (novo === lado) return; lado = novo;
+    if (novo === "meio") return;
+    totem?.estado(novo === "cru" ? "erro" : "explicando");
+    const f = FALAS[novo]; falar(f[Math.floor(Math.random() * f.length)]);
+  }
+  $("#abas").addEventListener("click", (ev) => { const b = ev.target.closest(".aba"); if (!b) return; mostrar(+b.dataset.i); totem?.estado("surpresa"); falar("Esse aparece muito. Olha:"); });
+  corte.addEventListener("input", () => posicionar(+corte.value));
+  mostrar(0); posicionar(50);
+
+  // abertura: o divisor passeia sozinho até alguém mexer
+  let mexeu = false; corte.addEventListener("pointerdown", () => (mexeu = true)); corte.addEventListener("keydown", () => (mexeu = true));
+  if (!reduz) {
+    const roteiro = [[78, 900], [18, 2600], [50, 4600]];
+    roteiro.forEach(([v, t]) => setTimeout(() => {
+      if (mexeu) return; const de = +corte.value, ini = performance.now();
+      const passo = (agora) => { const k = Math.min(1, (agora - ini) / 900), e = 1 - Math.pow(1 - k, 3); corte.value = de + (v - de) * e; posicionar(+corte.value); if (k < 1 && !mexeu) requestAnimationFrame(passo); };
+      requestAnimationFrame(passo);
+    }, t));
+  }
+
+  quandoVisivel($("#palco"), async () => {
+    const palco = $("#palco"), fim = aviso(palco), p = await jj();
+    totem = await montarMascote(palco, { ...(p ? p.totem : { glb: null }), fps: 45, inicial: "saudacao", enquadre: { margem: 1.12 } });
+    fim(); falar("Oi! Eu traduzo os erros do Java.");
+  });
+}
+</script>
+</body>
+</html>

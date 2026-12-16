@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxis CK · Vitrine</title>
+<meta name="claude:search" content="Proposta de landing page do Praxis CK no estilo página de produto premium: fundo preto, tipografia grande e fina, o totem 3D do J.J fixo no centro girando conforme a rolagem e mudando de gesto a cada capítulo. Depois, as versões do J.J lado a lado e uma ficha técnica só com números medidos.">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="lab3d.css">
+<script type="importmap">{ "imports": { "three": "../../shared/vendor/three.module.min.js" } }</script>
+<style>
+body { background: #000; }
+.topo { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 14px max(4vw, 16px); background: rgba(0,0,0,.6); backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 rgba(255,255,255,.06); }
+.topo nav { display: flex; gap: 22px; margin-left: auto; font: 500 13.5px var(--f-titulo); }
+.topo nav a { text-decoration: none; color: var(--texto-2); }
+.topo nav a:hover { color: var(--texto); }
+.topo .bt { min-height: 34px; padding: 0 14px; font-size: 13px; border-radius: 999px; }
+
+/* história com o totem fixo */
+.historia { position: relative; height: 560vh; }
+.fixo { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.fixo::before { content: ""; position: absolute; inset: 0; background: radial-gradient(42% 48% at 50% 52%, var(--halo, rgba(139,234,72,.20)), transparent 70%); transition: background 1.2s; }
+.fixo .palco { position: absolute; left: 50%; top: 51%; width: min(50vh, 78vw); height: min(50vh, 78vw); transform: translate(calc(-50% + var(--dx, 0px)), -50%); transition: transform 1.1s var(--mola); }
+.cap { position: absolute; inset: 0; display: grid; align-content: center; padding: 90px max(6vw, 20px) 60px; pointer-events: none; opacity: 0; transition: opacity .7s var(--mola), transform .9s var(--mola); transform: translateY(24px); }
+.cap.on { opacity: 1; transform: none; }
+.cap > div { max-width: 420px; }
+.cap--dir { justify-items: end; text-align: right; }
+.cap--centro { justify-items: center; text-align: center; align-content: space-between; padding-top: 96px; padding-bottom: 70px; }
+.cap--centro > div { max-width: 900px; }
+.olho { display: block; margin-bottom: 14px; font: 600 13px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--verde); }
+.cap h1 { margin: 0; font: 300 clamp(52px, 9vw, 150px)/.9 var(--f-titulo); letter-spacing: -.055em; }
+.cap h1 b { font-weight: 700; background: linear-gradient(180deg, #fff 30%, #8bea48); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cap h2 { margin: 0; font: 300 clamp(38px, 4.8vw, 72px)/.98 var(--f-titulo); letter-spacing: -.045em; }
+.cap h2 b { font-weight: 700; }
+.cap p { margin: 18px 0 0; text-shadow: 0 2px 18px #000; font: 400 clamp(17px, 1.4vw, 21px)/1.5 var(--f-texto); color: #9aa3ad; }
+.cap p strong { color: var(--texto); font-weight: 600; }
+.rolar { font: 500 12.5px var(--f-mono); color: var(--texto-3); }
+.rolar::after { content: ""; display: block; width: 1px; height: 38px; margin: 10px auto 0; background: linear-gradient(var(--verde), transparent); animation: desce 1.8s ease-in-out infinite; }
+@keyframes desce { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+.progresso { position: absolute; right: max(3vw, 14px); top: 50%; display: grid; gap: 10px; transform: translateY(-50%); }
+.progresso i { width: 4px; height: 22px; border-radius: 4px; background: rgba(255,255,255,.14); transition: background .4s, height .4s; }
+.progresso i.on { height: 38px; background: var(--verde); }
+.estado { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; font: 500 12px var(--f-mono); color: var(--texto-2); background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.estado b { color: var(--verde); font-weight: 500; }
+
+/* versões */
+.secao { max-width: 1240px; margin: 0 auto; padding: 140px max(4vw, 16px) 40px; }
+.secao > h2 { margin: 0 0 12px; font: 300 clamp(40px, 5.4vw, 84px)/.95 var(--f-titulo); letter-spacing: -.05em; text-align: center; }
+.secao > h2 b { font-weight: 700; }
+.secao > p { margin: 0 auto 56px; max-width: 56ch; text-align: center; color: #9aa3ad; font-size: 19px; }
+.versoes { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; }
+.versao { position: relative; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 520px; border-radius: 28px; background: #0c0d0f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.versao .palco, .versao .img { position: relative; }
+.versao .img { display: grid; place-items: center; padding: 30px; }
+.versao .img img { width: 240px; max-width: 78%; filter: drop-shadow(0 20px 40px rgba(139,234,72,.25)); animation: flutua 6s ease-in-out infinite; }
+@keyframes flutua { 50% { transform: translateY(-10px); } }
+.versao__txt { padding: 0 26px 26px; }
+.versao__txt span { font: 600 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--verde); }
+.versao__txt b { display: block; margin: 6px 0; font: 700 26px var(--f-titulo); letter-spacing: -.02em; }
+.versao__txt p { margin: 0; color: #9aa3ad; font-size: 15.5px; }
+.versao--corpo { background: radial-gradient(70% 55% at 50% 40%, #1d2e13, #0c0d0f 70%); }
+
+/* ficha técnica */
+.ficha { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,.12); }
+.dado { padding: 30px 22px 30px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.dado b { display: block; font: 300 clamp(44px, 4.6vw, 68px)/1 var(--f-titulo); letter-spacing: -.05em; }
+.dado b small { font-size: .45em; letter-spacing: -.02em; color: #9aa3ad; }
+.dado span { display: block; margin-top: 10px; font: 600 15px var(--f-titulo); }
+.dado p { margin: 4px 0 0; font-size: 13.5px; color: var(--texto-3); }
+.secao > p.nota { margin: 18px 0 0; max-width: none; text-align: left; font: 500 12.5px var(--f-mono); color: var(--texto-3); }
+
+.final { max-width: 1240px; margin: 0 auto; padding: 150px max(4vw, 16px) 150px; text-align: center; }
+.final h2 { margin: 0; font: 300 clamp(48px, 7vw, 120px)/.92 var(--f-titulo); letter-spacing: -.055em; }
+.final h2 b { font-weight: 700; color: var(--verde); }
+.final .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
+.final .bt { border-radius: 999px; }
+.final .aviso-sim { display: block; margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .topo nav { display: none; } .topo .bt { margin-left: auto; }
+  .cap, .cap--dir { justify-items: center; text-align: center; align-content: end; padding-bottom: 90px; }
+  .cap--centro { align-content: space-between; }
+  .fixo .palco { top: 40%; }
+  .progresso { display: none; }
+  .versoes, .ficha { grid-template-columns: minmax(0, 1fr); }
+  .ficha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .versao { min-height: 420px; }
+}
+</style>
+</head>
+<body>
+<header class="topo"><span class="marca">PRAXIS <i>CK</i></span><nav><a href="#versoes">Versões</a><a href="#ficha">Ficha técnica</a><a href="https://github.com/GustavoOliveira-xxx/praxisck-app">Código</a></nav><a class="bt bt--verde" href="#final">Quero</a></header>
+
+<section class="historia" id="historia">
+  <div class="fixo">
+    <div class="palco" id="palco" role="img" aria-label="Totem 3D do J.J girando"></div>
+    <article class="cap cap--centro on" data-e="inicializacao"><div><span class="olho">Praxis CK</span><h1>Conheça o <b>J.J</b></h1></div><div><p>O mentor de Java que mora no seu computador.</p><p class="rolar">role para conhecer</p></div></article>
+    <article class="cap" data-e="saudacao"><div><span class="olho">01 · presença</span><h2>Ele acorda<br><b>com você.</b></h2><p>Abra o app e o J.J está ali, no painel Mentor, ao lado do editor. <strong>Sem login, sem conta, sem espera de servidor.</strong></p></div></article>
+    <article class="cap cap--dir" data-e="varredura"><div><span class="olho">02 · atenção</span><h2>Lê cada<br><b>execução.</b></h2><p>Quando você aperta Executar, ele acompanha o javac e o java <strong>de verdade</strong>, do JDK instalado no seu PC.</p></div></article>
+    <article class="cap" data-e="explicando"><div><span class="olho">03 · didática</span><h2>Explica<br><b>em português.</b></h2><p>O erro em inglês técnico vira uma frase clara, <strong>com a linha e a correção</strong>. Offline.</p></div></article>
+    <article class="cap cap--dir" data-e="incentivo"><div><span class="olho">04 · paciência</span><h2>Dá dicas,<br><b>não respostas.</b></h2><p>Na Academy, as dicas vêm uma de cada vez. A solução comentada <strong>só depois de você tentar</strong>.</p></div></article>
+    <article class="cap cap--centro" data-e="acerto"><div><span class="olho">05 · festa</span><h2>E comemora<br><b>cada acerto.</b></h2></div><div></div></article>
+    <div class="progresso" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="estado" aria-live="polite">animação · <b id="estado">13_Boot_Up</b></p>
+  </div>
+</section>
+
+<section class="secao" id="versoes">
+  <h2>Um mentor.<br><b>Três formas.</b></h2>
+  <p>Cada versão do J.J aparece num momento diferente do app. Todas modeladas pelo autor do Praxis CK.</p>
+  <div class="versoes">
+    <article class="versao versao--corpo"><div class="palco" id="palco-corpo" role="img" aria-label="J.J de corpo inteiro em 3D"></div><div class="versao__txt"><span>corpo inteiro · <i id="qtd-corpo">—</i> coreografias</span><b>Para as boas-vindas e a festa.</b><p>Voa, pousa com onda de choque e comemora no canto da tela quando o programa finalmente roda.</p></div></article>
+    <article class="versao"><div class="palco" id="palco-cabeca" role="img" aria-label="Cabeça do J.J na engrenagem em 3D"></div><div class="versao__txt"><span>cabeça na engrenagem</span><b>Para o título e o onboarding.</b><p>Flutua dentro do emblema e segue o cursor. Dá para cutucar.</p></div></article>
+    <article class="versao"><div class="img"><img src="../../assets/jj/PraxisCK_Visor.svg" alt="Visor do J.J em desenho vetorial"></div><div class="versao__txt"><span>visor 2D · vetor</span><b>Para o ícone da janela.</b><p>Leve e nítido em qualquer tamanho, sem precisar de 3D.</p></div></article>
+  </div>
+</section>
+
+<section class="secao" id="ficha">
+  <h2>Ficha<br><b>técnica.</b></h2>
+  <p>Só números que foram medidos ou contados no código. Nada de “rápido como um raio”.</p>
+  <div class="ficha">
+    <div class="dado"><b>0,06<small> s</small></b><span>para executar de novo</span><p>Reaproveitando a verificação: 7 classes, JDK 25, Linux, 4 núcleos.</p></div>
+    <div class="dado"><b>27</b><span>exercícios corrigidos na hora</span><p>Preparação e Módulo 1, com casos públicos e ocultos.</p></div>
+    <div class="dado"><b>30<small>+</small></b><span>erros do javac traduzidos</span><p>E cerca de 20 exceções de execução.</p></div>
+    <div class="dado"><b id="qtd-totem">14</b><span>animações do totem</span><p>Feitas no Blender e tocadas direto do arquivo.</p></div>
+    <div class="dado"><b>15<small> s</small></b><span>por caso de teste</span><p>Laço infinito no exercício não trava o app.</p></div>
+    <div class="dado"><b>0</b><span>contas e assinaturas</span><p>Progresso e rascunhos num banco local.</p></div>
+    <div class="dado"><b>261<small> MB</small></b><span>análise avançada, opcional</span><p>Memória medida do Eclipse JDT LS com um projeto de teste.</p></div>
+    <div class="dado"><b>100<small>%</small></b><span>Java de verdade</span><p>javac e java do JDK instalado. Nenhum simulador.</p></div>
+  </div>
+  <p class="nota">Medições em Linux, numa máquina de desenvolvimento. Ainda faltam as medições no PC alvo com Windows.</p>
+</section>
+
+<section class="final" id="final">
+  <h2>Aprenda Java<br><b>com companhia.</b></h2>
+  <div class="acoes"><a class="bt bt--verde" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Ver o código no GitHub</a><a class="bt bt--linha" href="index.html">Outras propostas</a></div>
+  <span class="aviso-sim">O instalador para Windows sai quando a primeira versão estiver testada.</span>
+</section>
+
+<script type="module">
+import { montarMascote, ESTADOS_TOTEM } from "../../shared/mascote.js";
+import { montarPersonagem, COREOGRAFIAS } from "../../shared/personagem.js";
+import { montarJJ } from "../../shared/jj.js";
+import { jj, barraLab, aviso, quandoVisivel, reduz, $, $$ } from "./lab3d.js";
+{
+  barraLab("Vitrine");
+  $("#qtd-corpo").textContent = COREOGRAFIAS.length;
+  $("#qtd-totem").textContent = new Set(Object.values(ESTADOS_TOTEM)).size;
+
+  const HALO = ["rgba(139,234,72,.22)", "rgba(139,234,72,.16)", "rgba(140,200,255,.16)", "rgba(245,184,77,.16)", "rgba(138,128,168,.22)", "rgba(168,255,92,.30)"];
+  const caps = $$(".cap"), marcas = $$(".progresso i"), hist = $("#historia"), fixo = $(".fixo");
+  let totem = null, capAtual = 0, quadroPedido = false;
+
+  function atualizar() {
+    quadroPedido = false;
+    const r = hist.getBoundingClientRect(), total = hist.offsetHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, -r.top / total));
+    const i = Math.min(caps.length - 1, Math.floor(p * caps.length));
+    totem?.girar?.(reduz ? 0 : p * Math.PI * 2);
+    if (i === capAtual) return;
+    capAtual = i;
+    caps.forEach((c, k) => c.classList.toggle("on", k === i));
+    marcas.forEach((m, k) => m.classList.toggle("on", k === i));
+    fixo.style.setProperty("--halo", HALO[i]);
+    const lado = caps[i].classList.contains("cap--dir") ? -1 : caps[i].classList.contains("cap--centro") ? 0 : 1;
+    fixo.style.setProperty("--dx", matchMedia("(max-width: 900px)").matches ? "0px" : lado * Math.min(innerWidth * 0.16, 260) + "px");
+    const e = caps[i].dataset.e; totem?.estado(e); $("#estado").textContent = ESTADOS_TOTEM[e];
+  }
+  addEventListener("scroll", () => { if (!quadroPedido) { quadroPedido = true; requestAnimationFrame(atualizar); } }, { passive: true });
+
+  (async () => {
+    const palco = $("#palco"), fim = aviso(palco), p = await jj();
+    totem = await montarMascote(palco, { ...(p ? p.totem : { glb: null }), fps: 50, inicial: caps[capAtual].dataset.e, segueMouse: false, enquadre: { margem: 1.12 } });
+    fim(); atualizar();
+  })();
+
+  quandoVisivel($("#palco-corpo"), async () => {
+    const palco = $("#palco-corpo"), fim = aviso(palco), p = await jj();
+    const corpo = await montarPersonagem(palco, { glb: p?.corpo.glb ?? null, fps: 45, inicial: "vooOrbital", segueMouse: false, enquadre: { margem: 1.0, alturaVoo: 0.45 } });
+    fim();
+    if (!reduz) { const seq = ["vooOrbital", "pousoHeroico", "comemoracao", "energia", "vooHeroico", "pouso", "saudacao"]; let k = 0; setInterval(() => { if (!document.hidden) corpo.estado(seq[++k % seq.length]); }, 4500); }
+  });
+  quandoVisivel($("#palco-cabeca"), async () => {
+    const palco = $("#palco-cabeca"), fim = aviso(palco), p = await jj();
+    await montarJJ(palco, { glb: p?.cabeca.glb ?? null, manifesto: p?.cabeca.manifesto, fps: 45, inicial: "saudacao" });
+    fim();
+  });
+}
+</script>
+</body>
+</html>

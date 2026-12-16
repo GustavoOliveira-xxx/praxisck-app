@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxis CK · Revista</title>
+<meta name="claude:search" content="Proposta de landing page do Praxis CK em formato de revista impressa: capa com o robô J.J em 3D de corpo inteiro na frente do título, sumário, entrevista com o J.J (o totem 3D reage a cada pergunta), reportagem em colunas e classificados no fim. Tema claro, papel creme.">
+<meta name="theme-color" content="#0b0f0a">
+<link rel="stylesheet" href="lab3d.css">
+<script type="importmap">{ "imports": { "three": "../../shared/vendor/three.module.min.js" } }</script>
+<style>
+:root { --papel: #f1ede3; --papel-2: #e7e1d3; --tinta: #16181b; --tinta-2: #4a4f57; --tinta-3: #7d828a; --mato: #2f6b12; --serif: Georgia, "Times New Roman", serif; }
+body { background: var(--papel); color: var(--tinta); }
+
+/* capa */
+.capa { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; color: #f1ede3;
+  background: radial-gradient(55% 55% at 55% 58%, #2a4a18 0%, #142410 45%, #070b06 100%); }
+.capa::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 70%, rgba(0,0,0,.55)); }
+.capa__topo { position: relative; z-index: 3; display: flex; justify-content: space-between; gap: 12px; padding: 18px max(3vw, 16px) 0; font: 600 12.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(241,237,227,.75); }
+.cabeca-capa { position: relative; z-index: 1; margin: 0; padding: 0 max(2vw, 10px); text-align: center; font: 400 clamp(72px, 16.5vw, 290px)/.82 var(--f-marca); letter-spacing: -.02em; color: #f1ede3; }
+.cabeca-capa i { font-style: normal; color: var(--verde); }
+.capa .palco { position: absolute; z-index: 2; left: 50%; bottom: -2%; width: min(820px, 96vw); height: 94%; transform: translateX(-50%); }
+.chamadas { position: absolute; z-index: 3; inset: auto max(3vw, 16px) 84px; display: flex; justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
+.chamada { max-width: 280px; pointer-events: auto; }
+.chamada--dir { text-align: right; }
+.chamada span { display: inline-block; margin-bottom: 8px; padding: 3px 8px; font: 700 11.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #07120a; background: var(--verde); }
+.chamada b { display: block; font: 700 clamp(22px, 2.4vw, 32px)/1.05 var(--f-titulo); letter-spacing: -.02em; }
+.chamada p { margin: 6px 0 0; font: italic 400 16px/1.35 var(--serif); color: rgba(241,237,227,.78); }
+.chamadas .lateral { position: absolute; right: 0; bottom: 230px; max-width: 220px; text-align: right; }
+.chamadas .lateral b { font-size: 20px; }
+.preco { position: absolute; z-index: 3; left: max(3vw, 16px); top: 38%; display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; transform: rotate(-12deg); text-align: center;
+  font: 800 13px/1.1 var(--f-titulo); color: #1a1305; background: var(--ambar); box-shadow: 0 14px 30px rgba(0,0,0,.4); }
+.preco b { display: block; font: 400 30px/1 var(--f-marca); }
+
+/* miolo */
+.pagina { max-width: 1160px; margin: 0 auto; padding: 90px max(4vw, 16px); }
+.fio { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; margin-bottom: 40px; border-bottom: 2px solid var(--tinta); font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
+.sumario { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; }
+.sumario h2 { margin: 0; font: 400 clamp(60px, 9vw, 130px)/.85 var(--f-marca); letter-spacing: -.02em; }
+.sumario h2 small { display: block; margin-top: 18px; font: italic 400 22px/1.3 var(--serif); letter-spacing: 0; color: var(--tinta-2); }
+.sumario ol { margin: 0; padding: 0; list-style: none; }
+.sumario li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 18px; padding: 18px 0; border-bottom: 1px solid rgba(22,24,27,.18); }
+.sumario li a { text-decoration: none; }
+.sumario li > span { font: 400 40px/1 var(--f-marca); color: var(--mato); }
+.sumario b { display: block; font: 700 22px/1.15 var(--f-titulo); letter-spacing: -.01em; }
+.sumario li p { margin: 4px 0 0; color: var(--tinta-2); font-size: 15.5px; }
+.sumario a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* entrevista */
+.entrevista { background: var(--papel-2); }
+.ent { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 56px; }
+.ent__foto { position: sticky; top: 40px; align-self: start; }
+.ent__foto .palco { height: 460px; border-radius: 4px; background: radial-gradient(70% 60% at 50% 40%, #2b4a19, #0c1409); }
+.ent__foto figcaption { margin-top: 10px; font: italic 400 14px/1.4 var(--serif); color: var(--tinta-2); }
+.ent__foto figcaption b { font: 700 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; font-style: normal; color: var(--tinta); }
+.ent h2 { margin: 0 0 10px; font: 700 clamp(36px, 4.6vw, 64px)/1 var(--f-titulo); letter-spacing: -.035em; }
+.ent .linha-fina { margin: 0 0 36px; font: italic 400 21px/1.4 var(--serif); color: var(--tinta-2); }
+.qa { padding: 22px 0; border-top: 1px solid rgba(22,24,27,.18); transition: opacity .4s; }
+.qa.apagada { opacity: .45; }
+.qa dt { margin-bottom: 8px; font: 700 18px/1.35 var(--f-titulo); }
+.qa dt::before { content: "Praxis CK — "; display: none; }
+.qa dd { margin: 0; font: 400 19px/1.6 var(--serif); color: var(--tinta); }
+.qa dd::before { content: "J.J: "; font: 700 15px var(--f-mono); color: var(--mato); }
+.olho { margin: 20px 0; padding: 18px 0; border-top: 4px solid var(--tinta); border-bottom: 1px solid var(--tinta); font: italic 400 clamp(26px, 3vw, 36px)/1.2 var(--serif); }
+
+/* reportagem */
+.rep h2 { margin: 0 0 8px; font: 700 clamp(36px, 4.6vw, 64px)/1 var(--f-titulo); letter-spacing: -.035em; max-width: 18ch; }
+.rep .linha-fina { margin: 0 0 40px; font: italic 400 21px/1.4 var(--serif); color: var(--tinta-2); max-width: 60ch; }
+.colunas { columns: 3 260px; column-gap: 40px; column-rule: 1px solid rgba(22,24,27,.16); font: 400 17.5px/1.65 var(--serif); }
+.colunas p { margin: 0 0 14px; }
+.colunas > p:first-child::first-letter { float: left; margin: 6px 10px 0 0; font: 400 76px/.8 var(--f-marca); color: var(--mato); }
+.colunas h3 { break-after: avoid; margin: 22px 0 8px; font: 700 14px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; }
+.colunas figure { break-inside: avoid; margin: 8px 0 18px; padding: 14px; background: var(--tinta); color: #d9e2d0; font: 400 13.5px/1.6 var(--f-mono); }
+.colunas figure figcaption { margin-top: 8px; font: italic 400 13.5px var(--serif); color: #9aa39a; }
+
+/* classificados */
+.class { background: var(--tinta); color: var(--papel); }
+.class .fio { color: rgba(241,237,227,.7); border-color: var(--papel); }
+.anuncios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.anuncio { padding: 18px; border: 1px solid rgba(241,237,227,.3); }
+.anuncio b { display: block; margin-bottom: 6px; font: 700 13px var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--verde); }
+.anuncio p { margin: 0; font: 400 15.5px/1.5 var(--serif); color: rgba(241,237,227,.85); }
+.anuncio--grande { grid-column: span 2; grid-row: span 2; display: grid; align-content: space-between; gap: 22px; padding: 26px; background: var(--verde); color: #07120a; border: 0; }
+.anuncio--grande b { color: #07120a; font: 400 clamp(30px, 3.4vw, 46px)/1 var(--f-marca); text-transform: none; letter-spacing: 0; }
+.anuncio--grande p { color: #14300a; font-size: 18px; }
+.anuncio--grande .bt { justify-self: start; color: var(--papel); background: var(--tinta); }
+.expediente { margin-top: 40px; font: 500 12px var(--f-mono); color: rgba(241,237,227,.55); padding-bottom: 60px; }
+
+.revela { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--mola), transform .8s var(--mola); }
+.revela.ok { opacity: 1; transform: none; }
+
+@media (max-width: 900px) {
+  .sumario, .ent { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .ent__foto { position: relative; top: 0; }
+  .ent__foto .palco { height: 340px; }
+  .chamadas { bottom: 84px; }
+  .chamada--dir { display: none; }
+  .chamadas .lateral { display: none; }
+  .preco { top: auto; bottom: 30%; width: 92px; height: 92px; }
+  .anuncios { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="capa">
+  <div class="capa__topo"><span>Edição nº 1 · dezembro 2026</span><span>Java para iniciantes, no seu PC</span></div>
+  <h1 class="cabeca-capa">PRAXIS<i>CK</i></h1>
+  <div class="palco" id="capa" role="img" aria-label="J.J, o robô do Praxis CK, em 3D na capa"></div>
+  <div class="preco"><span>grátis<b>R$0</b>para Windows</span></div>
+  <div class="chamadas">
+    <div class="chamada lateral"><span>Exclusivo</span><b>“Eu traduzo o javac.”</b><p>O robô que explica cada erro em português.</p></div>
+    <div class="chamada chamada--esq"><span>Nesta edição</span><b>Java do zero em 9 aulas</b><p>Teoria, fluxograma e 27 exercícios com correção na hora.</p></div>
+    <div class="chamada chamada--dir"><span>Teste</span><b>Por que o Scanner pula linha?</b><p>O erro clássico do nextLine, explicado.</p></div>
+  </div>
+</header>
+
+<section class="pagina" id="sumario">
+  <div class="fio"><span>Sumário</span><span>Praxis CK · nº 1</span></div>
+  <div class="sumario">
+    <h2 class="revela">Nesta<br>edição<small>Um app de desktop para aprender Java escrevendo Java de verdade.</small></h2>
+    <ol>
+      <li class="revela"><span>04</span><a href="#entrevista"><b>Entrevista: J.J, o mentor de metal</b><p>Ele vive no painel do app, comemora seus acertos e não julga seus erros.</p></a></li>
+      <li class="revela"><span>12</span><a href="#reportagem"><b>Reportagem: o caminho do primeiro programa</b><p>Do JDK instalado ao Scanner lendo o seu nome, sem sair do app.</p></a></li>
+      <li class="revela"><span>18</span><a href="#reportagem"><b>Academy: a trilha que corrige sozinha</b><p>Casos públicos e ocultos, dicas graduais e solução só depois de tentar.</p></a></li>
+      <li class="revela"><span>24</span><a href="#classificados"><b>Classificados</b><p>Onde baixar, o que precisa e o que não tem (conta, nuvem, assinatura).</p></a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="entrevista" id="entrevista">
+  <div class="pagina">
+    <div class="fio"><span>Entrevista</span><span>pág. 04</span></div>
+    <div class="ent">
+      <figure class="ent__foto"><div class="palco" id="retrato" role="img" aria-label="Totem 3D do J.J reagindo às perguntas"></div>
+        <figcaption><b>J.J</b> em seu totem, no painel Mentor. Ele muda de expressão a cada resposta.</figcaption></figure>
+      <div>
+        <h2 class="revela">“Errar é o meu assunto preferido.”</h2>
+        <p class="linha-fina revela">O mascote do Praxis CK fala sobre compiladores, ponto e vírgula e por que ninguém deveria aprender Java sozinho.</p>
+        <dl>
+          <div class="qa" data-e="saudacao"><dt>Quem é você?</dt><dd>Sou o J.J, o mentor do Praxis CK. Moro no painel do lado do editor. Quando você aperta Executar, eu fico de olho no que o Java responde.</dd></div>
+          <div class="qa" data-e="explicando"><dt>E o que você faz com essa resposta?</dt><dd>Traduzo. O javac escreve “cannot find symbol”. Eu digo que nome ele não achou, em qual linha, e se o problema é a grafia, a declaração ou um import faltando.</dd></div>
+          <p class="olho revela">“O ponto e vírgula é obrigatório. Eu repito isso com carinho, quantas vezes for preciso.”</p>
+          <div class="qa" data-e="nega"><dt>Você escreve o código pelo aluno?</dt><dd>Não. Eu dou dicas aos poucos. A solução comentada dos exercícios só aparece depois de uma tentativa de verdade. Aprender é escrever.</dd></div>
+          <div class="qa" data-e="pensando"><dt>Precisa de internet?</dt><dd>Não. As explicações já vêm no app. O Java que roda é o JDK instalado no seu computador, sem conta e sem nuvem.</dd></div>
+          <div class="qa" data-e="acerto"><dt>E quando o programa finalmente roda?</dt><dd>Aí eu apareço de corpo inteiro no canto da tela e comemoro. Todo primeiro acerto merece festa.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pagina rep" id="reportagem">
+  <div class="fio"><span>Reportagem</span><span>pág. 12</span></div>
+  <h2 class="revela">O caminho do primeiro programa</h2>
+  <p class="linha-fina revela">Como o Praxis CK leva quem nunca programou do JDK instalado até o primeiro exercício aprovado.</p>
+  <div class="colunas">
+    <p>Todo começo em Java tem a mesma pedra no caminho: instalar o JDK, entender por que existem javac e java, e descobrir que o compilador não aceita nem um ponto e vírgula a menos. O Praxis CK trata essa parte como aula, não como pré-requisito.</p>
+    <p>Na primeira abertura o app procura o JDK instalado e mostra a versão. A partir daí, cada Executar chama o javac e o java de verdade, com a saída separada em terminal e problemas.</p>
+    <h3>O editor que avisa antes</h3>
+    <p>Enquanto você digita, o app compila em segundo plano e sublinha o erro com a explicação do J.J. Atalhos como sout e psvm escrevem o código repetitivo.</p>
+    <figure>System.out.println("Oi, Java!");<figcaption>sout + Enter: o primeiro atalho que todo aluno aprende.</figcaption></figure>
+    <h3>A trilha que corrige sozinha</h3>
+    <p>A Academy tem a Preparação e o Módulo 1, Fundamentos: nove assuntos, cada um com teoria, uma analogia com JavaScript, fluxograma, exemplo completo e três exercícios.</p>
+    <p>O botão Testar roda o seu código contra casos públicos e ocultos e diz o tipo do problema: compilação, execução, tempo esgotado ou saída diferente. As tentativas são ilimitadas.</p>
+    <h3>Tudo fica no seu PC</h3>
+    <p>Progresso, rascunhos e favoritos ficam num banco local. Não há conta, assinatura nem telemetria obrigatória.</p>
+  </div>
+</section>
+
+<section class="class" id="classificados">
+  <div class="pagina">
+    <div class="fio"><span>Classificados</span><span>pág. 24</span></div>
+    <div class="anuncios">
+      <div class="anuncio anuncio--grande revela"><b>Procura-se: alguém com vontade de aprender Java.</b><p>Oferece-se: editor, terminal, trilha com 27 exercícios e um robô que comemora com você. Tratar no GitHub.</p><a class="bt" href="https://github.com/GustavoOliveira-xxx/praxisck-app">Ver o código</a></div>
+      <div class="anuncio revela"><b>Requisitos</b><p>Windows 11 e um JDK instalado (o app procura e mostra a versão).</p></div>
+      <div class="anuncio revela"><b>Preço</b><p>Grátis. Sem conta, sem cobrança.</p></div>
+      <div class="anuncio revela"><b>Instalador</b><p>Sai quando a primeira versão estiver testada.</p></div>
+      <div class="anuncio revela"><b>Outras capas</b><p><a href="index.html">Ver as outras propostas do lab →</a></p></div>
+    </div>
+    <p class="expediente">Praxis CK · Conscious Knowledge. J.J criado e modelado pelo autor do projeto. Página de proposta: frases e números do app, entrevista encenada.</p>
+  </div>
+</section>
+
+<script type="module">
+import { montarPersonagem } from "../../shared/personagem.js";
+import { montarMascote } from "../../shared/mascote.js";
+import { jj, barraLab, aviso, quandoVisivel, reduz, $, $$ } from "./lab3d.js";
+{
+  barraLab("Revista");
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("ok"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  $$(".revela").forEach((el) => io.observe(el));
+
+  // capa: corpo inteiro pousa na frente do título
+  (async () => {
+    const palco = $("#capa"), fim = aviso(palco, "o J.J está chegando para a foto"), p = await jj();
+    const corpo = await montarPersonagem(palco, { glb: p?.corpo.glb ?? null, fps: 50, inicial: reduz ? "repouso" : "pousoHeroico", segueMouse: true, enquadre: { margem: 0.86, alturaVoo: 0.4 } });
+    fim();
+    if (!reduz) setTimeout(() => corpo.estado("saudacao"), 4200);
+  })();
+
+  // entrevista: o totem reage à pergunta que está no meio da tela
+  let totem = null, atual = null;
+  const qas = $$(".qa");
+  const reagir = (qa) => { qas.forEach((q) => q.classList.toggle("apagada", q !== qa)); if (qa.dataset.e !== atual) { atual = qa.dataset.e; totem?.estado(atual); } };
+  const ioQ = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && reagir(e.target)), { rootMargin: "-45% 0px -45% 0px" });
+  qas.forEach((q) => ioQ.observe(q));
+  quandoVisivel($("#retrato"), async () => {
+    const palco = $("#retrato"), fim = aviso(palco), p = await jj();
+    totem = await montarMascote(palco, { ...(p ? p.totem : { glb: null }), fps: 45, inicial: atual || "saudacao", enquadre: { margem: 1.1 } });
+    fim();
+  });
+}
+</script>
+</body>
+</html>

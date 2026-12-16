@@ -1,11 +1,11 @@
 name: pages
 
-# Publica a landing (site/) e o Praxis CK Lab (site/lab/) no GitHub Pages.
-# Só entram site/ e shared/: nada de assets privados.
+# Publica só a landing (site/) no GitHub Pages.
+# Entram site/, shared/ e assets/jj/: nada de assets privados.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "shared/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "shared/**", "assets/jj/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -27,16 +27,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Montar o site
         run: |
-          mkdir -p _site/lab _site/assets
+          mkdir -p _site/assets
           cp -r site shared _site/
           # J.J: arte própria do autor, publicada por decisão dele (16/12/2026)
           cp -r assets/jj _site/assets/
-          # a raiz abre a landing; /lab abre o laboratório de propostas
+          # a raiz abre a landing
           printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/"><title>Praxis CK</title><a href="site/">Praxis CK</a>\n' > _site/index.html
-          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../site/lab/"><title>Praxis CK Lab</title><a href="../site/lab/">Praxis CK Lab</a>\n' > _site/lab/index.html
           touch _site/.nojekyll
-          # garantia: nada de assets/private (referências) no pacote
-          ! find _site -path '*assets/private*' | grep -q .
+          # garantias (com "! cmd" o bash -e não para o passo; por isso o if)
+          if find _site -path '*assets/private*' | grep -q .; then echo "assets/private no pacote"; exit 1; fi
+          if [ -e _site/site/lab ]; then echo "o lab não deve ser publicado"; exit 1; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

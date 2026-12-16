@@ -1,0 +1,122 @@
+{
+  "versao": 1,
+  "id": "jdk-jvm",
+  "titulo": "JDK, JRE e JVM",
+  "minutos": 8,
+  "prereq": [],
+  "resumo": "O que você instalou, o que cada peça faz e por que o Java compila antes de rodar.",
+  "analogiaJs": {
+    "texto": "No JavaScript o Node (ou o navegador) lê o seu .js e já executa. No Java existe um passo antes: o javac traduz para bytecode, e a JVM executa o bytecode. A JVM faz para o Java o papel que o V8 faz para o JavaScript.",
+    "js": "// node ola.js\nconsole.log(\"Olá\");",
+    "java": "// javac Main.java  →  java Main\nSystem.out.println(\"Olá\");"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Você escreve Main.java"
+    },
+    {
+      "tipo": "acao",
+      "texto": "javac Main.java"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Compilou sem erro?",
+      "nao": "Leia o erro, corrija e compile de novo"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Gera Main.class (bytecode)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "java Main liga a JVM"
+    },
+    {
+      "tipo": "fim",
+      "texto": "A saída aparece no terminal"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "'javac' não é reconhecido como comando",
+      "codigo": "C:\\> javac Main.java\n'javac' não é reconhecido...",
+      "porque": "O JDK não está instalado, ou a pasta bin dele não está no PATH.",
+      "correcao": "Instale um JDK (ex.: Eclipse Temurin). No Praxis CK basta escolher o JDK em Ajustes > Java: o app acha o javac sozinho."
+    },
+    {
+      "titulo": "UnsupportedClassVersionError",
+      "codigo": "Main has been compiled by a more recent version of the Java Runtime",
+      "porque": "O .class foi gerado por um javac mais novo do que o java que está tentando rodar.",
+      "correcao": "Use o mesmo JDK para compilar e executar. No app isso já acontece; no terminal, confira java -version e javac -version."
+    },
+    {
+      "titulo": "Instalei e nada mudou",
+      "codigo": "java -version  →  versão antiga",
+      "porque": "Existe mais de um Java no computador e o terminal achou outro primeiro.",
+      "correcao": "Feche e abra o terminal depois de instalar. No app, escolha a versão certa em Ajustes > Java."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Alô, JVM",
+      "comparador": "exato",
+      "enunciado": "Faça o programa imprimir exatamente:\n\n```\nOlá, JVM!\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Olá, JVM!\n"
+        }
+      ],
+      "dicas": [
+        "Use System.out.println com o texto entre aspas duplas.",
+        "Confira a vírgula e o ponto de exclamação: a comparação é exata.",
+        "A linha fica assim: System.out.println(\"Olá, JVM!\");"
+      ],
+      "solucaoComentario": "Uma única chamada a println imprime o texto e pula de linha. O texto entre aspas é uma String."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "O caminho do código",
+      "comparador": "exato",
+      "enunciado": "Imprima as três etapas pelas quais todo programa Java passa, uma por linha:\n\n```\n1. Escrever: Main.java\n2. Compilar: javac gera Main.class\n3. Executar: a JVM roda o bytecode\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "1. Escrever: Main.java\n2. Compilar: javac gera Main.class\n3. Executar: a JVM roda o bytecode\n"
+        }
+      ],
+      "dicas": [
+        "Cada linha é um System.out.println.",
+        "Copie o texto com cuidado: números, dois-pontos e espaços contam.",
+        "São três println seguidos, na ordem 1, 2, 3."
+      ],
+      "solucaoComentario": "Três println, um para cada etapa. O conteúdo resume o ciclo: o javac transforma .java em .class e a JVM executa o .class."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Uma linha, várias partes",
+      "comparador": "exato",
+      "enunciado": "Monte esta saída usando **System.out.print** (sem ln) para as partes da primeira linha e **println** só no fim de cada linha:\n\n```\n.java -> javac -> .class -> java\npronto\n```\n\nO teste confere só a saída, mas tente usar quatro `print` na primeira linha.",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": ".java -> javac -> .class -> java\npronto\n"
+        }
+      ],
+      "dicas": [
+        "print não pula linha; println pula.",
+        "Cuidado com os espaços em volta de ->: eles fazem parte do texto.",
+        "Termine a primeira linha com println(\"java\") ou com print seguido de println()."
+      ],
+      "solucaoComentario": "print deixa o cursor na mesma linha, então as partes se juntam. O último pedaço usa println para quebrar a linha antes de \"pronto\"."
+    }
+  ]
+}

@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   resolve: { alias: { three: aqui("./node_modules/three/build/three.module.js") } },
-  server: { port: 1420, strictPort: true, fs: { allow: [aqui("."), aqui("../shared")] } },
+  server: { port: 1420, strictPort: true, fs: { allow: [aqui("."), aqui("../shared"), aqui("../content")] } },
   build: { target: "es2022", chunkSizeWarningLimit: 4000, sourcemap: false },
   worker: { format: "es" },
 });

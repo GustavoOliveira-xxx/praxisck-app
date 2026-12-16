@@ -1,0 +1,147 @@
+{
+  "versao": 1,
+  "id": "variaveis-tipos",
+  "titulo": "Variáveis e tipos",
+  "minutos": 15,
+  "prereq": [
+    "preparacao.compilar-executar"
+  ],
+  "resumo": "int, double, boolean, char e String: cada variável tem um tipo fixo, decidido na declaração.",
+  "analogiaJs": {
+    "texto": "let e const não têm tipo: a mesma variável pode guardar número e depois texto. Em Java o tipo vem na declaração e não muda. const lembra final; o number do JS se divide em int, long e double.",
+    "js": "let idade = 36;\nidade = \"trinta e seis\"; // o JS deixa",
+    "java": "int idade = 36;\nidade = \"trinta e seis\"; // error: incompatible types"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Preciso guardar um valor"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "É número?",
+      "sim": "Tem casas decimais? double : int",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "É sim/não?",
+      "sim": "boolean",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "É um caractere só?",
+      "sim": "char",
+      "nao": "String"
+    },
+    {
+      "tipo": "fim",
+      "texto": "tipo nome = valor;"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "variable might not have been initialized",
+      "codigo": "int total;\nSystem.out.println(total);",
+      "porque": "A variável local foi declarada mas nunca recebeu valor.",
+      "correcao": "Dê um valor inicial: int total = 0;"
+    },
+    {
+      "titulo": "incompatible types: possible lossy conversion from double to int",
+      "codigo": "int x = 3.7;",
+      "porque": "Guardar 3.7 num int perderia a parte decimal; o javac exige que você diga isso de propósito.",
+      "correcao": "Use double x = 3.7; ou converta: int x = (int) 3.7;"
+    },
+    {
+      "titulo": "unclosed character literal",
+      "codigo": "char c = 'AB';",
+      "porque": "char guarda um caractere só, entre aspas simples.",
+      "correcao": "char c = 'A'; ou String s = \"AB\";"
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Ficha com tipos certos",
+      "comparador": "exato",
+      "enunciado": "Declare quatro variáveis com o tipo adequado: `nome` (\"Ada\"), `idade` (36), `altura` (1.65) e `estudante` (true). Depois imprima:\n\n```\nNome: Ada\nIdade: 36\nAltura: 1.65\nEstudante: true\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Nome: Ada\nIdade: 36\nAltura: 1.65\nEstudante: true\n"
+        }
+      ],
+      "dicas": [
+        "Texto é String, inteiro é int, decimal é double, verdadeiro/falso é boolean.",
+        "No código o decimal usa ponto: 1.65.",
+        "Concatenar com + imprime o double com ponto: \"Altura: \" + altura."
+      ],
+      "solucaoComentario": "Cada valor vai no tipo que o representa. Concatenar um double com texto usa sempre ponto, independentemente do idioma (só o printf segue o idioma)."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Troca de valores",
+      "comparador": "contem",
+      "enunciado": "O programa lê dois inteiros, `a` e `b`. Troque os valores entre eles (depois da troca, `a` tem o antigo `b` e vice-versa) e imprima:\n\n```\nAntes: a=3 b=7\nDepois: a=7 b=3\n```\n\nA linha \"Depois\" tem que vir das variáveis trocadas, não de `b` e `a` na ordem invertida.",
+      "casos": [
+        {
+          "entrada": "3 7\n",
+          "saida": "Antes: a=3 b=7\nDepois: a=7 b=3"
+        },
+        {
+          "entrada": "10 -2\n",
+          "saida": "Antes: a=10 b=-2\nDepois: a=-2 b=10"
+        },
+        {
+          "entrada": "5 5\n",
+          "saida": "Antes: a=5 b=5\nDepois: a=5 b=5",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Se fizer a = b primeiro, o valor antigo de a se perde.",
+        "Guarde o valor de a numa variável auxiliar antes.",
+        "int aux = a; a = b; b = aux;"
+      ],
+      "solucaoComentario": "A variável auxiliar segura o valor de a enquanto a recebe b. É o clássico copo vazio para trocar o conteúdo de dois copos."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Segundos em horas",
+      "comparador": "contem",
+      "enunciado": "Leia um total de segundos (int) e mostre em horas, minutos e segundos:\n\n```\n7509  →  2 h 5 min 9 s\n```\n\nUse só variáveis int, divisão inteira `/` e resto `%`.",
+      "casos": [
+        {
+          "entrada": "7509\n",
+          "saida": "2 h 5 min 9 s"
+        },
+        {
+          "entrada": "59\n",
+          "saida": "0 h 0 min 59 s"
+        },
+        {
+          "entrada": "3600\n",
+          "saida": "1 h 0 min 0 s"
+        },
+        {
+          "entrada": "86399\n",
+          "saida": "23 h 59 min 59 s",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Uma hora tem 3600 segundos; entre ints, / descarta o resto.",
+        "O que sobra depois de tirar as horas é total % 3600.",
+        "minutos = (total % 3600) / 60; segundos = total % 60."
+      ],
+      "solucaoComentario": "Divisão entre ints dá só a parte inteira; % dá o resto. Encadeando os dois você separa horas, minutos e segundos."
+    }
+  ]
+}

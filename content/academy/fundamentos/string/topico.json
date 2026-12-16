@@ -1,0 +1,155 @@
+{
+  "versao": 1,
+  "id": "string",
+  "titulo": "String: texto em Java",
+  "minutos": 16,
+  "prereq": [
+    "fundamentos.variaveis-tipos"
+  ],
+  "resumo": "Tamanho, maiúsculas, pedaços, posições e o jeito certo de comparar textos.",
+  "analogiaJs": {
+    "texto": "Os métodos são parecidos: length (sem parênteses no JS), toUpperCase, slice/substring, indexOf. A grande diferença é comparar: no JS === compara o texto; em Java == compara referências e o texto se compara com equals.",
+    "js": "\"java\".toUpperCase();   // \"JAVA\"\n\"ada\" === \"ada\";        // true",
+    "java": "\"java\".toUpperCase();   // \"JAVA\"\n\"ada\".equals(\"ada\");     // true (== pode falhar)"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Tenho um texto"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Quero comparar com outro?",
+      "sim": "a.equals(b)",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Quero um pedaço?",
+      "sim": "indexOf acha a posição, substring recorta",
+      "nao": "segue"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Guarde o resultado: o método devolve String nova"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Imprima ou use o novo texto"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Comparar com ==",
+      "codigo": "if (resposta == \"sim\")",
+      "porque": "== compara referências; textos iguais lidos do teclado são objetos diferentes.",
+      "correcao": "if (resposta.equals(\"sim\"))"
+    },
+    {
+      "titulo": "StringIndexOutOfBoundsException",
+      "codigo": "\"Ada\".charAt(3)",
+      "porque": "As posições vão de 0 a length() - 1.",
+      "correcao": "O último caractere é charAt(nome.length() - 1)."
+    },
+    {
+      "titulo": "Chamou o método e nada mudou",
+      "codigo": "nome.toUpperCase();\nSystem.out.println(nome);  // continua minúsculo",
+      "porque": "Strings são imutáveis: o método devolve uma nova.",
+      "correcao": "nome = nome.toUpperCase();"
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Nome em destaque",
+      "comparador": "contem",
+      "enunciado": "Leia uma linha com um nome e imprima:\n\n```\nMaiúsculas: ADA LOVELACE\nTamanho: 12\n```\n\n(o tamanho conta letras e espaços)",
+      "casos": [
+        {
+          "entrada": "Ada Lovelace\n",
+          "saida": "Maiúsculas: ADA LOVELACE\nTamanho: 12"
+        },
+        {
+          "entrada": "J.J\n",
+          "saida": "Maiúsculas: J.J\nTamanho: 3"
+        },
+        {
+          "entrada": "grace hopper\n",
+          "saida": "Maiúsculas: GRACE HOPPER\nTamanho: 12",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Os métodos são toUpperCase() e length().",
+        "length() tem parênteses em Java.",
+        "\"Tamanho: \" + nome.length()"
+      ],
+      "solucaoComentario": "toUpperCase devolve uma String nova em maiúsculas; length conta todos os caracteres, espaços incluídos."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Iniciais",
+      "comparador": "contem",
+      "enunciado": "Leia um nome com **duas palavras** e imprima as iniciais, em maiúsculas, cada uma seguida de ponto:\n\n```\nAda Lovelace  →  Iniciais: A.L.\ngrace hopper  →  Iniciais: G.H.\n```",
+      "casos": [
+        {
+          "entrada": "Ada Lovelace\n",
+          "saida": "Iniciais: A.L."
+        },
+        {
+          "entrada": "grace hopper\n",
+          "saida": "Iniciais: G.H."
+        },
+        {
+          "entrada": "alan Turing\n",
+          "saida": "Iniciais: A.T.",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "A primeira inicial é charAt(0).",
+        "A segunda vem logo depois do espaço: indexOf(\" \") + 1.",
+        "Para maiúscula, converta o resultado: (\"\" + c).toUpperCase(), ou Character.toUpperCase(c)."
+      ],
+      "solucaoComentario": "indexOf acha o espaço; a letra seguinte é o começo do sobrenome. Character.toUpperCase garante a maiúscula mesmo quando a pessoa digita em minúsculas."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Confirme a senha",
+      "comparador": "contem",
+      "enunciado": "Leia duas linhas: a senha e a confirmação. Imprima, **sem usar if**:\n\n```\nSenhas iguais: true\nTamanho ok: true\n```\n\n\"Tamanho ok\" é true quando a senha tem 8 caracteres ou mais. Compare as senhas do jeito certo.",
+      "casos": [
+        {
+          "entrada": "java2026\njava2026\n",
+          "saida": "Senhas iguais: true\nTamanho ok: true"
+        },
+        {
+          "entrada": "abc\nabd\n",
+          "saida": "Senhas iguais: false\nTamanho ok: false"
+        },
+        {
+          "entrada": "SenhaForte1\nsenhaforte1\n",
+          "saida": "Senhas iguais: false\nTamanho ok: true",
+          "oculto": true
+        },
+        {
+          "entrada": "1234567\n1234567\n",
+          "saida": "Senhas iguais: true\nTamanho ok: false",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Uma comparação já é um boolean: imprima o resultado direto.",
+        "Texto se compara com equals, nunca com ==.",
+        "senha.length() >= 8"
+      ],
+      "solucaoComentario": "equals compara o conteúdo, diferenciando maiúsculas. Expressões como senha.length() >= 8 valem true ou false e podem ser concatenadas direto."
+    }
+  ]
+}

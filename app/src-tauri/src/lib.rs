@@ -2,6 +2,7 @@
 //! Comunicação só pelo IPC do Tauri (sem servidor nem porta aberta);
 //! eventos de execução chegam por Channel. Ver docs/adr/0002-ipc.md.
 
+mod academy;
 mod atalhos;
 mod db;
 mod didatica;
@@ -203,6 +204,65 @@ fn stdin_fechar(e: State<Estado>) {
 #[tauri::command]
 fn cancelar(e: State<Estado>) -> bool {
     e.runner.cancelar()
+}
+
+// ---------- Academy ----------
+
+#[tauri::command]
+fn academy_estado(e: State<Estado>) -> Res<db::EstadoAcademy> {
+    e.db.academy_estado()
+}
+
+#[tauri::command]
+fn academy_marcar(e: State<Estado>, item: String, versao: i64, estado: String) -> Res<()> {
+    if !matches!(estado.as_str(), "visto" | "concluido") {
+        return Err(Erro::novo("estado", "Estado inválido."));
+    }
+    e.db.academy_marcar(&item, versao, &estado)
+}
+
+#[tauri::command]
+fn academy_favorito(e: State<Estado>, item: String, ligado: bool) -> Res<()> {
+    e.db.academy_favorito(&item, ligado)
+}
+
+#[tauri::command]
+fn academy_rascunho(e: State<Estado>, item: String) -> Res<Option<String>> {
+    e.db.academy_rascunho(&item)
+}
+
+#[tauri::command]
+fn academy_rascunho_gravar(e: State<Estado>, item: String, codigo: Option<String>) -> Res<()> {
+    e.db.academy_rascunho_gravar(&item, codigo.as_deref())
+}
+
+/// Testar: compila e roda os casos do exercício; só conta tentativa se o
+/// código mudou em relação ao inicial (tentativa real).
+#[tauri::command]
+async fn academy_testar(pedido: academy::Pedido, e: State<'_, Estado>) -> Res<academy::Avaliacao> {
+    let (cache, db) = (e.cache.clone(), e.db.clone());
+    let p = pedido.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || academy::avaliar(&p, &cache))
+        .await
+        .map_err(|_| Erro::novo("interno", "Falha ao testar."))??;
+    if pedido.alterado && r.categoria != "config" {
+        db.academy_tentativa(&pedido.exercicio, pedido.versao as i64, &r.categoria)?;
+    }
+    Ok(r)
+}
+
+/// "Abrir no editor": cópia do exemplo em Documentos/Praxis CK/Academy (o
+/// original no pacote nunca muda). Nasce confiável: o conteúdo é do próprio app.
+#[tauri::command]
+fn academy_copiar(app: tauri::AppHandle, e: State<Estado>, nome: String, arquivos: Vec<(String, String)>) -> Res<db::Workspace> {
+    let base = PathBuf::from(pasta_projetos(app)?);
+    let dir = academy::copiar(&base, &nome, &arquivos)?;
+    let raiz = jdk::limpar(&workspace::canonica(&jdk::limpar(&dir))?);
+    let n = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| nome.clone());
+    let w = e.db.workspace_registrar(&raiz, &n)?;
+    e.db.workspace_confiar(&raiz, true)?;
+    e.db.config_gravar("workspace", &w.raiz)?;
+    Ok(db::Workspace { confiavel: true, ..w })
 }
 
 // ---------- notas ----------
@@ -504,6 +564,13 @@ pub fn run() {
             stdin_enviar,
             stdin_fechar,
             cancelar,
+            academy_estado,
+            academy_marcar,
+            academy_favorito,
+            academy_rascunho,
+            academy_rascunho_gravar,
+            academy_testar,
+            academy_copiar,
             notas,
             nota_salvar,
             nota_excluir,

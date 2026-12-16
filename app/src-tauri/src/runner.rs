@@ -99,7 +99,7 @@ fn chave_de(raiz: &Path) -> String {
     format!("{:016x}", h.finish())
 }
 
-fn comando_javac(javac: &Path, home: &Path, raiz: &Path, classes: &Path, argfile: &Path) -> Command {
+pub(crate) fn comando_javac(javac: &Path, home: &Path, raiz: &Path, classes: &Path, argfile: &Path) -> Command {
     let mut cmd = Command::new(javac);
     // mensagens sempre em inglês: as explicações didáticas e as correções rápidas
     // reconhecem esse formato, seja qual for o idioma do Windows

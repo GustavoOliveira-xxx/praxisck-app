@@ -1,0 +1,121 @@
+{
+  "versao": 1,
+  "id": "projeto",
+  "titulo": "A estrutura de um programa",
+  "minutos": 10,
+  "prereq": [
+    "preparacao.jdk-jvm"
+  ],
+  "resumo": "Classe, método main, chaves e o nome do arquivo: o mínimo que todo programa Java precisa.",
+  "analogiaJs": {
+    "texto": "No JavaScript um arquivo pode ter instruções soltas e o Node executa de cima para baixo. No Java tudo fica dentro de uma classe, e a execução começa sempre no método main.",
+    "js": "// app.js: roda de cima para baixo\nconsole.log(\"Oi\");",
+    "java": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Oi\");\n    }\n}"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "java Main"
+    },
+    {
+      "tipo": "acao",
+      "texto": "A JVM carrega a classe Main"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Achou public static void main(String[] args)?",
+      "nao": "Erro: main method not found"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Executa as instruções do main, de cima para baixo"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Fim do main: o programa termina"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "class Main is public, should be declared in a file named Main.java",
+      "codigo": "// arquivo: Ola.java\npublic class Main { }",
+      "porque": "O nome da classe pública e o do arquivo são diferentes.",
+      "correcao": "Renomeie o arquivo para Main.java ou a classe para Ola."
+    },
+    {
+      "titulo": "main method not found",
+      "codigo": "public static void Main(String[] args)",
+      "porque": "A JVM procura main com m minúsculo e a assinatura exata.",
+      "correcao": "Escreva public static void main(String[] args)."
+    },
+    {
+      "titulo": "reached end of file while parsing",
+      "codigo": "public class Main {\n    public static void main(String[] args) {\n    }",
+      "porque": "Faltou fechar uma chave.",
+      "correcao": "Conte as chaves: cada { precisa de uma }. O editor destaca o par quando o cursor está numa delas."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Meu primeiro projeto",
+      "comparador": "exato",
+      "enunciado": "Complete o main para imprimir `Meu primeiro projeto Java`.",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Meu primeiro projeto Java\n"
+        }
+      ],
+      "dicas": [
+        "O println vai dentro das chaves do main.",
+        "Não esqueça o ponto e vírgula.",
+        "System.out.println(\"Meu primeiro projeto Java\");"
+      ],
+      "solucaoComentario": "Toda instrução executável fica dentro de um método; aqui, dentro do main."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Falta a porta de entrada",
+      "comparador": "exato",
+      "enunciado": "Esta classe compila, mas não roda: não tem `main`. Escreva o método main para imprimir:\n\n```\nClasse: Main\nMétodo: main\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Classe: Main\nMétodo: main\n"
+        }
+      ],
+      "dicas": [
+        "Teste antes de mudar nada: veja o erro que a JVM dá.",
+        "A assinatura é public static void main(String[] args).",
+        "O método vai dentro das chaves da classe, com as suas próprias chaves."
+      ],
+      "solucaoComentario": "Sem main a JVM não tem por onde começar. Com a assinatura exata ela encontra o método e executa as duas linhas."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Main que não é main",
+      "comparador": "exato",
+      "inicialCompila": true,
+      "enunciado": "Este programa compila, mas a JVM diz que não encontra o main. Descubra o que está errado na assinatura, corrija, e faça ele imprimir `Achei o main!`.",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Achei o main!\n"
+        }
+      ],
+      "dicas": [
+        "Compare letra por letra com public static void main(String[] args).",
+        "Há dois problemas: uma letra maiúscula e um parâmetro faltando.",
+        "Java diferencia maiúsculas: Main e main são nomes diferentes."
+      ],
+      "solucaoComentario": "Eram dois detalhes: o nome Main (com M maiúsculo) e a falta do parâmetro String[] args. Os dois mudam a assinatura, e a JVM só aceita a exata."
+    }
+  ]
+}

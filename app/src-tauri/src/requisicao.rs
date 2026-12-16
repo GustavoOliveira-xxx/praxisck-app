@@ -119,9 +119,15 @@ mod testes {
         let porta = l.local_addr().unwrap().port();
         let t = std::thread::spawn(move || {
             let (mut s, _) = l.accept().unwrap();
+            // Cabeçalho e corpo podem chegar em pedaços: lê até o corpo completo.
+            let mut lido = Vec::new();
             let mut buf = [0u8; 2048];
-            let n = s.read(&mut buf).unwrap();
-            let pedido = String::from_utf8_lossy(&buf[..n]).to_string();
+            while !String::from_utf8_lossy(&lido).ends_with("estudar") {
+                let n = s.read(&mut buf).unwrap();
+                if n == 0 { break; }
+                lido.extend_from_slice(&buf[..n]);
+            }
+            let pedido = String::from_utf8_lossy(&lido).to_string();
             let corpo = "{\"criada\": \"estudar\"}";
             write!(s, "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corpo}", corpo.len()).unwrap();
             pedido

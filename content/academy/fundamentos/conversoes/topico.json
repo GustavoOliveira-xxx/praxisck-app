@@ -1,0 +1,158 @@
+{
+  "versao": 1,
+  "id": "conversoes",
+  "titulo": "Conversões entre tipos",
+  "minutos": 15,
+  "prereq": [
+    "fundamentos.operadores",
+    "fundamentos.string"
+  ],
+  "resumo": "De texto para número, de double para int, arredondar ou cortar, e onde mora o overflow.",
+  "analogiaJs": {
+    "texto": "No JS a conversão é implícita e às vezes surpreende (\"5\" + 1 dá \"51\"). Em Java texto e número não se misturam sem você pedir: Integer.parseInt faz o papel de Number(), e o cast (int) faz o papel de Math.trunc.",
+    "js": "Number(\"5\") + 1;   // 6\nMath.trunc(9.99);  // 9",
+    "java": "Integer.parseInt(\"5\") + 1;  // 6\n(int) 9.99;                 // 9"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Tenho um valor de um tipo e preciso de outro"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "É texto (String)?",
+      "sim": "Integer.parseInt / Double.parseDouble (com trim)",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Vai de menor para maior (int → double)?",
+      "sim": "Automático",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Quero arredondar?",
+      "sim": "Math.round",
+      "nao": "Cast (int): corta"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Valor no tipo certo"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "NumberFormatException: For input string",
+      "codigo": "Integer.parseInt(\"12a\")",
+      "porque": "O texto não é um número válido (letras, espaços, vírgula em vez de ponto).",
+      "correcao": "Limpe com trim() e confira o formato. Double.parseDouble espera ponto: \"19.90\"."
+    },
+    {
+      "titulo": "Achei que (int) arredondava",
+      "codigo": "(int) 2.99  // 2",
+      "porque": "O cast corta a parte decimal.",
+      "correcao": "Para arredondar: (int) Math.round(2.99)  // 3"
+    },
+    {
+      "titulo": "Número negativo do nada",
+      "codigo": "int grande = 2_000_000_000 + 2_000_000_000;",
+      "porque": "A soma passou do limite do int e deu a volta (overflow).",
+      "correcao": "Use long: long grande = 2_000_000_000L + 2_000_000_000L;"
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "De texto para número",
+      "comparador": "contem",
+      "enunciado": "A entrada chega como texto, às vezes com espaços nas pontas. Converta para int e imprima o dobro:\n\n```\n\"21\"   →  Dobro: 42\n\" 8 \"  →  Dobro: 16\n```",
+      "casos": [
+        {
+          "entrada": "21\n",
+          "saida": "Dobro: 42"
+        },
+        {
+          "entrada": " 8 \n",
+          "saida": "Dobro: 16"
+        },
+        {
+          "entrada": "  -5\n",
+          "saida": "Dobro: -10",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Integer.parseInt converte String em int.",
+        "Espaços nas pontas fazem o parseInt falhar.",
+        "Integer.parseInt(texto.trim())"
+      ],
+      "solucaoComentario": "trim tira os espaços e parseInt transforma o texto limpo em número. Sem trim, \" 8 \" lançaria NumberFormatException."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Total da compra",
+      "comparador": "contem",
+      "enunciado": "A primeira linha é o preço (com ponto, ex.: `19.90`) e a segunda a quantidade. Imprima o total com printf:\n\n```\n19.90 e 2  →  Total: R$ 39,80\n```",
+      "casos": [
+        {
+          "entrada": "19.90\n2\n",
+          "saida": "Total: R$ 39,80"
+        },
+        {
+          "entrada": "4.5\n3\n",
+          "saida": "Total: R$ 13,50"
+        },
+        {
+          "entrada": "0.1\n3\n",
+          "saida": "Total: R$ 0,30",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Double.parseDouble lê \"19.90\" (com ponto).",
+        "Integer.parseInt lê a quantidade.",
+        "printf(\"Total: R$ %.2f%n\", preco * quantidade)"
+      ],
+      "solucaoComentario": "parseDouble aceita o ponto do texto; o printf em português mostra vírgula. 0.1 * 3 dá 0.30000000000000004 em double, e o %.2f arredonda para 0,30."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Celsius, arredondado e cortado",
+      "comparador": "contem",
+      "enunciado": "Leia uma temperatura em Celsius (texto com ponto) e converta para Fahrenheit (`c * 9 / 5 + 32`). Imprima a versão arredondada e a cortada:\n\n```\n36.6  →  Arredondado: 98\n         Truncado: 97\n```",
+      "casos": [
+        {
+          "entrada": "36.6\n",
+          "saida": "Arredondado: 98\nTruncado: 97"
+        },
+        {
+          "entrada": "100\n",
+          "saida": "Arredondado: 212\nTruncado: 212"
+        },
+        {
+          "entrada": "-40\n",
+          "saida": "Arredondado: -40\nTruncado: -40",
+          "oculto": true
+        },
+        {
+          "entrada": "25.5\n",
+          "saida": "Arredondado: 78\nTruncado: 77",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Converta o texto com Double.parseDouble.",
+        "Math.round arredonda (e devolve long); (int) corta.",
+        "double f = c * 9 / 5 + 32;  (int) Math.round(f) e (int) f"
+      ],
+      "solucaoComentario": "Como c é double, c * 9 / 5 é feito em double. Math.round arredonda para o inteiro mais próximo; o cast (int) só descarta a parte decimal."
+    }
+  ]
+}

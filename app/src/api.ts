@@ -13,6 +13,14 @@ export interface Inicio { config: [string, string][]; workspaces: Workspace[]; v
 export interface Mascote { totem: string | null; corpo: string | null; totemAnimacoes: string | null; cabeca: string | null; cabecaSvg: string | null }
 export interface Diag { arquivo: string; linha: number; coluna: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
 
+export interface ItemAcademy { item: string; versao: number; estado: "visto" | "tentando" | "concluido"; tentativas: number; concluidoEm: number | null }
+export interface EstadoAcademy { itens: ItemAcademy[]; favoritos: string[] }
+export interface CasoAvaliado { numero: number; oculto: boolean; passou: boolean; entrada: string | null; esperado: string | null; obtido: string | null; erro: string | null }
+export interface Avaliacao {
+  categoria: "aprovado" | "compilacao" | "execucao" | "tempo" | "saida" | "config";
+  mensagem: string; explicacao: string | null; diagnosticos: Diag[]; casos: CasoAvaliado[]; duracaoMs: number;
+}
+
 export type Evento =
   | { tipo: "fase"; fase: "compilando" | "executando" }
   | { tipo: "diagnostico"; arquivo: string; linha: number; coluna: number | null; gravidade: "erro" | "aviso"; mensagem: string; explicacao: string | null }
@@ -61,4 +69,13 @@ export const api = {
   mascoteProcurar: () => invoke<Mascote>("mascote_procurar"),
   verificar: (raiz: string, jdkHome: string) => invoke<Diag[]>("verificar", { raiz, jdkHome }),
   indiceJdk: (jdkHome: string) => invoke<string>("indice_jdk", { jdkHome }),
+  // Academy
+  academyEstado: () => invoke<EstadoAcademy>("academy_estado"),
+  academyMarcar: (item: string, versao: number, estado: "visto" | "concluido") => invoke<void>("academy_marcar", { item, versao, estado }),
+  academyFavorito: (item: string, ligado: boolean) => invoke<void>("academy_favorito", { item, ligado }),
+  academyRascunho: (item: string) => invoke<string | null>("academy_rascunho", { item }),
+  academyRascunhoGravar: (item: string, codigo: string | null) => invoke<void>("academy_rascunho_gravar", { item, codigo }),
+  academyTestar: (pedido: { exercicio: string; versao: number; codigo: string; jdkHome: string; casos: { entrada: string; saida: string; oculto?: boolean }[]; comparador: string; alterado: boolean }) =>
+    invoke<Avaliacao>("academy_testar", { pedido }),
+  academyCopiar: (nome: string, arquivos: [string, string][]) => invoke<Workspace>("academy_copiar", { nome, arquivos }),
 };

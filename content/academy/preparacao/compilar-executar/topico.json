@@ -1,0 +1,144 @@
+{
+  "versao": 1,
+  "id": "compilar-executar",
+  "titulo": "Compilar, executar e ler a entrada",
+  "minutos": 12,
+  "prereq": [
+    "preparacao.imprimir"
+  ],
+  "resumo": "O ciclo editar, compilar, executar e o primeiro contato com o Scanner.",
+  "analogiaJs": {
+    "texto": "No navegador você usava prompt() e no Node o readline. Em Java o Scanner lê do System.in, que é o teclado (ou a entrada enviada pelo teste).",
+    "js": "const nome = prompt(\"Nome?\");\nconsole.log(`Olá, ${nome}!`);",
+    "java": "Scanner sc = new Scanner(System.in);\nString nome = sc.nextLine();\nSystem.out.println(\"Olá, \" + nome + \"!\");"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Editar Main.java"
+    },
+    {
+      "tipo": "acao",
+      "texto": "javac Main.java"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Erros de compilação?",
+      "sim": "Corrigir e voltar",
+      "nao": "segue"
+    },
+    {
+      "tipo": "acao",
+      "texto": "java Main"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Scanner espera a entrada"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Programa responde e termina"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "cannot find symbol: class Scanner",
+      "codigo": "Scanner sc = new Scanner(System.in);",
+      "porque": "Faltou importar a classe.",
+      "correcao": "Adicione import java.util.Scanner; no topo do arquivo."
+    },
+    {
+      "titulo": "Could not find or load main class Main.class",
+      "codigo": "java Main.class",
+      "porque": "O comando java recebe o nome da classe, não do arquivo.",
+      "correcao": "Use java Main."
+    },
+    {
+      "titulo": "O programa parece travado",
+      "codigo": "int n = sc.nextInt();",
+      "porque": "Ele está esperando você digitar.",
+      "correcao": "Digite o valor no campo stdin do terminal e aperte Enter."
+    }
+  ],
+  "exemploEntrada": "Ada\n",
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Versão 2",
+      "comparador": "exato",
+      "enunciado": "Este programa imprime `versão 1`. Mude para `versão 2` e teste: o Testar compila de novo antes de rodar.",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "versão 2\n"
+        }
+      ],
+      "dicas": [
+        "Basta mudar o texto entre aspas.",
+        "Depois de mudar, o código precisa ser compilado de novo; o Testar faz isso.",
+        "System.out.println(\"versão 2\");"
+      ],
+      "solucaoComentario": "O .class antigo imprimiria versão 1. Recompilar gera um .class novo com o texto novo."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Olá, pessoa",
+      "comparador": "contem",
+      "enunciado": "O programa já lê um nome. Faça ele responder `Olá, <nome>!`. Para a entrada `Ada`, a saída deve terminar com:\n\n```\nOlá, Ada!\n```\n\nPode imprimir uma pergunta antes, se quiser: o teste olha o fim de cada linha.",
+      "casos": [
+        {
+          "entrada": "Ada\n",
+          "saida": "Olá, Ada!"
+        },
+        {
+          "entrada": "Grace Hopper\n",
+          "saida": "Olá, Grace Hopper!"
+        },
+        {
+          "entrada": "J.J\n",
+          "saida": "Olá, J.J!",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "A variável nome já tem o que foi digitado.",
+        "Junte as partes com +: \"Olá, \" + nome + \"!\".",
+        "Use println para a resposta."
+      ],
+      "solucaoComentario": "nextLine lê a linha inteira, com espaços. O + junta o texto fixo com o valor da variável."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Os dois comandos",
+      "comparador": "exato",
+      "enunciado": "Leia o nome de uma classe (ex.: `Calculadora`) e imprima os dois comandos para compilar e executar:\n\n```\njavac Calculadora.java\njava Calculadora\n```\n\nNão imprima perguntas: a comparação é exata.",
+      "casos": [
+        {
+          "entrada": "Main\n",
+          "saida": "javac Main.java\njava Main\n"
+        },
+        {
+          "entrada": "Calculadora\n",
+          "saida": "javac Calculadora.java\njava Calculadora\n"
+        },
+        {
+          "entrada": "OlaMundo\n",
+          "saida": "javac OlaMundo.java\njava OlaMundo\n",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Leia com sc.nextLine().",
+        "O javac recebe o arquivo (com .java); o java recebe a classe (sem extensão).",
+        "\"javac \" + classe + \".java\""
+      ],
+      "solucaoComentario": "A diferença entre os comandos é o argumento: arquivo para o javac, nome da classe para o java."
+    }
+  ]
+}

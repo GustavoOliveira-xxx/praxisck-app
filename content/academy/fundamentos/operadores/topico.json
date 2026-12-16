@@ -1,0 +1,170 @@
+{
+  "versao": 1,
+  "id": "operadores",
+  "titulo": "Operadores e precedência",
+  "minutos": 16,
+  "prereq": [
+    "fundamentos.variaveis-tipos"
+  ],
+  "resumo": "Conta com int e double, resto da divisão, ordem das operações e lógica com && e ||.",
+  "analogiaJs": {
+    "texto": "No JS 7 / 2 dá 3.5 porque só existe number. Em Java, int / int corta a parte decimal. Já &&, || e ! funcionam igual, mas em Java os dois lados precisam ser boolean de verdade (nada de truthy/falsy).",
+    "js": "7 / 2;          // 3.5\nif (1 && \"a\") {} // truthy",
+    "java": "7 / 2;          // 3\n7 / 2.0;        // 3.5\nif (1 && true) {} // error: bad operand types"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Expressão: a + b * c / d"
+    },
+    {
+      "tipo": "acao",
+      "texto": "1º: parênteses"
+    },
+    {
+      "tipo": "acao",
+      "texto": "2º: * / % (da esquerda para a direita)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "3º: + - (da esquerda para a direita)"
+    },
+    {
+      "tipo": "acao",
+      "texto": "4º: comparações, depois &&, depois ||"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Os dois lados da divisão são int?",
+      "sim": "Resultado sem casas decimais",
+      "nao": "Resultado double"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Valor final"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "Média que sempre dá número redondo",
+      "codigo": "double media = (a + b + c) / 3;",
+      "porque": "a + b + c é int e 3 é int: a divisão já sai inteira antes de virar double.",
+      "correcao": "Divida por 3.0: (a + b + c) / 3.0."
+    },
+    {
+      "titulo": "Precedência esquecida",
+      "codigo": "double media = a + b + c / 3.0;",
+      "porque": "A divisão acontece antes das somas: só o c é dividido.",
+      "correcao": "(a + b + c) / 3.0"
+    },
+    {
+      "titulo": "ArithmeticException: / by zero",
+      "codigo": "int r = total / 0;",
+      "porque": "Divisão inteira por zero não existe.",
+      "correcao": "Confira o divisor antes de dividir. (Com double, o resultado vira Infinity, o que também costuma ser um bug.)"
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Calculadora de inteiros",
+      "comparador": "contem",
+      "enunciado": "Leia dois inteiros `a` e `b` e imprima (para 17 e 5):\n\n```\nSoma: 22\nDiferença: 12\nProduto: 85\nQuociente: 3\nResto: 2\n```",
+      "casos": [
+        {
+          "entrada": "17 5\n",
+          "saida": "Soma: 22\nDiferença: 12\nProduto: 85\nQuociente: 3\nResto: 2"
+        },
+        {
+          "entrada": "9 3\n",
+          "saida": "Soma: 12\nDiferença: 6\nProduto: 27\nQuociente: 3\nResto: 0"
+        },
+        {
+          "entrada": "-7 2\n",
+          "saida": "Soma: -5\nDiferença: -9\nProduto: -14\nQuociente: -3\nResto: -1",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Use parênteses dentro do println: \"Soma: \" + (a + b).",
+        "Sem parênteses, \"Soma: \" + a + b junta os números como texto.",
+        "Quociente é a / b e resto é a % b."
+      ],
+      "solucaoComentario": "Os parênteses forçam a conta antes da concatenação. Entre ints, / dá o quociente inteiro e % o resto (que leva o sinal do dividendo)."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Média de três notas",
+      "comparador": "contem",
+      "enunciado": "Leia três notas inteiras e imprima a média com duas casas, usando printf:\n\n```\n7 8 7  →  Média: 7,33\n```\n\nO código inicial tem dois erros clássicos. Ache os dois.",
+      "casos": [
+        {
+          "entrada": "7 8 7\n",
+          "saida": "Média: 7,33"
+        },
+        {
+          "entrada": "10 10 9\n",
+          "saida": "Média: 9,67"
+        },
+        {
+          "entrada": "0 0 1\n",
+          "saida": "Média: 0,33",
+          "oculto": true
+        },
+        {
+          "entrada": "5 5 5\n",
+          "saida": "Média: 5,00",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "Teste com 7 8 7 e compare com 7,33.",
+        "A divisão acontece antes das somas, a menos que você use parênteses.",
+        "int / int corta as casas: divida por 3.0."
+      ],
+      "solucaoComentario": "Dois problemas: precedência (só n3 era dividido) e divisão inteira (dividir por 3 em vez de 3.0). Com (n1 + n2 + n3) / 3.0 a conta sai certa e o printf arredonda para duas casas."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Ano bissexto",
+      "comparador": "contem",
+      "enunciado": "Leia um ano e imprima se ele é bissexto, **com uma única expressão booleana** (sem if):\n\n```\n2024  →  Bissexto: true\n1900  →  Bissexto: false\n```\n\nRegra: divisível por 4 e não por 100, **ou** divisível por 400.",
+      "casos": [
+        {
+          "entrada": "2024\n",
+          "saida": "Bissexto: true"
+        },
+        {
+          "entrada": "1900\n",
+          "saida": "Bissexto: false"
+        },
+        {
+          "entrada": "2000\n",
+          "saida": "Bissexto: true"
+        },
+        {
+          "entrada": "2023\n",
+          "saida": "Bissexto: false",
+          "oculto": true
+        },
+        {
+          "entrada": "2100\n",
+          "saida": "Bissexto: false",
+          "oculto": true
+        }
+      ],
+      "dicas": [
+        "\"Divisível por 4\" é ano % 4 == 0.",
+        "\"Não divisível por 100\" é ano % 100 != 0.",
+        "(ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0"
+      ],
+      "solucaoComentario": "% verifica divisibilidade; && liga as duas condições do primeiro caso e || aceita o caso dos múltiplos de 400. Os parênteses deixam a intenção clara (e && já tem precedência sobre ||)."
+    }
+  ]
+}

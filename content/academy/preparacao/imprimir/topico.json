@@ -1,0 +1,119 @@
+{
+  "versao": 1,
+  "id": "imprimir",
+  "titulo": "Imprimir: println, print e printf",
+  "minutos": 12,
+  "prereq": [
+    "preparacao.projeto"
+  ],
+  "resumo": "Mostrar texto, juntar valores, usar caracteres especiais e formatar números.",
+  "analogiaJs": {
+    "texto": "console.log equivale ao println. Para juntar valores você usava template string; em Java se usa + ou printf.",
+    "js": "const nome = \"Ada\";\nconsole.log(`Olá, ${nome}!`);",
+    "java": "String nome = \"Ada\";\nSystem.out.println(\"Olá, \" + nome + \"!\");\nSystem.out.printf(\"Olá, %s!%n\", nome);"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Quero mostrar algo"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Precisa formatar número ou alinhar?",
+      "sim": "printf com %d, %.2f, %s",
+      "nao": "segue"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Pular linha no final?",
+      "sim": "println",
+      "nao": "print"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Texto no terminal"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "unclosed string literal",
+      "codigo": "System.out.println(\"Olá);",
+      "porque": "Faltou fechar as aspas.",
+      "correcao": "Feche a String: \"Olá\"."
+    },
+    {
+      "titulo": "Soma em vez de juntar",
+      "codigo": "System.out.println(\"Total: \" + 2 + 3);  // Total: 23",
+      "porque": "Da esquerda para a direita: \"Total: \" + 2 vira texto, e o 3 é colado depois.",
+      "correcao": "Use parênteses: \"Total: \" + (2 + 3)."
+    },
+    {
+      "titulo": "MissingFormatArgumentException",
+      "codigo": "System.out.printf(\"%s tem %d anos%n\", nome);",
+      "porque": "O formato pede dois valores e só um foi passado.",
+      "correcao": "Passe um valor para cada marcador, na mesma ordem."
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Cartão de apresentação",
+      "comparador": "exato",
+      "enunciado": "Imprima exatamente:\n\n```\nNome: Ada\nLinguagem: Java\nNível: iniciante\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Nome: Ada\nLinguagem: Java\nNível: iniciante\n"
+        }
+      ],
+      "dicas": [
+        "Uma linha, um println.",
+        "Depois dos dois-pontos tem um espaço.",
+        "Confira o acento em Nível."
+      ],
+      "solucaoComentario": "Três println, cada um com uma linha do cartão."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Aspas e tabulação",
+      "comparador": "exato",
+      "enunciado": "Imprima as duas linhas abaixo. Na segunda, entre `Java` e `21` há uma **tabulação** (use `\\t`):\n\n```\nO J.J disse \"compila!\"\nJava\t21\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "O J.J disse \"compila!\"\nJava\t21\n"
+        }
+      ],
+      "dicas": [
+        "Aspas dentro de uma String precisam de barra: \\\".",
+        "A tabulação é \\t, dentro das aspas.",
+        "System.out.println(\"Java\\t21\");"
+      ],
+      "solucaoComentario": "O escape \\\" coloca aspas dentro do texto sem fechar a String. O \\t vira um caractere de tabulação."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Nota fiscal com printf",
+      "comparador": "exato",
+      "enunciado": "Usando as variáveis já declaradas e **printf**, imprima:\n\n```\n3 x Café = R$ 13,50\n```\n\nO total é `quantidade * preco`. Lembre: em português o decimal sai com vírgula.",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "3 x Café = R$ 13,50\n"
+        }
+      ],
+      "dicas": [
+        "Os marcadores são %d para int, %s para String e %.2f para double.",
+        "A ordem dos valores segue a ordem dos marcadores.",
+        "Termine o formato com %n para pular linha."
+      ],
+      "solucaoComentario": "printf troca cada marcador pelo valor correspondente. %.2f arredonda para duas casas e usa o separador decimal do idioma (vírgula em pt-BR)."
+    }
+  ]
+}

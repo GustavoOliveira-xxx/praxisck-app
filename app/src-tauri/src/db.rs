@@ -17,6 +17,12 @@ const MIGRACOES: &[&str] = &[
      CREATE TABLE nota (id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, corpo TEXT NOT NULL, alvo TEXT, criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL);
      CREATE TABLE execucao (id INTEGER PRIMARY KEY, raiz TEXT NOT NULL, classe TEXT, resultado TEXT NOT NULL, codigo INTEGER, duracao_ms INTEGER NOT NULL, em INTEGER NOT NULL);
      CREATE INDEX execucao_por_raiz ON execucao (raiz, em DESC);",
+    // 2: Academy (progresso, tentativas, favoritos e rascunhos por item com ID estável)
+    "CREATE TABLE academy_item (item TEXT PRIMARY KEY, versao INTEGER NOT NULL, estado TEXT NOT NULL, atualizado_em INTEGER NOT NULL, concluido_em INTEGER);
+     CREATE TABLE academy_tentativa (id INTEGER PRIMARY KEY, item TEXT NOT NULL, versao INTEGER NOT NULL, categoria TEXT NOT NULL, em INTEGER NOT NULL);
+     CREATE INDEX academy_tentativa_item ON academy_tentativa (item, em DESC);
+     CREATE TABLE academy_favorito (item TEXT PRIMARY KEY, em INTEGER NOT NULL);
+     CREATE TABLE academy_rascunho (item TEXT PRIMARY KEY, codigo TEXT NOT NULL, em INTEGER NOT NULL);",
 ];
 
 pub struct Db(pub Mutex<Connection>);
@@ -173,6 +179,98 @@ impl Db {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemAcademy {
+    pub item: String,
+    pub versao: i64,
+    pub estado: String,
+    pub tentativas: i64,
+    pub concluido_em: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct EstadoAcademy {
+    pub itens: Vec<ItemAcademy>,
+    pub favoritos: Vec<String>,
+}
+
+/// Ordem dos estados: nunca rebaixa (uma conquista não se perde).
+fn peso(estado: &str) -> i32 {
+    match estado {
+        "concluido" => 3,
+        "tentando" => 2,
+        "visto" => 1,
+        _ => 0,
+    }
+}
+
+impl Db {
+    /// Marca um item (lição ou exercício). `concluido` grava a data só da primeira vez.
+    pub fn academy_marcar(&self, item: &str, versao: i64, estado: &str) -> Res<()> {
+        let c = self.0.lock().unwrap();
+        let atual: Option<(String, i64)> = c.query_row("SELECT estado, versao FROM academy_item WHERE item = ?1", [item], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
+        let t = agora();
+        match atual {
+            None => {
+                let concl = (estado == "concluido").then_some(t);
+                c.execute("INSERT INTO academy_item (item, versao, estado, atualizado_em, concluido_em) VALUES (?1, ?2, ?3, ?4, ?5)", params![item, versao, estado, t, concl])?;
+            }
+            Some((e, _)) => {
+                let novo = if peso(estado) > peso(&e) { estado.to_string() } else { e };
+                c.execute(
+                    "UPDATE academy_item SET versao = MAX(versao, ?2), estado = ?3, atualizado_em = ?4, concluido_em = COALESCE(concluido_em, CASE WHEN ?3 = 'concluido' THEN ?4 END) WHERE item = ?1",
+                    params![item, versao, novo, t],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn academy_tentativa(&self, item: &str, versao: i64, categoria: &str) -> Res<()> {
+        {
+            let c = self.0.lock().unwrap();
+            c.execute("INSERT INTO academy_tentativa (item, versao, categoria, em) VALUES (?1, ?2, ?3, ?4)", params![item, versao, categoria, agora()])?;
+        }
+        self.academy_marcar(item, versao, if categoria == "aprovado" { "concluido" } else { "tentando" })
+    }
+
+    pub fn academy_estado(&self) -> Res<EstadoAcademy> {
+        let c = self.0.lock().unwrap();
+        let mut st = c.prepare(
+            "SELECT i.item, i.versao, i.estado, i.concluido_em, (SELECT COUNT(*) FROM academy_tentativa t WHERE t.item = i.item) FROM academy_item i",
+        )?;
+        let itens = st
+            .query_map([], |r| Ok(ItemAcademy { item: r.get(0)?, versao: r.get(1)?, estado: r.get(2)?, concluido_em: r.get(3)?, tentativas: r.get(4)? }))?
+            .collect::<Result<_, _>>()?;
+        let mut st = c.prepare("SELECT item FROM academy_favorito ORDER BY em DESC")?;
+        let favoritos = st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        Ok(EstadoAcademy { itens, favoritos })
+    }
+
+    pub fn academy_favorito(&self, item: &str, ligado: bool) -> Res<()> {
+        let c = self.0.lock().unwrap();
+        if ligado {
+            c.execute("INSERT OR IGNORE INTO academy_favorito (item, em) VALUES (?1, ?2)", params![item, agora()])?;
+        } else {
+            c.execute("DELETE FROM academy_favorito WHERE item = ?1", [item])?;
+        }
+        Ok(())
+    }
+
+    pub fn academy_rascunho(&self, item: &str) -> Res<Option<String>> {
+        Ok(self.0.lock().unwrap().query_row("SELECT codigo FROM academy_rascunho WHERE item = ?1", [item], |r| r.get(0)).optional()?)
+    }
+    pub fn academy_rascunho_gravar(&self, item: &str, codigo: Option<&str>) -> Res<()> {
+        let c = self.0.lock().unwrap();
+        match codigo {
+            Some(t) => c.execute("INSERT INTO academy_rascunho (item, codigo, em) VALUES (?1, ?2, ?3) ON CONFLICT(item) DO UPDATE SET codigo = excluded.codigo, em = excluded.em", params![item, t, agora()])?,
+            None => c.execute("DELETE FROM academy_rascunho WHERE item = ?1", [item])?,
+        };
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -192,6 +290,31 @@ mod testes {
         assert_eq!(db.config_ler("fonte").unwrap().as_deref(), Some("15"));
         assert!(db.workspace_confiavel("/x").unwrap());
         assert_eq!(db.notas().unwrap().len(), 1);
+    }
+    #[test]
+    fn academy_nao_perde_conquista() {
+        let d = tempfile::tempdir().unwrap();
+        let arq = d.path().join("praxis.db");
+        {
+            let db = Db::abrir(&arq).unwrap();
+            db.academy_marcar("fundamentos.variaveis", 1, "visto").unwrap();
+            db.academy_tentativa("fundamentos.variaveis.ex1", 1, "saida").unwrap();
+            db.academy_tentativa("fundamentos.variaveis.ex1", 1, "aprovado").unwrap();
+            db.academy_tentativa("fundamentos.variaveis.ex1", 2, "compilacao").unwrap();
+            db.academy_favorito("fundamentos.string", true).unwrap();
+            db.academy_rascunho_gravar("fundamentos.variaveis.ex2", Some("class Main {}")).unwrap();
+        }
+        let db = Db::abrir(&arq).unwrap();
+        let e = db.academy_estado().unwrap();
+        let ex = e.itens.iter().find(|i| i.item == "fundamentos.variaveis.ex1").unwrap();
+        assert_eq!(ex.estado, "concluido");
+        assert_eq!(ex.tentativas, 3);
+        assert_eq!(ex.versao, 2);
+        assert!(ex.concluido_em.is_some());
+        assert_eq!(e.favoritos, vec!["fundamentos.string".to_string()]);
+        assert_eq!(db.academy_rascunho("fundamentos.variaveis.ex2").unwrap().as_deref(), Some("class Main {}"));
+        db.academy_favorito("fundamentos.string", false).unwrap();
+        assert!(db.academy_estado().unwrap().favoritos.is_empty());
     }
     #[test]
     fn recentes_limitados() {

@@ -16,6 +16,8 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { carregarIndice, definirProjeto, lerClassesDoFonte, type ClasseIdx } from "./sugestoes";
 import { aoEditarNoDisco, aoMudarLsp, apiLsp, iniciarLsp, lspArquivos, lspSalvou, pararLsp, type EstadoLsp, type SituacaoLsp } from "./lsp";
 import { Analise } from "./componentes/Analise";
+import { Academy } from "./componentes/Academy";
+import type { Topico } from "./academy";
 import { aplicarIconeJJ } from "./icone";
 
 // mensagens do javac sem explicação pronta: tradução curta
@@ -403,11 +405,25 @@ export default function App() {
     } });
   };
 
+  // "Abrir no editor" da Academy: cópia do exemplo num projeto novo (o original não muda)
+  const abrirExemplo = async (t: Topico) => {
+    try {
+      if (!(await salvarTudo())) return;
+      const w = await api.academyCopiar(`${t.modulo}-${t.slug}`, [["Main.java", t.exemplo]]);
+      await abrirWorkspace(w.raiz);
+      setWs({ ...w, confiavel: true });
+      setModo("construir");
+      humorPor("explicando", 3500);
+      setFala(`Cópia do exemplo de ${t.titulo} aberta. Mexa à vontade e aperte F5: o original continua na aula.`);
+    } catch (e) { avisar("erro", erroTexto(e)); }
+  };
+
   // ---------- atalhos ----------
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); if (ativa) salvar(ativa).then((ok) => ok && avisar("ok", "Salvo.")); }
-      if (e.key === "F5" || (e.ctrlKey && e.key === "Enter")) { e.preventDefault(); executar(); }
+      const naAcademy = secao === "aprender";
+      if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); if (ativa && !naAcademy) salvar(ativa).then((ok) => ok && avisar("ok", "Salvo.")); }
+      if (e.key === "F5" || (e.ctrlKey && e.key === "Enter")) { e.preventDefault(); if (!naAcademy) executar(); }
       if (e.ctrlKey && e.key.toLowerCase() === "p") { e.preventDefault(); if (ws) setBusca(true); }
       if (e.ctrlKey && e.key === "=") { e.preventDefault(); mudarCfg({ fonte: Math.min(24, cfg.fonte + 1) }); }
       if (e.ctrlKey && e.key === "-") { e.preventDefault(); mudarCfg({ fonte: Math.max(11, cfg.fonte - 1) }); }
@@ -430,12 +446,12 @@ export default function App() {
   return (
     <>
       <canvas className="fundo-app" ref={fundoCv} aria-hidden="true" />
-      <div className={`app ${secao !== "explorador" ? "app--lateral" : ""}`} data-app>
+      <div className={`app ${secao !== "explorador" ? "app--lateral" : ""} ${secao === "aprender" ? "app--academy" : ""}`} data-app>
         <Titulo trilha={trilha} modo={modo} setModo={(m) => { setModo(m); setSecao(m === "aprender" ? "aprender" : "explorador"); }} aoBuscar={() => ws && setBusca(true)} cabeca={cabecaUrl} />
 
         <nav className="atividades" aria-label="Seções">
           {([["explorador", "construir", "Projeto"], ["aprender", "aprender", "Aprender"], ["desafios", "desafios", "Desafios"], ["notas", "notas", "Notas"], ["progresso", "progresso", "Progresso"]] as const).map(([s, ic, rot]) => (
-            <button key={s} className={`ativ ${secao === s ? "ativ--ativa" : ""}`} title={rot} aria-pressed={secao === s} onClick={() => setSecao(s)}>
+            <button key={s} className={`ativ ${secao === s ? "ativ--ativa" : ""}`} title={rot} aria-pressed={secao === s} onClick={() => { setSecao(s); if (s === "aprender") setModo("aprender"); else if (s === "explorador") setModo("construir"); }}>
               <Icone nome={ic} classe="ic--brilho" /><small>{rot}</small>
             </button>
           ))}
@@ -453,11 +469,14 @@ export default function App() {
             mascote={mascote} aoMascote={(m) => { setMascote(m); aplicarIconeJJ(m?.cabeca ?? null); }} pastaDados={pastaDados} versao={versao} avisar={(t, s) => avisar(t, s)}
             extra={<Analise ligada={cfg.analise} aoLigar={(v) => mudarCfg({ analise: v })} situacao={lspSit} estado={lspEstado} aoMudou={consultarLsp} avisar={(t, s) => avisar(t, s)} />} />
         )}
-        {secao === "aprender" && <EmBreve titulo="Academy" marco="marco M3" icone="aprender" texto="Os quatro módulos (fundamentos, entrada e decisão, repetição e métodos), com teoria, analogias com JavaScript, fluxogramas e três exercícios por assunto. Enquanto isso, pratique no projeto: o editor e o Java já são reais." />}
+        {secao === "aprender" && (
+          <Academy jdk={cfg.jdk} fonte={cfg.fonte} avisar={avisar} aoAjustes={() => setSecao("ajustes")} aoAbrirNoEditor={abrirExemplo}
+            aoJJ={(e, f, ms) => { humorPor(e, ms ?? 0); setFala(f); }} aoComemorar={(f) => { if (mascote?.corpo && cfg.mascote) setComemora(f); }} />
+        )}
         {secao === "desafios" && <EmBreve titulo="Desafios" marco="marco M4" icone="desafios" texto="Desafios com testes de comportamento, dicas graduais e a calculadora guiada em 5 missões. O botão Testar aparece junto com eles." />}
         {secao === "progresso" && <EmBreve titulo="Progresso" marco="marco M4" icone="progresso" texto="Competências, metas e histórico de tentativas, sem ranking, moedas ou cobrança por inatividade. As execuções já estão sendo registradas no seu computador." />}
 
-        <main className="centro">
+        <main className={`centro ${secao === "aprender" ? "centro--oculto" : ""}`}>
           <Editor cabeca={cabecaUrl} raiz={ws?.raiz ?? ""} abas={abas} ativa={ativa} diagnosticos={diags} fonte={cfg.fonte} rodando={fase !== "parado"} irPara={irPara}
             aoAtivar={setAtiva} aoFecharAba={fecharAba} aoMudar={(rel, t) => setAbas((l) => l.map((a) => (a.rel === rel ? { ...a, texto: t } : a)))}
             aoCursor={(l, c) => setCursor([l, c])} aoExecutar={executar} aoCancelar={cancelar} />

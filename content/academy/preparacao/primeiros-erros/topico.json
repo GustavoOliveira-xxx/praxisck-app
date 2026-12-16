@@ -1,0 +1,130 @@
+{
+  "versao": 1,
+  "id": "primeiros-erros",
+  "titulo": "Primeiros erros e como ler o javac",
+  "minutos": 14,
+  "prereq": [
+    "preparacao.compilar-executar"
+  ],
+  "resumo": "Ponto e vírgula, aspas, maiúsculas, chaves e símbolos que não existem: leia a mensagem, ache a linha, corrija.",
+  "analogiaJs": {
+    "texto": "No JavaScript muitos desses erros só aparecem quando a linha roda (ou nem aparecem: o ponto e vírgula é opcional). No Java o javac recusa o arquivo inteiro antes de executar qualquer coisa.",
+    "js": "let idade = \"20\";\nconsole.log(idade + 1); // \"201\", sem erro",
+    "java": "int idade = \"20\"; // error: incompatible types\n// o javac não deixa nem rodar"
+  },
+  "fluxograma": [
+    {
+      "tipo": "inicio",
+      "texto": "Compilou com erro"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Leia o PRIMEIRO erro: arquivo, linha e mensagem"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "A linha apontada parece certa?",
+      "sim": "Olhe a linha de cima",
+      "nao": "Corrija nela"
+    },
+    {
+      "tipo": "acao",
+      "texto": "Compile de novo"
+    },
+    {
+      "tipo": "decisao",
+      "texto": "Ainda tem erro?",
+      "sim": "Volte ao primeiro erro",
+      "nao": "segue"
+    },
+    {
+      "tipo": "fim",
+      "texto": "Compilou: hora de executar"
+    }
+  ],
+  "erros": [
+    {
+      "titulo": "';' expected",
+      "codigo": "System.out.println(\"oi\")",
+      "porque": "Toda instrução termina com ponto e vírgula.",
+      "correcao": "System.out.println(\"oi\");"
+    },
+    {
+      "titulo": "cannot find symbol: variable system",
+      "codigo": "system.out.println(\"oi\");",
+      "porque": "Java diferencia maiúsculas: System é uma classe, system não existe.",
+      "correcao": "System.out.println(\"oi\");"
+    },
+    {
+      "titulo": "incompatible types: String cannot be converted to int",
+      "codigo": "int idade = \"20\";",
+      "porque": "\"20\" entre aspas é texto, não número.",
+      "correcao": "int idade = 20;"
+    }
+  ],
+  "exercicios": [
+    {
+      "id": "ex1",
+      "versao": 1,
+      "dificuldade": "facil",
+      "titulo": "Pontos e vírgulas",
+      "comparador": "exato",
+      "inicialCompila": false,
+      "enunciado": "Este código não compila. Teste para ver o erro, corrija e faça ele imprimir:\n\n```\nLinha um\nLinha dois\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Linha um\nLinha dois\n"
+        }
+      ],
+      "dicas": [
+        "Teste primeiro e leia o número da linha no erro.",
+        "Toda instrução termina com ;.",
+        "Faltam dois pontos e vírgulas."
+      ],
+      "solucaoComentario": "Os dois println estavam sem ponto e vírgula. O javac aponta o primeiro; depois de corrigir, aponta o segundo."
+    },
+    {
+      "id": "ex2",
+      "versao": 1,
+      "dificuldade": "medio",
+      "titulo": "Maiúsculas e aspas",
+      "comparador": "exato",
+      "inicialCompila": false,
+      "enunciado": "Três erros diferentes escondidos aqui. Corrija todos para imprimir:\n\n```\nOlá, mundo\nJava diferencia maiúsculas\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Olá, mundo\nJava diferencia maiúsculas\n"
+        }
+      ],
+      "dicas": [
+        "Um nome de classe começa com maiúscula: String, System.",
+        "Uma das Strings não foi fechada.",
+        "Corrija um, teste, corrija o próximo."
+      ],
+      "solucaoComentario": "string não existe (o tipo é String), system não existe (a classe é System) e faltava fechar as aspas. Java diferencia maiúsculas de minúsculas em tudo."
+    },
+    {
+      "id": "ex3",
+      "versao": 1,
+      "dificuldade": "desafio",
+      "titulo": "Conserto completo",
+      "comparador": "exato",
+      "inicialCompila": false,
+      "enunciado": "Tipo errado, variável usada antes de existir e uma chave faltando. Deixe o programa compilando e imprimindo:\n\n```\nIdade: 20\nAno que vem: 21\n```",
+      "casos": [
+        {
+          "entrada": "",
+          "saida": "Idade: 20\nAno que vem: 21\n"
+        }
+      ],
+      "dicas": [
+        "\"20\" com aspas é texto. Um int recebe 20 sem aspas.",
+        "Uma variável precisa ser declarada antes da linha que a usa.",
+        "Conte as chaves: a classe e o main precisam fechar."
+      ],
+      "solucaoComentario": "Três correções: idade recebe o número 20 (sem aspas); proximo é declarada antes de ser impressa; e a chave da classe foi fechada no fim."
+    }
+  ]
+}

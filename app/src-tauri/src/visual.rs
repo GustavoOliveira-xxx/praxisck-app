@@ -364,7 +364,8 @@ mod testes {
         assert_eq!(var(&passos[7], "soma").as_deref(), Some("6"));
         assert_eq!(var(&passos[8], "soma").as_deref(), Some("6"));
         assert_eq!(var(&passos[8], "i"), None, "i só existe dentro do for");
-        assert_eq!(passos[10].saida, "grande 6\n", "a saída aparece no passo depois do println");
+        // no Windows o println termina a linha com \r\n
+        assert_eq!(passos[10].saida.replace("\r\n", "\n"), "grande 6\n", "a saída aparece no passo depois do println");
         assert!(passos.iter().all(|p| p.vars.iter().all(|v| v.0 != "args")));
     }
 

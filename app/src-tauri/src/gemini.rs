@@ -390,15 +390,45 @@ fn erro_http(e: ureq::Error) -> Erro {
                 _ => Erro::novo("mentor_resposta", format!("O Gemini respondeu com erro {codigo}.")),
             }
         }
-        ureq::Error::Transport(t) => erro_io(&format!("{t} {:?}", std::error::Error::source(&t).map(|e| e.to_string()))),
+        ureq::Error::Transport(t) => {
+            if expirou(&t) {
+                return erro_tempo();
+            }
+            erro_io(&format!("{t} {:?}", std::error::Error::source(&t).map(|e| e.to_string())))
+        }
     }
+}
+
+/// Prazo esgotado pelo tipo do erro (vale em qualquer idioma do sistema).
+fn expirou(e: &(dyn std::error::Error + 'static)) -> bool {
+    let mut atual = Some(e);
+    while let Some(e) = atual {
+        if let Some(io) = e.downcast_ref::<std::io::Error>() {
+            if matches!(io.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) {
+                return true;
+            }
+        }
+        atual = e.source();
+    }
+    false
+}
+
+fn erro_tempo() -> Erro {
+    Erro::novo("mentor_tempo", "O Gemini demorou demais para responder (30 s sem dados).")
 }
 
 fn erro_io(txt: &str) -> Erro {
     let txt = txt.to_lowercase();
-    // leitura sem dados no prazo: "timed out" (Windows) ou EAGAIN (Linux)
-    if txt.contains("timed out") || txt.contains("timeout") || txt.contains("temporarily unavailable") || txt.contains("would block") {
-        Erro::novo("mentor_tempo", "O Gemini demorou demais para responder (30 s sem dados).")
+    // leitura sem dados no prazo: "timed out", EAGAIN (Linux) ou os códigos do
+    // Windows 10060/10035, cuja mensagem vem no idioma do sistema
+    if txt.contains("timed out")
+        || txt.contains("timeout")
+        || txt.contains("temporarily unavailable")
+        || txt.contains("would block")
+        || txt.contains("os error 10060")
+        || txt.contains("os error 10035")
+    {
+        erro_tempo()
     } else {
         Erro::novo("mentor_rede", "Sem conexão com o Gemini. Sem internet, o J.J continua com as dicas prontas.")
     }
@@ -461,7 +491,7 @@ pub fn transmitir(base: &str, chave: &str, modelo: &str, texto: &str, ler: Durat
         if cancelado.load(Ordering::SeqCst) {
             return Ok("cancelado".into());
         }
-        let linha = linha.map_err(|e| erro_io(&e.to_string()))?;
+        let linha = linha.map_err(|e| if expirou(&e) { erro_tempo() } else { erro_io(&e.to_string()) })?;
         let Some(dados) = linha.strip_prefix("data:") else { continue };
         let v: Value = serde_json::from_str(dados.trim()).map_err(|_| Erro::novo("mentor_resposta", "Resposta inválida do Gemini."))?;
         let (t, fim) = texto_de(&v)?;
@@ -635,6 +665,18 @@ data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"pensando\",\"thought
             assert_eq!(r.unwrap_err().codigo, codigo, "{resp}");
             h.join().unwrap();
         }
+    }
+
+    /// No Windows a mensagem vem no idioma do sistema: o que decide é o código.
+    #[test]
+    fn prazo_do_windows_em_qualquer_idioma() {
+        let pt = "Uma tentativa de conexão falhou porque o componente conectado não respondeu corretamente após um período de tempo (os error 10060)";
+        assert_eq!(erro_io(pt).codigo, "mentor_tempo");
+        let recusada = "Nenhuma conexão pôde ser feita porque a máquina de destino as recusou ativamente. (os error 10061)";
+        assert_eq!(erro_io(recusada).codigo, "mentor_rede");
+        let io = std::io::Error::from(std::io::ErrorKind::TimedOut);
+        assert!(expirou(&io));
+        assert!(!expirou(&std::io::Error::from(std::io::ErrorKind::ConnectionRefused)));
     }
 
     #[test]
